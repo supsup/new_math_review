@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape sizes, measured</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#ffffff; --ink:#1d1b18; --muted:#6b645a; --accent:#8a4b16; --line:#e3ddd2;
+    --c2:#1f5f8b; --ch:#2e7d4f; --cw:#8a4b16; --clog:#a3261e; --err:#a3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16140f; --card:#211e18; --ink:#ece6da; --muted:#a79e8f;
+    --accent:#e0a05a; --line:#38332a; --c2:#7fb6e0; --ch:#7fcf9c; --cw:#e0a05a; --clog:#f08a80; --err:#f08a80; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Georgia, "Times New Roman", serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 6px; font-weight: normal; }
+  p { margin: 6px 0; } .muted { color: var(--muted); font-size: 14px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  label { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  input[type=range] { flex: 1 1 220px; accent-color: var(--accent); }
+  #nOut { color: var(--accent); font-size: 18px; min-width: 3em; }
+  canvas { display: block; width: 100%; height: 340px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 4px 6px; border-top: 1px solid var(--line); }
+  th { font: 11px/1.3 ui-monospace, Menlo, monospace; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+  .tablewrap { overflow-x: auto; }
+  #err { display: none; background: var(--card); border: 2px solid var(--err); color: var(--err); padding: 12px;
+    border-radius: 8px; font: 14px ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+  #checks { font: 12.5px/1.5 ui-monospace, Menlo, monospace; color: var(--muted); white-space: pre-wrap; }
+</style>
+</head>
+<body><main>
+<h1>Escape sizes, measured</h1>
+<p class="muted">A companion to the card "Easy structure, measured". Random 3-CNF at ratio m/n = 4.26: 3 distinct
+variables per clause, uniform signs, clauses drawn independently with replacement. Pick n. Your browser draws five
+fresh formulas and measures, for each, the exact minimum strong backdoor to 2-CNF and to Horn (only for n up to 30,
+exact search) and the width of a min-degree elimination order of the primal graph (an UPPER bound on treewidth, not
+the treewidth). Each is drawn against log2 n, the size an escape would need for a 2^k poly(n) count to be
+polynomial. Interactive page: author-reported consistency checks; not independently reviewed by the crew.</p>
+<div class="panel">
+  <label for="nDial">n <input id="nDial" type="range" min="0" max="17" step="1" value="5"><span id="nOut"></span></label>
+  <canvas id="c" aria-label="Escape sizes for the chosen n against log2 n and n"></canvas>
+  <div id="live" class="muted"></div>
+</div>
+<div id="err"></div>
+<div class="panel">
+  <p><b>The card's own run</b> (Python, 52_easy_structure_compute.py, five formulas per n, different seeds from your
+  browser's, so the live numbers above differ slightly):</p>
+  <div class="tablewrap"><table id="cardTable"></table></div>
+  <p class="muted">Exact minima for the sampled formulas only: nothing beyond the sampled n, nothing about every
+  formula, and nothing for other backdoor notions (for example backdoors to bounded treewidth, Gaspers and Szeider,
+  arXiv 1204.6233). That the treewidth of random 3-CNF at this density is linear in n is a known theorem, not this
+  page's number.</p>
+</div>
+<div class="panel"><p><b>Checks run before drawing</b> (the page refuses to draw if any fails):</p><div id="checks"></div></div>
+<script>
+"use strict";
+const CARD = {"rows":[{"bd2":[5,5,5,4,5],"bd2_mean":4.8,"bdhorn":[6,6,6,7,6],"bdhorn_mean":6.2,"n":10},{"bd2":[6,7,7,7,7],"bd2_mean":6.8,"bdhorn":[9,9,9,9,9],"bdhorn_mean":9.0,"n":14},{"bd2":[8,9,9,9,9],"bd2_mean":8.8,"bdhorn":[10,9,12,11,11],"bdhorn_mean":10.6,"n":18},{"bd2":[11,10,11,11,11],"bd2_mean":10.8,"bdhorn":[12,14,13,14,13],"bdhorn_mean":13.2,"n":22},{"bd2":[14,13,12,12,13],"bd2_mean":12.8,"bdhorn":[16,15,16,15,16],"bdhorn_mean":15.6,"n":26},{"bd2":[14,15,15,15,15],"bd2_mean":14.8,"bdhorn":[18,18,18,19,17],"bdhorn_mean":18.0,"n":30},{"n":50,"width":[36,33,35,35,37],"width_mean":35.2},{"n":100,"width":[69,69,69,70,69],"width_mean":69.2},{"n":200,"width":[138,141,138,138,136],"width_mean":138.2},{"n":400,"width":[278,276,277,273,275],"width_mean":275.8},{"n":800,"width":[557,560,561,551,556],"width_mean":557.0}]};
+/* ---------- the mathematics (no drawing) ---------- */
+const ES = (function () {
+  function rng(seed) {             // mulberry32
+    let a = seed >>> 0;
+    return function () { a = (a + 0x6D2B79F5) >>> 0; let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function gen(n, m, seed) {       // i.i.d. clauses on 3 distinct variables, uniform signs
+    const r = rng(seed), out = [];
+    for (let j = 0; j < m; j++) {
+      const vs = [];
+      while (vs.length < 3) { const v = 1 + Math.floor(r() * n); if (vs.indexOf(v) < 0) vs.push(v); }
+      vs.sort((a, b) => a - b);
+      out.push(vs.map(v => (r() < 0.5 ? v : -v)));
+    }
+    return out;
+  }
+  const pop = x => { let c = 0; while (x) { x &= x - 1; c++; } return c; };
+  function minHittingSet(edges, n) {   // exact branch and bound on bitmasks (n <= 30)
+    const E = Array.from(new Set(edges.map(e => e.reduce((s, v) => s | (1 << (v - 1)), 0))));
+    let best = n, bestSet = (1 << n) - 1;   // n <= 30
+    function lb(unc) { let used = 0, k = 0; for (const e of unc) if (!(e & used)) { used |= e; k++; } return k; }
+    function rec(chosen, forb, k) {
+      const unc = E.filter(e => !(e & chosen));
+      if (!unc.length) { if (k < best) { best = k; bestSet = chosen; } return; }
+      if (k + lb(unc) >= best) return;
+      let e = unc[0], ea = pop(e & ~forb);
+      for (const u of unc) { const a = pop(u & ~forb); if (a < ea) { e = u; ea = a; } }
+      let allowed = e & ~forb, f = forb;
+      for (let i = 0; i < n; i++) if (allowed >> i & 1) { rec(chosen | (1 << i), f, k + 1); f |= 1 << i; }
+    }
+    rec(0, 0, 0);
+    return { size: best, set: bestSet };
+  }
+  function bruteHittingSet(edges, n) {
+    const E = edges.map(e => e.reduce((s, v) => s | (1 << (v - 1)), 0));
+    let best = n;
+    for (let S = 0; S < (1 << n); S++) { const k = pop(S); if (k < best && E.every(e => e & S)) best = k; }
+    return best;
+  }
+  const triples = cl => cl.map(c => c.map(Math.abs));
+  function posPairs(cl) {
+    const out = [];
+    for (const c of cl) { const p = c.filter(x => x > 0);
+      for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) out.push([p[i], p[j]]); }
+    return out;
+  }
+  function backdoor2(cl, n) { return minHittingSet(triples(cl), n); }
+  function backdoorHorn(cl, n) { const p = posPairs(cl); return p.length ? minHittingSet(p, n) : { size: 0, set: 0 }; }
+  const in2 = (S, v) => (S >> (v - 1)) & 1;
+  function is2Backdoor(cl, S) { return cl.every(c => c.some(x => in2(S, Math.abs(x)))); }
+  function isHornBackdoor(cl, S) { return cl.every(c => c.filter(x => x > 0 && !in2(S, x)).length <= 1); }
+  function primal(cl, n) {
+    const adj = []; for (let v = 0; v <= n; v++) adj.push(new Set());
+    for (const c of cl) for (const a of c) for (const b of c) if (a !== b) adj[Math.abs(a)].add(Math.abs(b));
+    return adj;
+  }
+  function minDegree(cl, n) {     // { width, order }: the width of THIS order, an upper bound on treewidth
+    const adj = primal(cl, n), alive = new Set(); for (let v = 1; v <= n; v++) alive.add(v);
+    let width = 0, degsum = 0; const order = [];
+    for (let v = 1; v <= n; v++) degsum += adj[v].size;
+    while (alive.size) {
+      const r = alive.size;
+      if (degsum === r * (r - 1)) {   // the rest is a clique: any order of it has width r - 1
+        width = Math.max(width, r - 1);
+        for (const u of Array.from(alive).sort((a, b) => a - b)) order.push(u);
+        break;
+      }
+      let v = -1, d = Infinity;
+      for (const u of alive) { const du = adj[u].size; if (du < d || (du === d && u < v)) { v = u; d = du; } }
+      width = Math.max(width, d); order.push(v);
+      const nb = Array.from(adj[v]);
+      for (const a of nb) { adj[a].delete(v); degsum -= 2; }
+      for (let i = 0; i < nb.length; i++) for (let j = i + 1; j < nb.length; j++)
+        if (!adj[nb[i]].has(nb[j])) { adj[nb[i]].add(nb[j]); adj[nb[j]].add(nb[i]); degsum += 2; }
+      alive.delete(v); adj[v] = new Set();
+    }
+    return { width, order };
+  }
+  function orderWidth(cl, n, order) { // independent replay of a given order (checks it is a permutation)
+    if (order.length !== n || new Set(order).size !== n) return -1;
+    const adj = primal(cl, n), gone = new Set(); let w = 0;
+    for (let i = 0; i < n; i++) {
+      const rest = n - i;
+      let clique = true;                // remaining graph a clique? then the rest adds width rest - 1
+      for (let j = i; j < n && clique; j++) if (adj[order[j]].size !== rest - 1) clique = false;
+      if (clique) return Math.max(w, rest - 1);
+      const v = order[i], nb = Array.from(adj[v]);
+      w = Math.max(w, nb.length);
+      for (const a of nb) adj[a].delete(v);
+      for (let x = 0; x < nb.length; x++) for (let y = x + 1; y < nb.length; y++) { adj[nb[x]].add(nb[y]); adj[nb[y]].add(nb[x]); }
+      gone.add(v); adj[v] = new Set();
+    }
+    return w;
+  }
+  function exactTreewidth(cl, n) { // DP over vertex subsets, n <= 10
+    const adj = primal(cl, n), nb = new Array(n).fill(0);
+    for (let v = 1; v <= n; v++) for (const u of adj[v]) nb[v - 1] |= 1 << (u - 1);
+    function q(S, v) { let seen = 1 << v, st = [v], res = 0;
+      while (st.length) { const x = st.pop();
+        for (let y = 0; y < n; y++) if ((nb[x] >> y & 1) && !(seen >> y & 1)) { seen |= 1 << y; if (S >> y & 1) st.push(y); else res++; } }
+      return res; }
+    const TW = new Map([[0, -1]]);
+    const subsets = []; for (let S = 1; S < (1 << n); S++) subsets.push(S);
+    subsets.sort((a, b) => pop(a) - pop(b) || a - b);
+    for (const S of subsets) { let best = n;
+      for (let v = 0; v < n; v++) if (S >> v & 1) { const S2 = S & ~(1 << v); const val = Math.max(TW.get(S2), q(S2, v)); if (val < best) best = val; }
+      TW.set(S, best); }
+    return TW.get((1 << n) - 1);
+  }
+  return { rng, gen, minHittingSet, bruteHittingSet, triples, posPairs, backdoor2, backdoorHorn,
+           is2Backdoor, isHornBackdoor, minDegree, orderWidth, exactTreewidth, pop };
+})();
+
+const NS = [10, 12, 14, 16, 18, 20, 24, 28, 30, 40, 50, 75, 100, 150, 200, 300, 500, 800];
+const RATIO = 4.26;
+
+function runChecks(M) {
+  const fail = [], log = [];
+  const ok = (cond, msg) => { if (!cond) fail.push(msg); else log.push("ok  " + msg); };
+  // 1. generator shape
+  { const cl = M.gen(20, Math.round(RATIO * 20), 7);
+    ok(cl.length === 85 && cl.every(c => c.length === 3 && new Set(c.map(Math.abs)).size === 3 &&
+       c.every(x => x !== 0 && Math.abs(x) <= 20)), "generator: 85 clauses, 3 distinct variables each, n = 20"); }
+  // 2. exact backdoors equal brute force on 30 small formulas
+  { let agree = 0;
+    for (let s = 0; s < 30; s++) {
+      const cl = M.gen(10, 43, 1000 + s);
+      const a = M.backdoor2(cl, 10), b = M.bruteHittingSet(M.triples(cl), 10);
+      const pp = M.posPairs(cl), c = M.backdoorHorn(cl, 10), d = pp.length ? M.bruteHittingSet(pp, 10) : 0;
+      if (a.size === b && c.size === d && M.pop(a.set) === a.size && M.pop(c.set) === c.size &&
+          M.is2Backdoor(cl, a.set) && M.isHornBackdoor(cl, c.set)) agree++;
+    }
+    ok(agree === 30, "backdoors: branch and bound = brute force over all 2^10 sets, witnesses valid, on " + agree + " of 30 formulas (n = 10)"); }
+  // 3. the Horn test rejects a set that leaves two positive literals
+  { const cl = [[1, 2, -3]];
+    ok(!M.isHornBackdoor(cl, 0) && M.isHornBackdoor(cl, 1) && M.backdoorHorn(cl, 3).size === 1, "Horn: (x1 or x2 or not x3) needs exactly one variable"); }
+  { const cl = [[1, 2, 3], [-4, 5, -6]];
+    ok(!M.is2Backdoor(cl, 1) && M.is2Backdoor(cl, 1 | 8) && M.backdoor2(cl, 6).size === 2, "2-CNF: two disjoint clauses need two variables; one variable is rejected"); }
+  // 4. min-degree width: replayed independently, and >= exact treewidth, dense (ratio 4.26) and sparse (ratio 1.5) formulas
+  { let good = 0;
+    for (let s = 0; s < 12; s++) {
+      const n = s < 6 ? 9 : 12, cl = M.gen(n, Math.round((s < 6 ? RATIO : 1.5) * n), 2000 + s);
+      const md = M.minDegree(cl, n), tw = M.exactTreewidth(cl, n);
+      if (md.order.length === n && new Set(md.order).size === n && M.orderWidth(cl, n, md.order) === md.width && tw <= md.width) good++;
+    }
+    ok(good === 12, "elimination: order replayed to the same width and width >= exact treewidth on " + good + " of 12 formulas (n = 9 dense, n = 12 sparse)"); }
+  // 5. a known graph: the primal graph of one clause is a triangle, treewidth 2
+  { const cl = [[1, 2, 3]]; ok(M.minDegree(cl, 3).width === 2 && M.exactTreewidth(cl, 3) === 2, "one clause: triangle, width 2"); }
+  // 6. the card's table: every listed mean is the mean of its listed values
+  { let good = true;
+    for (const r of CARD.rows) for (const k of ["bd2", "bdhorn", "width"]) if (r[k]) {
+      const mu = r[k].reduce((a, b) => a + b, 0) / r[k].length;
+      if (Math.abs(mu - r[k + "_mean"]) > 1e-9) good = false;
+    }
+    ok(good && CARD.rows.length === 11, "card table: 11 rows, each mean recomputed from its five values"); }
+  return { fail, log };
+}
+
+/* ---------- drawing ---------- */
+(function () {
+  const err = document.getElementById("err");
+  function refuse(msg) { err.style.display = "block"; err.textContent = "Refusing to draw: " + msg; }
+  const R = runChecks(ES);
+  document.getElementById("checks").textContent = R.log.concat(R.fail.map(f => "FAIL " + f)).join("\n");
+  if (R.fail.length) { refuse(R.fail.join("; ")); return; }
+  // card table
+  const t = document.getElementById("cardTable");
+  let h = "<thead><tr><th>n</th><th>2-CNF backdoor</th><th>Horn backdoor</th><th>min-degree width</th><th>log2 n</th></tr></thead><tbody>";
+  for (const r of CARD.rows) {
+    const f = k => r[k] ? r[k + "_mean"].toFixed(1) + " (" + (r[k + "_mean"] / r.n).toFixed(3) + " n)" : "not run";
+    h += "<tr><td>" + r.n + "</td><td>" + f("bd2") + "</td><td>" + f("bdhorn") + "</td><td>" + f("width") + "</td><td>" + Math.log2(r.n).toFixed(2) + "</td></tr>";
+  }
+  t.innerHTML = h + "</tbody>";
+  const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+  const dial = document.getElementById("nDial"), nOut = document.getElementById("nOut"), live = document.getElementById("live");
+  const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+  function measure(n) {
+    const m = Math.round(RATIO * n), res = [];
+    for (let s = 0; s < 5; s++) {
+      const cl = ES.gen(n, m, 31 * n + s);
+      const md = ES.minDegree(cl, n);
+      if (ES.orderWidth(cl, n, md.order) !== md.width) return null;
+      const r = { width: md.width };
+      if (n <= 30) {
+        const a = ES.backdoor2(cl, n), b = ES.backdoorHorn(cl, n);
+        if (!ES.is2Backdoor(cl, a.set) || !ES.isHornBackdoor(cl, b.set)) return null;
+        r.bd2 = a.size; r.bdh = b.size;
+      }
+      res.push(r);
+    }
+    return res;
+  }
+  function draw() {
+    const n = NS[+dial.value]; nOut.textContent = n;
+    const res = measure(n);
+    if (!res) { refuse("a live witness failed its re-check at n = " + n); return; }
+    const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const mean = k => res.reduce((a, r) => a + r[k], 0) / res.length;
+    const bars = [["log2 n", Math.log2(n), css("--clog")]];
+    if (n <= 30) { bars.push(["2-CNF backdoor", mean("bd2"), css("--c2")]); bars.push(["Horn backdoor", mean("bdh"), css("--ch")]); }
+    bars.push(["min-degree width", mean("width"), css("--cw")]);
+    bars.push(["n", n, css("--muted")]);
+    const left = 130, right = 70, top = 16, rowH = Math.min(52, (H - top - 30) / bars.length);
+    ctx.font = "13px Georgia, serif"; ctx.textBaseline = "middle";
+    ctx.strokeStyle = css("--line"); ctx.beginPath(); ctx.moveTo(left, top - 6); ctx.lineTo(left, top + rowH * bars.length); ctx.stroke();
+    bars.forEach(([name, v, col], i) => {
+      const y = top + i * rowH, w = (W - left - right) * v / n;
+      ctx.fillStyle = col; ctx.fillRect(left, y + 6, Math.max(1, w), rowH - 16);
+      ctx.fillStyle = css("--ink"); ctx.textAlign = "right"; ctx.fillText(name, left - 8, y + rowH / 2 - 2);
+      ctx.textAlign = "left"; ctx.fillText(v.toFixed(1), left + Math.max(1, w) + 6, y + rowH / 2 - 2);
+    });
+    ctx.fillStyle = css("--muted"); ctx.textAlign = "left";
+    ctx.fillText("bar length: escape size as a fraction of n (mean of 5 formulas, m = " + Math.round(RATIO * n) + ")", left, H - 10);
+    let s = "n = " + n + ", log2 n = " + Math.log2(n).toFixed(2) + ". Min-degree width " + (mean("width") / n).toFixed(3) + " n";
+    if (n <= 30) s += "; exact 2-CNF backdoor " + (mean("bd2") / n).toFixed(3) + " n, exact Horn backdoor " + (mean("bdh") / n).toFixed(3) + " n";
+    else s += "; backdoors not computed above n = 30 (exact search only)";
+    live.textContent = s + ". Five formulas drawn in your browser, every witness re-checked.";
+  }
+  dial.addEventListener("input", draw);
+  window.addEventListener("resize", draw);
+  draw();
+})();
+</script>
+</main></body>
+</html>
