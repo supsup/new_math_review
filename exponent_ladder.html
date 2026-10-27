@@ -48,6 +48,9 @@
   .budget { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 14px; margin: 8px 0; }
   a { color: var(--cool); overflow-wrap: anywhere; }
   details { margin: 8px 0; font-size: 14px; } summary { cursor: pointer; color: var(--accent); }
+  .otag { font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--dim); }
+  .otag.decide { border-style: dashed; } .otag.count { color: var(--yes); }
+  tr.dec td { color: var(--dim); }
   ul.checks { list-style: none; padding: 0; margin: 6px 0; font-size: 13.5px; }
   ul.checks li { margin: 3px 0; }
   .pass { color: var(--yes); } .fail { color: var(--no); }
@@ -60,11 +63,16 @@
 <main>
 <h1>The exponent ladder</h1>
 <p class="label">Interactive page: author-reported consistency checks; not independently reviewed by the crew.</p>
-<p>Every method discussed today costs about 2^k times a polynomial, for some exponent k that depends on the number of
-variables n. That one number k is the whole story. If k is about log2 n, then 2^k is about n and the method is
-polynomial: that is the floor, where P lives. If k = n, the method tries every assignment: that is brute force, the
-ceiling. Each line below is a rung somewhere between, or above. Both axes are logarithmic; n runs from 10 to
-10^25000, and every value is computed from log10 n, never by forming n itself.</p>
+<p>Many methods discussed today cost about 2^k times a polynomial, for some exponent k that depends on the number of
+variables n. They do not all answer the same question, so every line carries its objective. DECIDE: is there a
+satisfying assignment? The 2-CNF and Horn backdoor lines are exponents for SAT decision only: branch on the backdoor,
+then decide each 2-CNF or Horn leaf in polynomial time. For exact counting they do not apply: after branching, each leaf
+is #2-SAT or #Horn, which is #P-complete (Valiant 1979), so those lines can never be exact-count exponents. COUNT: how
+many satisfying assignments? The elimination-width line is a counting exponent (dynamic programming along the
+elimination order counts), and the 378 scale is a counting runtime-scale analogy. Section 4 counts quantum oracle
+queries, a different model again. If k is about log2 n, then 2^k is about n: that is the floor, a reference line where
+P lives. If k = n, the method tries every assignment: that is brute force, the ceiling. Both axes are logarithmic; n
+runs from 10 to 10^25000, and every value is computed from log10 n, never by forming n itself.</p>
 <p id="gfx" class="dim"></p>
 <div id="err" role="alert"></div>
 
@@ -83,6 +91,7 @@ ceiling. Each line below is a rung somewhere between, or above. Both axes are lo
   <div class="row"><label for="sN">cursor n: <input id="sN" type="range" min="0" max="1000" step="1" value="120"></label>
     <span class="dim" style="font-size:13px">Drag on the plot, or focus it and use the arrow keys (shift for bigger steps).</span></div>
   <ol class="legend" id="legend"></ol>
+  <div id="objNotes"></div>
   <p class="note" id="aNote" role="status" aria-live="polite"></p>
   <p class="note" id="cNote" hidden></p>
 </section>
@@ -156,19 +165,26 @@ const DATA = (function () {
   return deep({
     XMIN: 1, XMAX: 25000,                 // the x coordinate is log10 n: n from 10 to 10^25000
     printed: { f49: 0.99942, f50: 1.00270, astar: "0.46181600618316563920", peakLog10: 23.71, close1: 2390.21, cross258: 9.2467e9 },
-    floor: { label: "k = log2 n: polynomial time lives here (P)" },
-    ceil: { label: "k = n: brute force" },
+    floor: { label: "k = log2 n: polynomial time lives here (P)", objective: "reference" },
+    ceil: { label: "k = n: brute force", objective: "reference" },
     measured: [
-      { id: "b2", short: "2-CNF backdoor 0.49 n", c: 0.49, lo: null, hi: 30, col: [0.61, 0.89, 0.61, 1],
+      { id: "b2", short: "2-CNF backdoor 0.49 n", objective: "decide", c: 0.49, lo: null, hi: 30, col: [0.61, 0.89, 0.61, 1],
         label: "Measured on random 3-CNF at ratio 4.26: exact minimum strong deletion backdoor to 2-CNF, about 0.49 n (exact on sampled formulas, n <= 30). Drawn from the axis start n = 10; dashed beyond n = 30 is extrapolated." },
-      { id: "horn", short: "Horn backdoor 0.60 n", c: 0.60, lo: null, hi: 30, col: [0.50, 0.82, 0.90, 1],
+      { id: "horn", short: "Horn backdoor 0.60 n", objective: "decide", c: 0.60, lo: null, hi: 30, col: [0.50, 0.82, 0.90, 1],
         label: "Measured on random 3-CNF at ratio 4.26: exact minimum strong deletion backdoor to Horn, about 0.60 n (same scope: exact on sampled formulas, n <= 30). Dashed beyond n = 30 is extrapolated." },
-      { id: "tw", short: "elimination width 0.69 n", c: 0.69, lo: 50, hi: 800, col: [0.80, 0.66, 1.0, 1],
+      { id: "tw", short: "elimination width 0.69 n", objective: "count", c: 0.69, lo: 50, hi: 800, col: [0.80, 0.66, 1.0, 1],
         label: "Measured on random 3-CNF at ratio 4.26: min-degree elimination width, about 0.69 n (n = 50 to 800; a FOUND width, an upper bound on treewidth; the Theta(n) treewidth of random 3-CNF is a known theorem). Dashed outside n = 50 to 800 is extrapolated." }
     ],
+    objText: { decide: "decide only (SAT decision; not an exact-count exponent)", count: "count (exact counting)", reference: "reference line" },
+    notes: {
+      countEasy: "A count-easy, pin-closed base is needed for counting; 2-CNF and Horn are decide-easy but #P-complete to count.",
+      supplied: "The backdoor exponents assume the backdoor set is SUPPLIED. Finding a minimum backdoor is itself a search whose cost is not on the plot; the numbers here came from exact branch and bound, run offline.",
+      floor: "The P floor is a reference line: k = log2 n means 2^k is polynomial. The methods' polynomial prefactors, including poly(L) for the input length L, are not drawn.",
+      crossing: "Crossings on this plot compare exponential factors 2^k only, not full running times."
+    },
     measuredScope: "These measured lines establish nothing about other backdoor notions or about every formula: they are minimum sizes, or one heuristic's width, on sampled random 3-CNF at ratio 4.26 only.",
-    s378: { label: "k = A n f(n): 378 runtime scale (analogy, not a count of exception clauses). f(n) = (ln ln(n+16))^2 / sqrt(ln(n+16)), natural logs, the +16 kept; A is an illustrative slider (default 1), the theorem gives A only existentially." },
-    construct: { A: 258, label: "k = 258 n f(n): what this proof constructs, A >= 258 (a lower bound, not an exact A; 256 = 8 x 32 analysis constant plus 1 + At, At >= 1; source reading of openai/math 7ef5c0cc5, not built)." },
+    s378: { objective: "count", label: "k = A n f(n): 378 runtime scale (analogy, not a count of exception clauses). f(n) = (ln ln(n+16))^2 / sqrt(ln(n+16)), natural logs, the +16 kept; A is an illustrative slider (default 1), the theorem gives A only existentially." },
+    construct: { A: 258, objective: "count", label: "k = 258 n f(n): what this proof constructs, A >= 258 (a lower bound, not an exact A; 256 = 8 x 32 analysis constant plus 1 + At, At >= 1; source reading of openai/math 7ef5c0cc5, not built)." },
     impostor: {
       provenance: "Fixpoint's runs (hard-coded run results, not rerun on this page)",
       rows: [
@@ -246,6 +262,7 @@ function makeModel(o) {
   o = o || {};
   const D = Object.assign({}, DATA, o.data || {});
   const qRender = o.qRender || quantumPanelHTML;
+  const style = o.lineStyle || lineStyle, rcols = o.readoutCols || READOUT_COLS, notes = o.notesHTML || notesHTML;
   const logf = o.log10 ? (v => Math.log10(v)) : Math.log;                 // the logarithm used inside f
   const shift = "shift" in o ? o.shift : 16;
   const g = o.g || (L => { const l = logf(L); return l * l / Math.sqrt(L); });   // f as a function of L = ln(n + 16)
@@ -295,7 +312,7 @@ function makeModel(o) {
   });
   // the construct's crossover: (ln L)^2 / sqrt(L) = 1 / Acon, past the peak
   const cross = A => log10nOfL(bisect(L => g(L) - 1 / A, LPK, 1e15));
-  return { qRender, D, g, Lx, fN, fX, kFloor, kCeil, kLine, k378, Acon, measured, segments, band, classify, cross, bisect, shift };
+  return { style, rcols, notes, qRender, D, g, Lx, fN, fX, kFloor, kCeil, kLine, k378, Acon, measured, segments, band, classify, cross, bisect, shift };
 }
 
 /* ---- display mappings: both views read log10 k; "ladder" is doubly logarithmic, "ceil" shows log10(k / n) ---- */
@@ -319,6 +336,46 @@ function dashPieces(pts, dashed, on, off) {
     }
   }
   return out;
+}
+
+/* ---- number formatting from log10 values; never forms a huge number ---- */
+function fmtL(l) {   // a positive value given as its log10
+  if (!Number.isFinite(l)) return "?";
+  if (l < 6) { const v = Math.pow(10, l); return v >= 100 ? Math.round(v).toLocaleString("en-US") : v.toPrecision(3); }
+  if (l < 1e6) return "10^" + l.toFixed(l < 100 ? 3 : 2);
+  const e = Math.floor(Math.log10(l)); return "10^(" + (l / Math.pow(10, e)).toFixed(4) + " x 10^" + e + ")";
+}
+const nText = x => x < 15 ? Math.round(Math.pow(10, x)).toLocaleString("en-US") : "10^" + (x < 1e4 ? x.toFixed(2) : x.toFixed(0));
+function gapText(lk, lf) {   // k - log2 n, from log10 k and log10 log2 n
+  if (Math.abs(lk - lf) < 1e-14) return "0";
+  if (lk > lf) return fmtL(lk + Math.log1p(-Math.pow(10, lf - lk)) / Math.LN10);
+  return "-" + fmtL(lf + Math.log1p(-Math.pow(10, lk - lf)) / Math.LN10);
+}
+
+/* ---- objectives: tags, style, notes and the readout table (pure, so the checks read what the page shows) ---- */
+const READOUT_COLS = ["line", "objective", "status here", "k (bits)", "times above the P floor, k / log2 n", "exponent gap k - log2 n (bits)", "against brute force"];
+const lineStyle = obj => obj === "decide" ? { alpha: 0.5, width: 0.6 } : { alpha: 1, width: 1 };
+function lineObjectives(D) {
+  return [{ key: "floor", objective: D.floor.objective }, { key: "ceil", objective: D.ceil.objective }]
+    .concat(D.measured.map(m => ({ key: m.id, objective: m.objective })), [{ key: "s378", objective: D.s378.objective }, { key: "con", objective: D.construct.objective }]);
+}
+const escH = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function notesHTML(D) {
+  const n = D.notes; return [n.countEasy, n.supplied, n.floor, n.crossing].map(t => "<p class='note'>" + escH(t) + "</p>").join("");
+}
+function readoutTableHTML(cols, rows, x, lf) {
+  const cell = (c, r) => {
+    if (c === "line") return escH(r.name);
+    if (c === "objective") return escH(r.objText);
+    if (c === "status here") return escH(r.status);
+    if (c === "k (bits)") return fmtL(r.lk);
+    if (c === "times above the P floor, k / log2 n") return fmtL(r.lk - lf);
+    if (c === "exponent gap k - log2 n (bits)") return gapText(r.lk, lf);
+    if (c === "against brute force") { if (r.name === "brute force") return "is brute force"; const d = r.lk - x; return Math.abs(d) <= 1e-12 * Math.max(1, x) ? "unresolved (within 10^-12)" : d < 0 ? "below" : "above"; }
+    return "";
+  };
+  return "<tr>" + cols.map(c => "<th>" + escH(c) + "</th>").join("") + "</tr>" +
+    rows.map(r => "<tr" + (r.objective === "decide" ? " class='dec'" : "") + ">" + cols.map(c => "<td>" + cell(c, r) + "</td>").join("") + "</tr>").join("");
 }
 
 /* ================= the checks ================= */
@@ -432,6 +489,24 @@ function runChecks(M) {
   add("q-sources", "panel 4: both citations stay visible beside their claims (Beals et al. Proposition 6.4 with its URL; Brassard et al. Theorem 17 with its URL)",
     full.parity.indexOf("Proposition 6.4") >= 0 && full.parity.indexOf("https://homepages.cwi.nl/~rdewolf/publ/qc/polynomials.pdf") >= 0 &&
     full.density.indexOf("Theorem 17") >= 0 && full.density.indexOf("https://arxiv.org/abs/quant-ph/0005055") >= 0);
+  // 20 to 23. objectives (Lattice's scope review)
+  const OBJ = lineObjectives(D), objOf = k => (OBJ.find(l => l.key === k) || {}).objective;
+  add("obj-tags", "every line has an objective tag: floor and ceiling reference; 2-CNF and Horn backdoors decide only; elimination width, the 378 scale and the construct count",
+    OBJ.length === 7 && OBJ.every(l => ["reference", "decide", "count"].indexOf(l.objective) >= 0) && objOf("floor") === "reference" && objOf("ceil") === "reference" &&
+    objOf("b2") === "decide" && objOf("horn") === "decide" && objOf("tw") === "count" && objOf("s378") === "count" && objOf("con") === "count" && D.objText.decide.indexOf("decide only") === 0,
+    OBJ.map(l => l.key + "=" + l.objective).join(", "));
+  const sd = M.style("decide"), sc = M.style("count"), sr = M.style("reference");
+  add("obj-style", "decision-only lines are drawn lighter and thinner than counting and reference lines, and their readout rows are marked",
+    sd.alpha < sc.alpha && sd.width < sc.width && sd.alpha < sr.alpha && sc.alpha === sr.alpha &&
+    readoutTableHTML(M.rcols, [{ name: "x", objective: "decide", objText: D.objText.decide, status: "measured", lk: 1 }], 1.5, 0.5).indexOf("<tr class='dec'>") >= 0);
+  const rt = readoutTableHTML(M.rcols, D.measured.map(m => ({ name: m.short, objective: m.objective, objText: D.objText[m.objective], status: "measured", lk: M.kLine(m.c, 1.2) })), 1.2, M.kFloor(1.2));
+  add("obj-readout", "the readout table has an 'objective' column, and each measured row shows its objective",
+    /<th>objective<\/th>/.test(rt) && D.measured.every(m => rt.indexOf("<td>" + escH(m.short) + "</td><td>" + escH(D.objText[m.objective]) + "</td>") >= 0));
+  const nt = M.notes(D);
+  add("obj-notes", "the rendered notes carry the count-easy sentence, the SUPPLIED backdoor qualifier, the P floor reference qualifier and the exponential-factors-only crossing qualifier",
+    nt.indexOf("A count-easy, pin-closed base is needed for counting; 2-CNF and Horn are decide-easy but #P-complete to count.") >= 0 &&
+    nt.indexOf("SUPPLIED") >= 0 && nt.indexOf("not on the plot") >= 0 && nt.indexOf("reference line") >= 0 && nt.indexOf("poly(L)") >= 0 && nt.indexOf("not drawn") >= 0 &&
+    nt.indexOf("compare exponential factors 2^k only, not full running times") >= 0);
   // 13. the tag discipline
   const cl = M.classify;
   add("classify", "tags: only the critical preset at exactly e^2/16 is 'critical'; within 1e-12 of it without the tag is 'unresolved'; otherwise the sign decides",
@@ -462,6 +537,11 @@ const MUTANTS = [
   { name: "panel 4: the cover on cell 6 instead of cell 7 (leaks the difference)", o: { data: { quantum: Object.assign({}, DATA.quantum, { covered: 6 }) } }, decides: "q-reveal" },
   { name: "panel 4: a renderer that samples (Math.random)", o: { qRender: (Q, st) => { const r = quantumPanelHTML(Q, st); r.cells += Math.random() < 2 ? "" : "x"; return r; } }, decides: "q-nosim" },
   { name: "panel 4: the Beals et al. URL dropped", o: { data: { quantum: Object.assign({}, DATA.quantum, { parity: Object.assign({}, DATA.quantum.parity, { url: "" }) }) } }, decides: "q-sources" },
+  { name: "objectives: the Horn backdoor tagged as a counting exponent", o: { data: { measured: DATA.measured.map(m => m.id === "horn" ? Object.assign({}, m, { objective: "count" }) : m) } }, decides: "obj-tags" },
+  { name: "objectives: decision-only lines styled like counting lines", o: { lineStyle: () => ({ alpha: 1, width: 1 }) }, decides: "obj-style" },
+  { name: "objectives: readout without the objective column", o: { readoutCols: READOUT_COLS.filter(c => c !== "objective") }, decides: "obj-readout" },
+  { name: "objectives: the crossing qualifier dropped from the notes", o: { data: { notes: Object.assign({}, DATA.notes, { crossing: "" }) } }, decides: "obj-notes" },
+  { name: "objectives: the P floor qualifier dropped from the notes", o: { data: { notes: Object.assign({}, DATA.notes, { floor: "" }) } }, decides: "obj-notes" },
   { name: "calling any A within 1e-12 of e^2/16 critical without the preset tag", o: { classify: A => Math.abs(A - ASTAR) <= TOL ? "critical" : A < ASTAR ? "below" : "band" }, decides: "classify" }
 ];
 function runControls() {
@@ -472,7 +552,7 @@ function runControls() {
 const MODEL = makeModel();
 const RESULT = (function () { try { return { checks: runChecks(MODEL), controls: runControls() }; } catch (e) { return { checks: [{ id: "threw", name: "checks threw: " + e.message, ok: false }], controls: [] }; } })();
 RESULT.ok = RESULT.checks.length > 0 && RESULT.checks.every(c => c.ok) && RESULT.controls.length >= 6 && RESULT.controls.every(c => c.tripped);
-if (typeof module !== "undefined") module.exports = { qStats, quantumPanelHTML, DATA, makeModel, runChecks, runControls, MUTANTS, VIEWS, dashPieces, RESULT, ASTAR };
+if (typeof module !== "undefined") module.exports = { lineObjectives, readoutTableHTML, notesHTML, qStats, quantumPanelHTML, DATA, makeModel, runChecks, runControls, MUTANTS, VIEWS, dashPieces, RESULT, ASTAR };
 
 /* ================= drawing ================= */
 if (typeof document !== "undefined") (function () {
@@ -573,28 +653,15 @@ if (typeof document !== "undefined") (function () {
   const UMIN = Math.log10(D.XMIN), UMAX = Math.log10(D.XMAX);
   const curX = () => { const x = Math.pow(10, UMIN + (UMAX - UMIN) * S.cur / 1000); return x < 15 ? Math.log10(Math.max(10, Math.round(Math.pow(10, x)))) : x; };
 
-  /* ---- number formatting from log10 values; never forms a huge number ---- */
-  function fmtL(l) {   // a positive value given as its log10
-    if (!Number.isFinite(l)) return "?";
-    if (l < 6) { const v = Math.pow(10, l); return v >= 100 ? Math.round(v).toLocaleString("en-US") : v.toPrecision(3); }
-    if (l < 1e6) return "10^" + l.toFixed(l < 100 ? 3 : 2);
-    const e = Math.floor(Math.log10(l)); return "10^(" + (l / Math.pow(10, e)).toFixed(4) + " x 10^" + e + ")";
-  }
-  const nText = x => x < 15 ? Math.round(Math.pow(10, x)).toLocaleString("en-US") : "10^" + (x < 1e4 ? x.toFixed(2) : x.toFixed(0));
-  function gapText(lk, lf) {   // k - log2 n, from log10 k and log10 log2 n
-    if (Math.abs(lk - lf) < 1e-14) return "0";
-    if (lk > lf) return fmtL(lk + Math.log1p(-Math.pow(10, lf - lk)) / Math.LN10);
-    return "-" + fmtL(lf + Math.log1p(-Math.pow(10, lk - lf)) / Math.LN10);
-  }
-
   /* ---- legend ---- */
   const LINES = [
-    { key: "floor", col: AMBER, dash: false, text: D.floor.label },
-    { key: "ceil", col: INK, dash: false, text: D.ceil.label }
-  ].concat(D.measured.map(m => ({ key: m.id, col: m.col, dash: false, text: m.label })),
-    [{ key: "s378", col: RED, dash: false, text: D.s378.label }, { key: "con", col: CON, dash: false, text: D.construct.label }]);
+    { key: "floor", col: AMBER, dash: false, text: D.floor.label, objective: D.floor.objective },
+    { key: "ceil", col: INK, dash: false, text: D.ceil.label, objective: D.ceil.objective }
+  ].concat(D.measured.map(m => ({ key: m.id, col: m.col, dash: false, text: m.label, objective: m.objective })),
+    [{ key: "s378", col: RED, dash: false, text: D.s378.label, objective: D.s378.objective }, { key: "con", col: CON, dash: false, text: D.construct.label, objective: D.construct.objective }]);
+  $("objNotes").innerHTML = M.notes(D);
   function syncLegend() {
-    $("legend").innerHTML = LINES.filter(l => l.key !== "con" || S.construct).map((l, i) => "<li><span class='num'>" + (i + 1) + "</span><span class='sw' style='border-color:" + css(l.col) + "'></span><span>" + esc(l.text) + "</span></li>").join("") +
+    $("legend").innerHTML = LINES.filter(l => l.key !== "con" || S.construct).map((l, i) => "<li><span class='num'>" + (i + 1) + "</span><span class='sw' style='border-color:" + css(l.col) + ";opacity:" + M.style(l.objective).alpha + ";border-top-width:" + Math.max(1, Math.round(3 * M.style(l.objective).width)) + "px'></span><span><span class='otag " + l.objective + "'>" + esc(D.objText[l.objective]) + "</span> " + esc(l.text) + "</span></li>").join("") +
       "<li><span class='num'></span><span class='sw dash' style='border-color:" + css(GREY) + "'></span><span>dashed: extrapolated (outside the n range actually measured)</span></li>" +
       "<li><span class='num'></span><span></span><span class='dim'>" + esc(D.measuredScope) + "</span></li>";
   }
@@ -625,17 +692,16 @@ if (typeof document !== "undefined") (function () {
   /* ---- readout ---- */
   function syncR() {
     const x = curX(), lf = M.kFloor(x);
-    const rows = [["P floor", "formula", lf], ["brute force", "formula", M.kCeil(x)]];
+    const R = (name, objective, status, lk) => ({ name, objective, objText: D.objText[objective], status, lk });
+    const rows = [R("P floor", D.floor.objective, "formula", lf), R("brute force", D.ceil.objective, "formula", M.kCeil(x))];
     for (const s of M.segments()) if (s.kind === "measured") {
       const m = D.measured.find(q => q.id === s.id), inside = x >= s.x0 - 1e-12 && x <= s.x1 + 1e-12;
-      rows.push([m.short, inside ? "measured" : "extrapolated", M.kLine(m.c, x)]);
+      rows.push(R(m.short, m.objective, inside ? "measured" : "extrapolated", M.kLine(m.c, x)));
     }
-    rows.push(["378 scale, A = " + (S.preset === "critical" ? "e^2/16" : S.A.toFixed(3)), "analogy", M.k378(x, S.A)]);
-    if (S.construct) rows.push(["construct, A = 258", "lower bound on A", M.k378(x, 258)]);
+    rows.push(R("378 scale, A = " + (S.preset === "critical" ? "e^2/16" : S.A.toFixed(3)), D.s378.objective, "analogy", M.k378(x, S.A)));
+    if (S.construct) rows.push(R("construct, A = 258", D.construct.objective, "lower bound on A", M.k378(x, 258)));
     $("rN").textContent = "At n = " + nText(x) + " (log10 n = " + (x < 1e4 ? x.toFixed(4) : x.toFixed(1)) + "), the P floor log2 n = " + fmtL(lf) + " bits.";
-    $("tR").innerHTML = "<tr><th>line</th><th>status here</th><th>k (bits)</th><th>times above the P floor, k / log2 n</th><th>exponent gap k - log2 n (bits)</th><th>against brute force</th></tr>" +
-      rows.map(r => { const vs = r[0] === "brute force" ? "is brute force" : (() => { const d = r[2] - x; return Math.abs(d) <= 1e-12 * Math.max(1, x) ? "unresolved (within 10^-12)" : d < 0 ? "below" : "above"; })();
-        return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td><td>" + fmtL(r[2]) + "</td><td>" + fmtL(r[2] - lf) + "</td><td>" + gapText(r[2], lf) + "</td><td>" + vs + "</td></tr>"; }).join("");
+    $("tR").innerHTML = readoutTableHTML(M.rcols, rows, x, lf);
   }
 
   /* ---- the main plot ---- */
@@ -670,7 +736,7 @@ if (typeof document !== "undefined") (function () {
     curve(M.kCeil, D.XMIN, D.XMAX, INK, 2.4, false);
     // measured lines
     const segs = M.segments();
-    for (const s of segs) { const m = D.measured.find(q => q.id === s.id); curve(x => M.kLine(m.c, x), s.x0, s.x1, s.kind === "measured" ? m.col : [m.col[0], m.col[1], m.col[2], 0.75], s.kind === "measured" ? 2.6 : 1.6, s.dashed); }
+    for (const s of segs) { const m = D.measured.find(q => q.id === s.id); const st = M.style(m.objective); curve(x => M.kLine(m.c, x), s.x0, s.x1, [m.col[0], m.col[1], m.col[2], (s.kind === "measured" ? 1 : 0.75) * st.alpha], (s.kind === "measured" ? 2.6 : 1.6) * (st.width < 1 ? 0.7 : 1), s.dashed); }
     for (const s of segs) if (s.kind === "measured") { const m = D.measured.find(q => q.id === s.id);   // range end ticks
       for (const xe of [s.x0, s.x1]) { const yv = sy(VW.v(M.kLine(m.c, xe), xe)); if (yv > mt && yv < H - mb) P.push({ k: "d", x: sx(Math.log10(xe)), y: yv, r: 2.8, c: m.col }); } }
     // 378 scale
@@ -703,13 +769,13 @@ if (typeof document !== "undefined") (function () {
     } else {
       lab(Math.pow(10, 0.02), M.kCeil(Math.pow(10, 0.02)), "2 brute force, k = n", INK, -12);
       const xs = [Math.pow(10, 0.42), Math.pow(10, 1.1), Math.pow(10, 1.8)];
-      D.measured.forEach((m, i) => lab(xs[i], M.kLine(m.c, xs[i]), (i + 3) + " " + (narrow ? ["2-CNF 0.49 n", "Horn 0.60 n", "elim. width 0.69 n"][i] : m.short + (m.lo ? " (measured n = 50 to 800)" : " (measured n <= 30)")), m.col, 0));
+      D.measured.forEach((m, i) => lab(xs[i], M.kLine(m.c, xs[i]), (i + 3) + " " + (narrow ? ["2-CNF 0.49 n, decide", "Horn 0.60 n, decide", "elim. width 0.69 n, count"][i] : m.short + (m.lo ? " (measured n = 50 to 800; count)" : " (measured n <= 30; decide only)")), m.col, 0));
       lab(Math.pow(10, 0.32), M.kLine(0.49, Math.pow(10, 0.32)) - 0.17, "extrapolated: dashed", GREY, 0);
     }
     const x6 = S.view === "ladder" ? Math.pow(10, 3.75) : Math.pow(10, 3.45), lk6 = M.k378(x6, S.A);
     const l6 = narrow ? "6 378 scale (analogy)" : "6 378 runtime scale (analogy, not a count of exception clauses)", v6 = VW.v(lk6, x6);
     if (S.view === "ladder") { if (v6 >= VW.vmin && v6 <= VW.vmax) T.push({ x: W - mr - 4, y: clipY(sy(v6) + 40), s: l6, al: "right", c: css(RED), sz: narrow ? 11 : 12, bg: true }); }
-    else { const xm = Math.pow(10, 3.9), vm = VW.v(M.k378(xm, S.A), xm); if (vm >= VW.vmin && vm <= VW.vmax) T.push({ x: sx(3.9), y: clipY(sy(vm) + (narrow ? 30 : 16)), s: l6, al: "right", c: css(RED), sz: narrow ? 11 : 12, bg: true }); }
+    else { const xm = Math.pow(10, 3.9), vm = VW.v(M.k378(xm, S.A), xm); if (vm >= VW.vmin && vm <= VW.vmax) T.push({ x: W - mr - 4, y: sy(-0.5), s: l6, al: "right", c: css(RED), sz: narrow ? 11 : 12, bg: true }); }
     // cursor
     const xc = curX(), uc = Math.log10(xc); L(sx(uc), mt, sx(uc), H - mb, [1, 1, 1, 0.35], 1);
     for (const [lk, col] of [[M.kFloor(xc), AMBER], [M.kCeil(xc), INK], [M.k378(xc, S.A), RED]].concat(D.measured.map(m => [M.kLine(m.c, xc), m.col]))) {
