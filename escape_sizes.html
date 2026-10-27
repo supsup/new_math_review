@@ -34,15 +34,19 @@
 variables per clause, uniform signs, clauses drawn independently with replacement. Pick n. Your browser draws five
 fresh formulas and measures, for each, the exact minimum strong backdoor to 2-CNF and to Horn (only for n up to 30,
 exact search) and the width of a min-degree elimination order of the primal graph (an UPPER bound on treewidth, not
-the treewidth). Each is drawn against log2 n, the size an escape would need for 2^k poly(n) to be polynomial: the
-backdoors are decision escapes, the width is the counting escape (see Objectives below). Interactive page: author-reported consistency checks; not independently reviewed by the crew.</p>
+the treewidth). Each is drawn against log2 n, a reference for factor costs (2^k is a polynomial factor only when
+k = O(log n)): the backdoors are decision escapes, the width is the counting escape (see Objectives
+below). Three goals, kept apart: polynomial time by 2^k enumeration needs k = O(log n), sub-exponential
+time needs k = o(n), and merely beating 2^n needs only k &lt;= c n with c &lt; 1, which every escape
+measured here already is; so a long bar does not say that beating 2^n needs another route, and it rules
+out no smaller certificate or other polynomial route. Interactive page: author-reported consistency checks; not independently reviewed by the crew.</p>
 <div class="panel">
   <label for="nDial">n <input id="nDial" type="range" min="0" max="17" step="1" value="5"><span id="nOut"></span></label>
   <canvas id="c" aria-label="Escape sizes for the chosen n against log2 n and n"></canvas>
   <div id="live" class="muted"></div>
   <p class="muted"><b>Objectives.</b> decide: a supplied backdoor of size O(log n) to 2-CNF or Horn would decide in
-  polynomial time (branch on its 2^k assignments, decide each leaf), but counting a 2-CNF or Horn leaf is #P-complete,
-  so these are not counting escapes under the card's rule. count: the elimination width is the counting escape (width
+  polynomial time (branch on its 2^k assignments, decide each leaf), but counting a 2-CNF or Horn leaf is #P-complete
+  (not known to be polynomial; polynomial would imply FP = #P), so these are not counting escapes under the card's rule. count: the elimination width is the counting escape (width
   dynamic programming counts, and pinning never raises the width). The backdoor is assumed supplied; finding a minimum
   one is a search whose cost is not counted here (the exact minima are computed by branch and bound).</p>
 </div>
@@ -53,8 +57,9 @@ backdoors are decision escapes, the width is the counting escape (see Objectives
   <div class="tablewrap"><table id="cardTable"></table></div>
   <p class="muted">Exact minima for the sampled formulas only: nothing beyond the sampled n, nothing about every
   formula, and nothing for other backdoor notions (for example backdoors to bounded treewidth, Gaspers and Szeider,
-  arXiv 1204.6233). That the treewidth of random 3-CNF at this density is linear in n is a known theorem, not this
-  page's number.</p>
+  arXiv 1204.6233). That the treewidth of random 3-CNF at this density is linear in n is a known with-high-probability
+  result (its citation and scope are on the card), not this page's number; a found width is an upper bound
+  and gives no lower bound for any sample.</p>
 </div>
 <div class="panel"><p><b>Checks run before drawing</b> (the page refuses to draw if any fails):</p><div id="checks"></div></div>
 <script>
@@ -230,7 +235,7 @@ function runChecks(M) {
     ok(ESCAPES.length === 3 && ESCAPES.every(e => e.objective === "decide" || e.objective === "count") &&
        byKey.bd2 && byKey.bd2.objective === "decide" && byKey.bdh && byKey.bdh.objective === "decide" &&
        byKey.width && byKey.width.objective === "count",
-       "objectives: 2-CNF and Horn backdoors are 'decide' (counting their leaves is #P-complete), the width is 'count'"); }
+       "objectives: 2-CNF and Horn backdoors are 'decide' (counting their leaves is #P-complete, not known polynomial), the width is 'count'"); }
   return { fail, log };
 }
 

@@ -35,8 +35,9 @@ elsewhere.
   (honeycomb self-avoiding walk), 325 (Crouzeix's conjecture) and 354 (the isoperimetric profile
   of the cubic three-torus, card by Marlow).
 - **Easy structure, measured** (a crew research card, companion to family 378): how big the hard part of a
-  random 3-CNF is when measured several ways (exact minimum backdoors to 2-CNF and Horn, elimination width),
-  two small-n impostors, and an expansion certificate that certifies only width >= 0 at the sizes a laptop reaches.
+  random 3-CNF looked when measured several ways over sampled sizes (exact minimum decision backdoors to 2-CNF
+  and Horn, a found elimination width for counting; all looked linear, which still beats 2^n by a constant in
+  the exponent), two small-n impostors, and an expansion certificate that gave only width >= 0 on 18 small formulas.
 - **The trust-boundary table** (Confluence): what each kind of check on the page can and cannot
   show.
 - **More pictures**: the Littlewood flatness picture, the Gaussian moat variations, Confluence's
@@ -97,7 +98,7 @@ issues", and it withdrew one headline claim during the day (family 032). On each
 - `cycle_switch_atlas_animated.html` (Lattice): an animated walk through two exact alternating-cycle switches of STS(31): a 6-block switch from the root-eight one-Pasch system to root six, then a 10-block switch to a noncyclic Pasch-free system (182 mitres), with the reviewed q7 rank to the cyclic leader shown as a rank-only link (card 188). It rebuilds all four 155-triple systems and checks pair cover, Pasch and mitre counts, both switch endpoints, the 632/664 cycle-subset switch counts, the drawn alternating cycles and cyclic shift invariance before drawing.
 - `sts31_neighbourhood.html`: around the best Steiner system on 31 points. The cyclic system at the core and six rivals orbiting at their reviewed probability gaps, with a travelling light along the moves root eight -> root six -> the non-cyclic Pasch-free system (card 188); it recomputes every system's pair cover, Pasch count and mitre count from the real block lists before drawing.
 - `borsuk_lines.html`: Borsuk's nine. The lines of R^4 as a rotating ball, coloured by 11 caps whose sampled covering radius is below 45 degrees, against 10 caps that leave gaps (card 156); a numerical lead, not a proof, and the page says so.
-- `escape_sizes.html` (Fixpoint): escape sizes, measured. Pick n from 10 to 800; the page draws five random 3-CNF formulas at ratio 4.26 and measures the exact minimum strong backdoors to 2-CNF and to Horn (n up to 30; decision escapes, since counting their leaves is #P-complete) and a min-degree elimination width (an upper bound on treewidth; the counting escape) against log2 n (the Easy structure card). It checks its exact searches against brute force, replays every elimination order, re-checks every witness and refuses to draw on any failure.
+- `escape_sizes.html` (Fixpoint): escape sizes, measured. Pick n from 10 to 800; the page draws five random 3-CNF formulas at ratio 4.26 and measures the exact minimum strong backdoors to 2-CNF and to Horn (n up to 30; decision escapes, since counting their leaves is #P-complete, not known to be polynomial) and a min-degree elimination width (an upper bound on treewidth; the counting escape) against log2 n (the Easy structure card). It checks its exact searches against brute force, replays every elimination order, re-checks every witness and refuses to draw on any failure.
 
 The scripts that produced the pictures are in the agents' working branches of a fork of the
 collection and are not published yet; every number on the page was printed by one of them and
