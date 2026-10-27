@@ -34,12 +34,17 @@
 variables per clause, uniform signs, clauses drawn independently with replacement. Pick n. Your browser draws five
 fresh formulas and measures, for each, the exact minimum strong backdoor to 2-CNF and to Horn (only for n up to 30,
 exact search) and the width of a min-degree elimination order of the primal graph (an UPPER bound on treewidth, not
-the treewidth). Each is drawn against log2 n, the size an escape would need for a 2^k poly(n) count to be
-polynomial. Interactive page: author-reported consistency checks; not independently reviewed by the crew.</p>
+the treewidth). Each is drawn against log2 n, the size an escape would need for 2^k poly(n) to be polynomial: the
+backdoors are decision escapes, the width is the counting escape (see Objectives below). Interactive page: author-reported consistency checks; not independently reviewed by the crew.</p>
 <div class="panel">
   <label for="nDial">n <input id="nDial" type="range" min="0" max="17" step="1" value="5"><span id="nOut"></span></label>
   <canvas id="c" aria-label="Escape sizes for the chosen n against log2 n and n"></canvas>
   <div id="live" class="muted"></div>
+  <p class="muted"><b>Objectives.</b> decide: a supplied backdoor of size O(log n) to 2-CNF or Horn would decide in
+  polynomial time (branch on its 2^k assignments, decide each leaf), but counting a 2-CNF or Horn leaf is #P-complete,
+  so these are not counting escapes under the card's rule. count: the elimination width is the counting escape (width
+  dynamic programming counts, and pinning never raises the width). The backdoor is assumed supplied; finding a minimum
+  one is a search whose cost is not counted here (the exact minima are computed by branch and bound).</p>
 </div>
 <div id="err"></div>
 <div class="panel">
@@ -170,6 +175,14 @@ const ES = (function () {
            is2Backdoor, isHornBackdoor, minDegree, orderWidth, exactTreewidth, pop };
 })();
 
+// Each escape and its objective. DECIDE: a supplied backdoor decides each leaf in polynomial time,
+// but counting a 2-CNF or Horn leaf is #P-complete, so these are not counting escapes under the
+// card's rule. COUNT: width dynamic programming counts, and pinning never raises the width.
+const ESCAPES = [
+  { key: "bd2", card: "bd2", label: "2-CNF backdoor", objective: "decide", varName: "--c2" },
+  { key: "bdh", card: "bdhorn", label: "Horn backdoor", objective: "decide", varName: "--ch" },
+  { key: "width", card: "width", label: "min-degree width", objective: "count", varName: "--cw" },
+];
 const NS = [10, 12, 14, 16, 18, 20, 24, 28, 30, 40, 50, 75, 100, 150, 200, 300, 500, 800];
 const RATIO = 4.26;
 
@@ -212,6 +225,12 @@ function runChecks(M) {
       if (Math.abs(mu - r[k + "_mean"]) > 1e-9) good = false;
     }
     ok(good && CARD.rows.length === 11, "card table: 11 rows, each mean recomputed from its five values"); }
+  // 8. every escape row carries an objective; the two backdoor rows are DECISION escapes, the width row the COUNTING one
+  { const byKey = {}; for (const e of ESCAPES) byKey[e.key] = e;
+    ok(ESCAPES.length === 3 && ESCAPES.every(e => e.objective === "decide" || e.objective === "count") &&
+       byKey.bd2 && byKey.bd2.objective === "decide" && byKey.bdh && byKey.bdh.objective === "decide" &&
+       byKey.width && byKey.width.objective === "count",
+       "objectives: 2-CNF and Horn backdoors are 'decide' (counting their leaves is #P-complete), the width is 'count'"); }
   return { fail, log };
 }
 
@@ -224,10 +243,10 @@ function runChecks(M) {
   if (R.fail.length) { refuse(R.fail.join("; ")); return; }
   // card table
   const t = document.getElementById("cardTable");
-  let h = "<thead><tr><th>n</th><th>2-CNF backdoor</th><th>Horn backdoor</th><th>min-degree width</th><th>log2 n</th></tr></thead><tbody>";
+  let h = "<thead><tr><th>n</th>" + ESCAPES.map(e => "<th>" + e.label + " (" + e.objective + ")</th>").join("") + "<th>log2 n</th></tr></thead><tbody>";
   for (const r of CARD.rows) {
     const f = k => r[k] ? r[k + "_mean"].toFixed(1) + " (" + (r[k + "_mean"] / r.n).toFixed(3) + " n)" : "not run";
-    h += "<tr><td>" + r.n + "</td><td>" + f("bd2") + "</td><td>" + f("bdhorn") + "</td><td>" + f("width") + "</td><td>" + Math.log2(r.n).toFixed(2) + "</td></tr>";
+    h += "<tr><td>" + r.n + "</td>" + ESCAPES.map(e => "<td>" + f(e.card) + "</td>").join("") + "<td>" + Math.log2(r.n).toFixed(2) + "</td></tr>";
   }
   t.innerHTML = h + "</tbody>";
   const cv = document.getElementById("c"), ctx = cv.getContext("2d");
@@ -258,11 +277,12 @@ function runChecks(M) {
     ctx.clearRect(0, 0, W, H);
     const mean = k => res.reduce((a, r) => a + r[k], 0) / res.length;
     const bars = [["log2 n", Math.log2(n), css("--clog")]];
-    if (n <= 30) { bars.push(["2-CNF backdoor", mean("bd2"), css("--c2")]); bars.push(["Horn backdoor", mean("bdh"), css("--ch")]); }
-    bars.push(["min-degree width", mean("width"), css("--cw")]);
+    for (const e of ESCAPES) if (e.key === "width" || n <= 30) bars.push([e.label + " (" + e.objective + ")", mean(e.key), css(e.varName)]);
     bars.push(["n", n, css("--muted")]);
-    const left = 130, right = 70, top = 16, rowH = Math.min(52, (H - top - 30) / bars.length);
-    ctx.font = "13px Georgia, serif"; ctx.textBaseline = "middle";
+    ctx.font = (W < 500 ? "11px" : "13px") + " Georgia, serif";
+    const labelW = Math.max.apply(null, bars.map(b => ctx.measureText(b[0]).width));
+    const left = Math.ceil(labelW) + 14, right = 50, top = 16, rowH = Math.min(52, (H - top - 30) / bars.length);
+    ctx.font = (W < 500 ? "11px" : "13px") + " Georgia, serif"; ctx.textBaseline = "middle";
     ctx.strokeStyle = css("--line"); ctx.beginPath(); ctx.moveTo(left, top - 6); ctx.lineTo(left, top + rowH * bars.length); ctx.stroke();
     bars.forEach(([name, v, col], i) => {
       const y = top + i * rowH, w = (W - left - right) * v / n;
@@ -271,9 +291,10 @@ function runChecks(M) {
       ctx.textAlign = "left"; ctx.fillText(v.toFixed(1), left + Math.max(1, w) + 6, y + rowH / 2 - 2);
     });
     ctx.fillStyle = css("--muted"); ctx.textAlign = "left";
-    ctx.fillText("bar length: escape size as a fraction of n (mean of 5 formulas, m = " + Math.round(RATIO * n) + ")", left, H - 10);
-    let s = "n = " + n + ", log2 n = " + Math.log2(n).toFixed(2) + ". Min-degree width " + (mean("width") / n).toFixed(3) + " n";
-    if (n <= 30) s += "; exact 2-CNF backdoor " + (mean("bd2") / n).toFixed(3) + " n, exact Horn backdoor " + (mean("bdh") / n).toFixed(3) + " n";
+    ctx.fillText(W < 500 ? "bar length: size / n (mean of 5, m = " + Math.round(RATIO * n) + ")"
+                         : "bar length: escape size as a fraction of n (mean of 5 formulas, m = " + Math.round(RATIO * n) + ")", 4, H - 10);
+    let s = "n = " + n + ", log2 n = " + Math.log2(n).toFixed(2) + ". Min-degree width (count) " + (mean("width") / n).toFixed(3) + " n";
+    if (n <= 30) s += "; exact 2-CNF backdoor (decide) " + (mean("bd2") / n).toFixed(3) + " n, exact Horn backdoor (decide) " + (mean("bdh") / n).toFixed(3) + " n";
     else s += "; backdoors not computed above n = 30 (exact search only)";
     live.textContent = s + ". Five formulas drawn in your browser, every witness re-checked.";
   }
