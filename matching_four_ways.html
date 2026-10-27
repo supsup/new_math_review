@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matching Four Ways</title>
+<style>
+  :root { --bg: #11131c; --ink: #ecebf3; --dim: #a8a6bd; --accent: #ffd36e; --cool: #8fd3ff; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; touch-action: none; }
+  #ov { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 1; }
+  #hud, #panel, #bar, #err { z-index: 2; }
+  #hud { position: fixed; left: 16px; top: 14px; right: 16px; pointer-events: none; }
+  #hud h1 { margin: 0; font-size: clamp(18px, 4.6vw, 26px); font-weight: normal; }
+  #hud p { margin: 4px 0 0; font-size: 13.5px; color: var(--dim); max-width: 760px; line-height: 1.4; }
+  #panel { position: fixed; right: 16px; top: 120px; width: min(330px, calc(100vw - 32px)); background: rgba(14,16,26,0.86);
+    border: 1px solid #3a3f62; border-radius: 6px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; color: var(--dim); }
+  #panel b { color: var(--ink); font-weight: normal; }
+  #panel .big { font-size: 18px; color: var(--accent); }
+  #panel .ok { color: #9be39b; } #panel .bad { color: #ff9a9a; }
+  #bar { position: fixed; left: 16px; bottom: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { background: #1c2140; color: var(--ink); border: 1px solid #39406e; border-radius: 6px;
+    padding: 7px 12px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: #39406e; border-color: var(--accent); }
+  @media (max-width: 760px) { #hud p { display: none; } #panel { top: auto; bottom: 64px; font-size: 12.5px; } }
+  #err { position: fixed; inset: auto 16px 16px 16px; background: #5a1020; color: #fff; padding: 12px;
+    border-radius: 6px; display: none; font: 14px monospace; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="An editable small graph with its perfect-matching count, a sampled estimate and a maximum matching"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+<div id="hud">
+  <h1>Perfect matching, four ways, on one small graph</h1>
+  <p>Click two vertices to add or remove the edge between them. The page recounts the perfect matchings exactly (two
+  independent counters), runs a naive sampling estimator, and highlights a maximum matching in gold, all in your
+  browser. Exact counting is #P-complete in general and finding is polynomial; at this size everything is instant,
+  so this shows the four questions, not their difficulty.</p>
+</div>
+<div id="panel" role="status"></div>
+<div id="bar">
+  <button id="bLess">fewer vertices</button>
+  <button id="bMore">more vertices</button>
+  <button id="bRand">random graph</button>
+  <button id="bFull">complete graph</button>
+  <button id="bClear">no edges</button>
+  <button id="bSample">resample estimate</button>
+  <button id="bTilt" aria-pressed="true">tilt</button>
+</div>
+<div id="err"></div>
+<script>
+"use strict";
+/* ---------- the mathematics (no drawing) ---------- */
+const PM = (function () {
+  const MAXN = 14;
+  // counter A: plain recursion, match the lowest free vertex every possible way
+  function countA(n, adj) {
+    const used = new Array(n).fill(false);
+    function rec() {
+      let v = -1; for (let i = 0; i < n; i++) if (!used[i]) { v = i; break; }
+      if (v < 0) return 1;
+      used[v] = true; let t = 0;
+      for (const u of adj[v]) if (!used[u]) { used[u] = true; t += rec(); used[u] = false; }
+      used[v] = false; return t;
+    }
+    return rec();
+  }
+  // counter B: memoised DP over vertex bitmasks (a different code path)
+  function nbMasks(n, adj) { return adj.map(list => list.reduce((m, u) => m | (1 << u), 0)); }
+  function countB(n, adj) {
+    const nb = nbMasks(n, adj), memo = new Map();
+    function f(mask) {
+      if (mask === 0) return 1;
+      if (memo.has(mask)) return memo.get(mask);
+      const v = 31 - Math.clz32(mask & -mask), rest = mask & ~(1 << v);
+      let m = nb[v] & rest, t = 0;
+      while (m) { const b = m & -m; t += f(rest & ~b); m ^= b; }
+      memo.set(mask, t); return t;
+    }
+    return f((1 << n) - 1);
+  }
+  // a maximum matching by DP over bitmasks, with the edges reconstructed
+  function maxMatching(n, adj) {
+    const nb = nbMasks(n, adj), memo = new Map();
+    function f(mask) {
+      if (mask === 0) return 0;
+      if (memo.has(mask)) return memo.get(mask);
+      const v = 31 - Math.clz32(mask & -mask), rest = mask & ~(1 << v);
+      let best = f(rest), m = nb[v] & rest;
+      while (m) { const b = m & -m; best = Math.max(best, 1 + f(rest & ~b)); m ^= b; }
+      memo.set(mask, best); return best;
+    }
+    const edges = []; let mask = (1 << n) - 1;
+    while (mask) {
+      const v = 31 - Math.clz32(mask & -mask), rest = mask & ~(1 << v), target = f(mask);
+      if (f(rest) === target) { mask = rest; continue; }
+      let m = nb[v] & rest, done = false;
+      while (m && !done) { const b = m & -m; if (1 + f(rest & ~b) === target) { edges.push([v, 31 - Math.clz32(b)]); mask = rest & ~b; done = true; } m ^= b; }
+      if (!done) throw new Error("reconstruction failed");
+    }
+    return { size: f((1 << n) - 1), edges };
+  }
+  // the naive sequential importance-sampling estimator: lowest free vertex, a uniformly random free neighbour,
+  // weight multiplied by the number of choices; a dead end scores 0. Unbiased (E[W] = count) but its variance can be
+  // exponential. It is NOT the FPRAS of family 113.
+  function sampleOnce(n, adj, rnd) {
+    const used = new Array(n).fill(false); let w = 1;
+    for (;;) {
+      let v = -1; for (let i = 0; i < n; i++) if (!used[i]) { v = i; break; }
+      if (v < 0) return w;
+      used[v] = true;
+      const free = adj[v].filter(u => !used[u]);
+      if (!free.length) return 0;
+      w *= free.length; used[free[Math.floor(rnd() * free.length)]] = true;
+    }
+  }
+  function estimate(n, adj, N, rnd) {
+    let s = 0, s2 = 0;
+    for (let i = 0; i < N; i++) { const w = sampleOnce(n, adj, rnd); s += w; s2 += w * w; }
+    const mean = s / N, varr = Math.max(0, s2 / N - mean * mean);
+    return { mean, se: Math.sqrt(varr / N), N };
+  }
+  // the estimator's exact expectation, by summing over its whole decision tree (must equal the count)
+  function expectation(n, adj) {
+    const nb = nbMasks(n, adj), memo = new Map();
+    function E(mask) {
+      if (mask === 0) return 1;
+      if (memo.has(mask)) return memo.get(mask);
+      const v = 31 - Math.clz32(mask & -mask), rest = mask & ~(1 << v);
+      let m = nb[v] & rest, k = 0, t = 0; for (let x = m; x; x &= x - 1) k++;
+      if (!k) { memo.set(mask, 0); return 0; }
+      while (m) { const b = m & -m; t += (1 / k) * k * E(rest & ~b); m ^= b; }
+      memo.set(mask, t); return t;
+    }
+    return E((1 << n) - 1);
+  }
+  function mulberry(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const adjOf = (n, edges) => { const a = Array.from({ length: n }, () => []); edges.forEach(([x, y]) => { a[x].push(y); a[y].push(x); }); return a; };
+  // ---- self-checks against known values (they are recomputed every load)
+  const fail = [];
+  const K = n => { const e = []; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) e.push([a, b]); return e; };
+  const dfact = n => { let p = 1; for (let k = n - 1; k > 0; k -= 2) p *= k; return p; };
+  for (const n of [2, 4, 6, 8, 10, 12]) {
+    const a = adjOf(n, K(n)), A = countA(n, a), B = countB(n, a);
+    if (A !== dfact(n) || B !== dfact(n)) fail.push("K" + n + " should have " + dfact(n) + " perfect matchings, got " + A + " and " + B);
+  }
+  const petersen = []; for (let i = 0; i < 5; i++) petersen.push([i, (i + 1) % 5], [i, i + 5], [5 + i, 5 + (i + 2) % 5]);
+  const cube = []; for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) if ([1, 2, 4].includes(a ^ b)) cube.push([a, b]);
+  const grid44 = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const u = 4 * r + c; if (c < 3) grid44.push([u, u + 1]); if (r < 3) grid44.push([u, u + 4]); }
+  const k33 = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) k33.push([i, 3 + j]);
+  const C12 = []; for (let i = 0; i < 12; i++) C12.push([i, (i + 1) % 12]);
+  const KNOWN = [["Petersen graph", 10, petersen, 6, 5], ["cube Q3", 8, cube, 9, 4], ["4 x 4 grid (Kasteleyn: 36)", 16, grid44, 36, 8],
+                 ["K3,3", 6, k33, 6, 3], ["12-cycle", 12, C12, 2, 6], ["K5 (odd)", 5, K(5), 0, 2]];
+  for (const [name, n, e, pm, mm] of KNOWN) {
+    if (n > 16) continue;
+    const a = adjOf(n, e), A = countA(n, a), B = countB(n, a), M = maxMatching(n, a);
+    if (A !== pm || B !== pm) fail.push(name + ": " + A + " / " + B + " perfect matchings, expected " + pm);
+    if (M.size !== mm || M.edges.length !== mm) fail.push(name + ": maximum matching " + M.size + ", expected " + mm);
+    if (Math.abs(expectation(n, a) - pm) > 1e-9) fail.push(name + ": the estimator is not unbiased");
+    // the sampler itself, seeded so the check is repeatable: its mean must sit within 5 standard errors of the count
+    const est = estimate(n, a, 20000, mulberry(n * 7919 + pm));
+    if (Math.abs(est.mean - pm) > 5 * est.se + 1e-9) fail.push(name + ": sampled mean " + est.mean.toFixed(2) + " is far from " + pm);
+  }
+  // random graphs: the two counters agree, the matching found is a valid matching of the claimed size, E[W] = count
+  const rnd = mulberry(378113);
+  let randomChecked = 0;
+  for (let trial = 0; trial < 60; trial++) {
+    const n = 4 + 2 * Math.floor(rnd() * 5), p = 0.25 + 0.5 * rnd(), e = [];
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (rnd() < p) e.push([a, b]);
+    const a = adjOf(n, e), A = countA(n, a), B = countB(n, a), M = maxMatching(n, a);
+    if (A !== B) fail.push("counters disagree on a random graph (" + A + " vs " + B + ")");
+    const seen = new Set(); M.edges.forEach(([x, y]) => { if (!a[x].includes(y)) fail.push("max matching uses a non-edge"); seen.add(x); seen.add(y); });
+    if (seen.size !== 2 * M.edges.length) fail.push("max matching edges overlap");
+    if ((A > 0) !== (2 * M.size === n)) fail.push("perfect matching count and maximum matching disagree");
+    if (Math.abs(expectation(n, a) - A) > 1e-6 * Math.max(1, A)) fail.push("estimator expectation differs from the count");
+    randomChecked++;
+  }
+  return { MAXN, countA, countB, maxMatching, estimate, adjOf, mulberry, fail, randomChecked, knownChecked: KNOWN.length + 6 };
+})();
+if (typeof module !== "undefined") module.exports = PM;   // lets node test the block above
+
+/* ---------- drawing ---------- */
+if (typeof document !== "undefined") (function () {
+  const P = PM, err = document.getElementById("err");
+  if (P.fail.length) { err.style.display = "block"; err.textContent = "Refusing to draw: " + P.fail.join("; "); return; }
+  let canvas = document.getElementById("c");
+  const ov = document.getElementById("ov"), octx = ov.getContext("2d"), panel = document.getElementById("panel");
+  let n = 8, edges = new Set(), sel = -1, tilt = true, t = 0, sampleSeed = 1;
+  const key = (a, b) => a < b ? a * 64 + b : b * 64 + a;
+  const rnd = P.mulberry(20261027);
+  function randomGraph() { edges = new Set(); for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (rnd() < 0.42) edges.add(key(a, b)); }
+  randomGraph();
+  let state = null;
+  function recompute() {
+    const list = [...edges].map(k => [Math.floor(k / 64), k % 64]), adj = P.adjOf(n, list);
+    const A = P.countA(n, adj), B = P.countB(n, adj), M = P.maxMatching(n, adj);
+    const est = P.estimate(n, adj, 2000, P.mulberry(sampleSeed));
+    state = { list, A, B, M, est, mset: new Set(M.edges.map(([x, y]) => key(x, y))) };
+    const fmt = x => x.toLocaleString("en-US", { maximumFractionDigits: 1 });
+    panel.innerHTML =
+      "<b>vertices</b> " + n + ", <b>edges</b> " + list.length + "<br>" +
+      "<b>exact count</b> <span class='big'>" + A.toLocaleString("en-US") + "</span> perfect matchings " +
+      (A === B ? "<span class='ok'>(two counters agree)</span>" : "<span class='bad'>(counters disagree: " + B + ")</span>") + "<br>" +
+      "<b>sampled estimate</b> " + fmt(est.mean) + " &plusmn; " + fmt(est.se) + " (2,000 runs of a naive unbiased estimator; not the FPRAS of family 113)<br>" +
+      "<b>maximum matching</b> " + M.size + " edges, in gold" + (2 * M.size === n ? " (perfect)" : " (no perfect matching: " + (n - 2 * M.size) + " vertices left)") + "<br>" +
+      "<span style='font-size:12px'>checks before drawing: " + P.knownChecked + " known graphs and " + P.randomChecked + " random ones, all passed</span>";
+  }
+  recompute();
+  const pos = i => { const a = 2 * Math.PI * i / n - Math.PI / 2; return [Math.cos(a), Math.sin(a)]; };
+
+  // WebGL (edges as screen-space ribbons, vertices as point sprites); any failure falls back to the 2D canvas
+  let gl = null, G = null;
+  try { gl = canvas.getContext("webgl", { antialias: true, alpha: false }); } catch (e) { gl = null; }
+  if (gl) {
+    try {
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+      const prog = (vs, fs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
+      const line = prog(`attribute vec2 aS; attribute vec4 aC; varying vec4 vC; void main() { gl_Position = vec4(aS, 0.0, 1.0); vC = aC; }`,
+        `precision mediump float; varying vec4 vC; void main() { gl_FragColor = vec4(vC.rgb * vC.a, vC.a); }`);
+      const dot = prog(`attribute vec2 aS; attribute vec4 aC; attribute float aR; varying vec4 vC; void main() { gl_Position = vec4(aS, 0.0, 1.0); gl_PointSize = aR; vC = aC; }`,
+        `precision mediump float; varying vec4 vC; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard;
+           float a = 1.0 - smoothstep(0.75, 1.0, r); vec3 c = mix(vC.rgb, vec3(1.0), (1.0 - r) * 0.35); gl_FragColor = vec4(c * a * vC.a, a * vC.a); }`);
+      G = { line, dot, buf: gl.createBuffer() };
+      if (gl.getError() !== gl.NO_ERROR) throw new Error("WebGL error");
+    } catch (e) { gl = null; G = null; }
+  }
+  let ctx = null;
+  if (!gl) { const c2 = canvas.cloneNode(false); canvas.parentNode.replaceChild(c2, canvas); canvas = c2; ctx = canvas.getContext("2d");
+    if (!ctx) { err.style.display = "block"; err.textContent = "Neither WebGL nor a 2D canvas is available."; return; } }
+
+  // a gentle 3D tilt: rotate the ring about the x axis and project with perspective
+  let SCREEN = [];
+  function project(w, h, dpr) {
+    const R = Math.min(w, h * 1.1) * 0.33, cx = w * (w > 900 * dpr ? 0.4 : 0.5), cy = h * 0.55;
+    const th = tilt ? 0.45 + 0.08 * Math.sin(t * 0.4) : 0, ph = tilt ? 0.25 * Math.sin(t * 0.25) : 0;
+    SCREEN = [];
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = pos(i);
+      const x = x0 * Math.cos(ph) - 0, y = y0 * Math.cos(th), z = y0 * Math.sin(th) + x0 * Math.sin(ph);
+      const s = 3.2 / (3.2 + z);
+      SCREEN.push([cx + R * x * s, cy + R * y * s, s]);
+    }
+  }
+  function toggle(id, on) { document.getElementById(id).setAttribute("aria-pressed", on ? "true" : "false"); }
+  const reset = () => { sel = -1; recompute(); };
+  document.getElementById("bLess").onclick = () => { if (n > 2) { n--; edges = new Set([...edges].filter(k => Math.floor(k / 64) < n && k % 64 < n)); reset(); } };
+  document.getElementById("bMore").onclick = () => { if (n < P.MAXN) { n++; reset(); } };
+  document.getElementById("bRand").onclick = () => { randomGraph(); reset(); };
+  document.getElementById("bFull").onclick = () => { edges = new Set(); for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) edges.add(key(a, b)); reset(); };
+  document.getElementById("bClear").onclick = () => { edges = new Set(); reset(); };
+  document.getElementById("bSample").onclick = () => { sampleSeed++; recompute(); };
+  document.getElementById("bTilt").onclick = () => { tilt = !tilt; toggle("bTilt", tilt); };
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { tilt = false; toggle("bTilt", false); }
+  canvas.addEventListener("pointerdown", e => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), x = e.clientX * dpr, y = e.clientY * dpr;
+    let best = -1, bd = (26 * dpr) ** 2;
+    SCREEN.forEach(([sx, sy], i) => { const d = (sx - x) ** 2 + (sy - y) ** 2; if (d < bd) { bd = d; best = i; } });
+    if (best < 0) { sel = -1; return; }
+    if (sel < 0 || sel === best) { sel = sel === best ? -1 : best; return; }
+    const k = key(sel, best); if (edges.has(k)) edges.delete(k); else edges.add(k);
+    sel = -1; recompute();
+  });
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; ov.style.width = (w / dpr) + "px"; ov.style.height = (h / dpr) + "px"; }
+    project(w, h, dpr);
+    const S = state, seg = [];   // [x1, y1, x2, y2, r, g, b, a, width]
+    for (const [a, b] of S.list) {
+      const gold = S.mset.has(key(a, b));
+      seg.push([SCREEN[a][0], SCREEN[a][1], SCREEN[b][0], SCREEN[b][1], gold ? 1 : 0.56, gold ? 0.82 : 0.62, gold ? 0.35 : 0.95, gold ? 0.95 : 0.42, (gold ? 5 : 2) * dpr]);
+    }
+    if (!gl) {
+      ctx.fillStyle = "#11131c"; ctx.fillRect(0, 0, w, h); ctx.lineCap = "round";
+      for (const s of seg) { ctx.strokeStyle = "rgba(" + Math.round(s[4] * 255) + "," + Math.round(s[5] * 255) + "," + Math.round(s[6] * 255) + "," + s[7] + ")";
+        ctx.lineWidth = s[8]; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke(); }
+      SCREEN.forEach(([x, y, sc], i) => { ctx.fillStyle = i === sel ? "#ffd36e" : "#e8e6f2"; ctx.beginPath(); ctx.arc(x, y, 9 * dpr * sc, 0, 2 * Math.PI); ctx.fill(); });
+    } else {
+      gl.viewport(0, 0, w, h); gl.clearColor(0.067, 0.075, 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      const cl = (x, y) => [x / w * 2 - 1, 1 - y / h * 2], tri = [];
+      for (const s of seg) {
+        const dx = s[2] - s[0], dy = s[3] - s[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L * s[8] / 2, ny = dx / L * s[8] / 2;
+        const p = [[s[0] + nx, s[1] + ny], [s[0] - nx, s[1] - ny], [s[2] + nx, s[3] + ny], [s[0] - nx, s[1] - ny], [s[2] - nx, s[3] - ny], [s[2] + nx, s[3] + ny]];
+        for (const q of p) tri.push(...cl(q[0], q[1]), s[4], s[5], s[6], s[7], 0);
+      }
+      const bindDraw = (prog, data, mode, count) => {
+        gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, G.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STREAM_DRAW);
+        const aS = gl.getAttribLocation(prog, "aS"), aC = gl.getAttribLocation(prog, "aC"), aR = gl.getAttribLocation(prog, "aR");
+        gl.enableVertexAttribArray(aS); gl.vertexAttribPointer(aS, 2, gl.FLOAT, false, 28, 0);
+        gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 28, 8);
+        if (aR >= 0) { gl.enableVertexAttribArray(aR); gl.vertexAttribPointer(aR, 1, gl.FLOAT, false, 28, 24); }
+        gl.drawArrays(mode, 0, count);
+        if (aR >= 0) gl.disableVertexAttribArray(aR);
+      };
+      if (tri.length) bindDraw(G.line, tri, gl.TRIANGLES, tri.length / 7);
+      const pts = [];
+      SCREEN.forEach(([x, y, sc], i) => { pts.push(...cl(x, y), ...(i === sel ? [1, 0.83, 0.43, 1] : [0.91, 0.9, 0.95, 1]), 20 * dpr * sc); });
+      bindDraw(G.dot, pts, gl.POINTS, n);
+    }
+    octx.clearRect(0, 0, w, h); octx.font = (12 * dpr) + "px Georgia, serif"; octx.textAlign = "center"; octx.textBaseline = "middle";
+    SCREEN.forEach(([x, y], i) => { octx.fillStyle = "#11131c"; octx.fillText(String(i + 1), x, y + 0.5 * dpr); });
+    if (sel >= 0) { octx.fillStyle = "#ffd36e"; octx.fillText("now click a second vertex", SCREEN[sel][0], SCREEN[sel][1] - 22 * dpr); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
