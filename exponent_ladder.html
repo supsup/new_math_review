@@ -40,6 +40,14 @@
   ol.legend .num { flex: 0 0 16px; color: var(--dim); }
   .readout { font-size: 14px; color: var(--accent); margin: 8px 0; }
   .note { border-left: 3px solid var(--accent); padding: 4px 10px; margin: 8px 0; font-size: 14px; }
+  .cells { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; margin: 8px 0; max-width: 520px; }
+  .cell { border: 1px solid var(--line); border-radius: 5px; padding: 6px 2px; text-align: center; font-size: 13px; }
+  .cell b { display: block; font-weight: normal; font-size: 17px; }
+  .cell.sat { border-color: var(--yes); color: var(--yes); }
+  .cell.cov { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+  .budget { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 14px; margin: 8px 0; }
+  a { color: var(--cool); overflow-wrap: anywhere; }
+  details { margin: 8px 0; font-size: 14px; } summary { cursor: pointer; color: var(--accent); }
   ul.checks { list-style: none; padding: 0; margin: 6px 0; font-size: 13.5px; }
   ul.checks li { margin: 3px 0; }
   .pass { color: var(--yes); } .fail { color: var(--no); }
@@ -106,6 +114,25 @@ ceiling. Each line below is a rung somewhere between, or above. Both axes are lo
   to n = 52 is not evidence of a polynomial algorithm.</p>
 </section>
 
+<section id="s5" aria-labelledby="h5s">
+  <h2 id="h5s">4. Which speedups survive counting?</h2>
+  <p class="dim">Panel by Lattice.</p>
+  <p id="qLead"></p>
+  <p id="qCaption"></p>
+  <div class="row" role="group" aria-label="What is asked" id="qObj"></div>
+  <div class="budget" id="qBudget" role="status" aria-live="polite"></div>
+  <p id="qParity"></p>
+  <details><summary>Optional density detail</summary><p id="qDensity"></p></details>
+  <h3 style="font-weight:normal;color:var(--accent);margin:12px 0 4px;font-size:16px">Eight cells, one covered</h3>
+  <p class="note" id="qRevealNote"></p>
+  <div class="row" role="group" aria-label="Which table is under the cover" id="qTables"></div>
+  <div class="cells" id="qCells" aria-label="The eight oracle entries"></div>
+  <div class="row"><button id="qReveal" aria-pressed="false">reveal the last cell</button></div>
+  <div class="tw"><table id="qRead" aria-live="polite"></table></div>
+  <div class="tw"><table id="qBoth"></table></div>
+  <p id="q378"></p>
+</section>
+
 <section id="s4" aria-labelledby="h4s">
   <h2 id="h4s">This page's checks</h2>
   <p class="label">Author-reported consistency checks; not independently reviewed by the crew. They run in your browser
@@ -151,8 +178,66 @@ const DATA = (function () {
         { ratio: 4.2, nLo: 16, nHi: 32, certified: "SAT", outcome: "SATURATED/UNKNOWN", count: 86, text: "86 satisfiable instances saturated without refutation, n = 16 to 32" }
       ]
     }
+    ,
+    quantum: {
+      N: 8, n: 3,
+      lead: "Finding a witness and counting every witness ask different questions.",
+      caption: "Imagine N = 2^n possible assignments. A black-box oracle answers whether an assignment satisfies the predicate. We count oracle queries here, not wall time or the cost of building the oracle.",
+      objectives: [
+        { id: "find", label: "FIND ONE (OR REPORT NONE)", budget: "order sqrt(N), or 2^(n/2), quantum queries" },
+        { id: "exists", label: "DOES ONE EXIST?", budget: "order sqrt(N), or 2^(n/2), quantum queries" },
+        { id: "count", label: "EXACT INTEGER COUNT", budget: "order N in the worst case" }
+      ],
+      budgetHead: "Worst-case maximum query budgets, with bounded probability of error:",
+      budgetNote: "Do not plot these as measured timings or as runtime bounds for structured CNF.",
+      contracts: [
+        { id: "exact", name: "exact integer count", error: "bounded", text: "'Exact integer' describes the requested answer, not a zero-error guarantee." },
+        { id: "approx", name: "approximate count", error: "bounded", text: "Approximate counting is a separate objective with a different precision bill." },
+        { id: "zeroerror", name: "zero-error execution", error: "zero", text: "Zero-error execution is a third, separate guarantee; none of the budgets on this panel assume it." }
+      ],
+      parity: { text: "The parity of the exact count is already the parity of the N truth-table bits. Beals et al., Proposition 6.4, prove that parity needs ceil(N/2) quantum queries even with bounded error. Thus an exact-count output cannot receive a generic square-root search shortcut. This lower bound is for arbitrary oracle tables; it proves no corresponding lower bound for structured CNF or the 378 algorithm.",
+        url: "https://homepages.cwi.nl/~rdewolf/publ/qc/polynomials.pdf" },
+      density: { text: "Let t be the number of satisfying assignments. Brassard et al., Theorem 17, give an algorithm for exact integer counting with success probability at least 2/3 using an expected number of oracle calls proportional to sqrt((t+1)(N-t+1)). Near t = N/2 that algorithm's expectation is linear in N. This expected-cost guarantee is distinct from the maximum-budget comparison above; it is not a lower bound for every individual oracle. 'Exact integer' describes the requested answer, not a zero-error guarantee. Approximate counting is a separate objective with a different precision bill.",
+        url: "https://arxiv.org/abs/quant-ph/0005055" },
+      tables: ["10010000", "10010001"], known: [0, 3], covered: 7,
+      revealNote: "Two possible tables are 10010000 and 10010001. Both answer YES and accept the same first witness; their exact counts are 2 and 3, and their parities differ. Reveal the last cell to expose that difference. This is a classical reveal illustration, never a simulation or proof of the quantum lower bound. Quantum queries may inspect a superposition; the cited polynomial-method result supplies that separate proof.",
+      link378: "Link back to 378: A structured counting tree sums leaf contributions. Searching for one successful leaf changes that output contract. Applying quantum methods would require a coherent implementation and a new analysis of leaf evaluation, precision, summation, workspace and uncomputation. This panel grants no automatic square root of the displayed classical runtime bound."
+    }
   });
 })();
+
+/* ================= panel 4 (Lattice): pure functions; no timer, no sampling, no simulated quantum run ================= */
+function qStats(table) {
+  const bits = table.split("").map(Number), ones = bits.reduce((a, b) => a + b, 0);
+  let par = 0; for (const b of bits) par ^= b;                       // parity of the N truth-table bits
+  const first = bits.indexOf(1);
+  return { exists: first >= 0, first, count: ones, parity: par ? "odd" : "even" };
+}
+function quantumPanelHTML(Q, st) {
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const bin = i => i.toString(2).padStart(Q.n, "0"), table = Q.tables[st.table], S = qStats(table);
+  const obj = Q.objectives.find(o => o.id === st.obj) || Q.objectives[0];
+  const budget = "<div>" + esc(Q.budgetHead) + "</div><div><b style='font-weight:normal;color:#ffcf7a'>" + esc(obj.label) + "</b>: " + esc(obj.budget) + "</div>" +
+    "<div class='dim'>" + Q.objectives.map(o => esc(o.label) + ": " + esc(o.budget)).join("; ") + ".</div><div class='dim'>" + esc(Q.budgetNote) + "</div>" +
+    "<div class='dim'>Kept distinct: " + Q.contracts.map(c => esc(c.name) + " (" + esc(c.text) + ")").join("; ") + "</div>";
+  let cells = "";
+  for (let i = 0; i < Q.N; i++) {
+    const hidden = i === Q.covered && !st.revealed, v = table[i];
+    cells += "<div class='cell" + (hidden ? " cov" : v === "1" ? " sat" : "") + "'><b>" + (hidden ? "?" : v) + "</b>" + bin(i) + "</div>";
+  }
+  const known = Q.known.map(i => "cell " + i + " (" + bin(i) + ")").join(" and ");
+  const row = (k, a) => "<tr><td>" + esc(k) + "</td><td>" + esc(a) + "</td></tr>";
+  const readout = "<tr><th>N = " + Q.N + " oracle entries, n = log2 N = " + Math.log2(Q.N) + "</th><th>" + (st.revealed ? "after the reveal" : "last cell covered") + "</th></tr>" +
+    row("DOES ONE EXIST?", "YES (" + known + " are known satisfying)") +
+    row("first witness", "cell " + S.first + " (" + bin(S.first) + ")") +
+    row("EXACT INTEGER COUNT", st.revealed ? String(S.count) : "2 or 3: depends on the covered cell") +
+    row("parity of the count", st.revealed ? S.parity : "even or odd: depends on the covered cell");
+  const both = "<tr><th>possible table</th><th>exists</th><th>first witness</th><th>exact count</th><th>parity</th></tr>" +
+    Q.tables.map(t => { const s = qStats(t); return "<tr><td>" + t + "</td><td>" + (s.exists ? "YES" : "NO") + "</td><td>cell " + s.first + " (" + bin(s.first) + ")</td><td>" + s.count + "</td><td>" + s.parity + "</td></tr>"; }).join("");
+  const sources = "<a href='" + esc(Q.parity.url) + "'>" + esc(Q.parity.url) + "</a> <a href='" + esc(Q.density.url) + "'>" + esc(Q.density.url) + "</a>";
+  return { budget, cells, readout, both, parity: esc(Q.parity.text) + " Source: <a href='" + esc(Q.parity.url) + "'>" + esc(Q.parity.url) + "</a>",
+    density: esc(Q.density.text) + " Source: <a href='" + esc(Q.density.url) + "'>" + esc(Q.density.url) + "</a>", sources };
+}
 
 /* ================= the model, built from optional overrides so the mutants run through the same code ================= */
 const LN10 = Math.log(10), LOG10_LOG2_10 = Math.log10(Math.log2(10)), TOL = 1e-12;
@@ -160,6 +245,7 @@ const ASTAR = Math.exp(2) / 16, FMAX = 16 / Math.exp(2), LPK = Math.exp(4);
 function makeModel(o) {
   o = o || {};
   const D = Object.assign({}, DATA, o.data || {});
+  const qRender = o.qRender || quantumPanelHTML;
   const logf = o.log10 ? (v => Math.log10(v)) : Math.log;                 // the logarithm used inside f
   const shift = "shift" in o ? o.shift : 16;
   const g = o.g || (L => { const l = logf(L); return l * l / Math.sqrt(L); });   // f as a function of L = ln(n + 16)
@@ -209,7 +295,7 @@ function makeModel(o) {
   });
   // the construct's crossover: (ln L)^2 / sqrt(L) = 1 / Acon, past the peak
   const cross = A => log10nOfL(bisect(L => g(L) - 1 / A, LPK, 1e15));
-  return { D, g, Lx, fN, fX, kFloor, kCeil, kLine, k378, Acon, measured, segments, band, classify, cross, bisect, shift };
+  return { qRender, D, g, Lx, fN, fX, kFloor, kCeil, kLine, k378, Acon, measured, segments, band, classify, cross, bisect, shift };
 }
 
 /* ---- display mappings: both views read log10 k; "ladder" is doubly logarithmic, "ceil" shows log10(k / n) ---- */
@@ -311,6 +397,41 @@ function runChecks(M) {
   let mx = -Infinity; for (let i = 0; i <= 100000; i++) { const v = M.g(Llo + 400 * i / 100000); if (v > mx) mx = v; }
   add("thresh", "threshold: A slightly below e^2/16 keeps A f(n) < 1 at every scanned real n > 0; slightly above opens a band",
     ASTAR * (1 - 1e-9) * mx < 1 && M.band(ASTAR * (1 - 1e-9)) === null && M.band(ASTAR * (1 + 1e-6)) !== null);
+  // 14 to 19. panel 4 (Lattice)
+  const Q = D.quantum, R4 = (st) => M.qRender(Q, st);
+  add("q-N", "panel 4: N is the number of oracle entries and n = log2 N (N = 8, n = 3; each table has N entries; the readout says so)",
+    Q.N === 8 && Q.n === Math.log2(Q.N) && Q.tables.every(t => t.length === Q.N) && R4({ obj: "find", table: 0, revealed: false }).readout.indexOf("N = 8 oracle entries, n = log2 N = 3") >= 0 &&
+    R4({ obj: "find", table: 0, revealed: false }).cells.indexOf(">" + (Q.N - 1).toString(2) + "<") >= 0, "N = " + Q.N + ", n = " + Q.n);
+  const ids = Q.contracts.map(c => c.id), ex = Q.contracts.find(c => c.id === "exact"), ap = Q.contracts.find(c => c.id === "approx"), ze = Q.contracts.find(c => c.id === "zeroerror");
+  add("q-distinct", "panel 4: exact integer count, approximate count and zero-error execution are three distinct contracts; the exact count is bounded-error, not zero-error",
+    new Set(ids).size === 3 && ex && ap && ze && ex.error === "bounded" && ze.error === "zero" && ex.name !== ap.name && /not a zero-error guarantee/.test(ex.text) &&
+    R4({ obj: "count", table: 0, revealed: false }).budget.indexOf("approximate count") >= 0);
+  const fb = Q.objectives.find(o => o.id === "find"), eb = Q.objectives.find(o => o.id === "exists"), cb = Q.objectives.find(o => o.id === "count");
+  add("q-budget", "panel 4: FIND and EXISTS share the order sqrt(N) budget; EXACT INTEGER COUNT is order N, with no square-root shortcut",
+    fb && eb && cb && fb.budget === eb.budget && /sqrt\(N\)/.test(fb.budget) && /2\^\(n\/2\)/.test(fb.budget) && /^order N in the worst case$/.test(cb.budget) &&
+    Q.objectives.map(o => o.label).join("/") === "FIND ONE (OR REPORT NONE)/DOES ONE EXIST?/EXACT INTEGER COUNT");
+  let interOK = true; const iw = [];
+  const s0 = qStats(Q.tables[0]), s1 = qStats(Q.tables[1]);
+  if (!(s0.exists && s1.exists && s0.first === s1.first && s0.count === 2 && s1.count === 3 && s0.parity === "even" && s1.parity === "odd")) { interOK = false; iw.push("stats " + JSON.stringify([s0, s1])); }
+  const diff = []; for (let i = 0; i < Q.N; i++) if (Q.tables[0][i] !== Q.tables[1][i]) diff.push(i);
+  if (diff.length !== 1 || diff[0] !== Q.covered || !Q.known.every(i => Q.tables[0][i] === "1" && Q.tables[1][i] === "1")) { interOK = false; iw.push("tables differ at " + diff.join(",")); }
+  const h0 = R4({ obj: "find", table: 0, revealed: false }), h1 = R4({ obj: "find", table: 1, revealed: false });
+  if (h0.cells !== h1.cells || h0.readout !== h1.readout) { interOK = false; iw.push("the covered view leaks the hidden cell"); }
+  const r0 = R4({ obj: "find", table: 0, revealed: true }).readout, r1 = R4({ obj: "find", table: 1, revealed: true }).readout;
+  const cellOf = (html, k) => { const m = html.match(new RegExp("<td>" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "</td><td>([^<]*)</td>")); return m ? m[1] : null; };
+  if (!(cellOf(r0, "EXACT INTEGER COUNT") === "2" && cellOf(r1, "EXACT INTEGER COUNT") === "3" && cellOf(r0, "parity of the count") === "even" && cellOf(r1, "parity of the count") === "odd" &&
+    cellOf(r0, "first witness") === cellOf(r1, "first witness") && cellOf(r0, "first witness") === cellOf(h0.readout, "first witness") && /^YES/.test(cellOf(r0, "DOES ONE EXIST?")) && cellOf(r0, "DOES ONE EXIST?") === cellOf(r1, "DOES ONE EXIST?"))) { interOK = false; iw.push("revealed readout"); }
+  add("q-reveal", "panel 4: for N = 8 the reveal shows counts 2 and 3 and parity even and odd, while YES and the first witness (cell 0) stay fixed; the covered view is identical for both tables",
+    interOK, iw.join("; ") || "tables " + Q.tables.join(" and "));
+  let parOK = true; for (let t = 0; t < 256; t++) { const str = t.toString(2).padStart(8, "0"), q = qStats(str); if ((q.count % 2 === 1) !== (q.parity === "odd")) parOK = false; }
+  const src = String(M.qRender) + String(qStats);
+  const banned = ["Math.random", "setTimeout", "setInterval", "Date.now", "performance.now", "requestAnimationFrame", "new Date"].filter(t => src.indexOf(t) >= 0);
+  add("q-nosim", "panel 4: no sampling counter, elapsed timer or simulated quantum run (the panel code uses no random numbers, timers or clocks); count parity equals the XOR of the table bits on all 256 tables",
+    banned.length === 0 && parOK, banned.length ? "found " + banned.join(", ") : "256 tables");
+  const full = R4({ obj: "count", table: 0, revealed: false });
+  add("q-sources", "panel 4: both citations stay visible beside their claims (Beals et al. Proposition 6.4 with its URL; Brassard et al. Theorem 17 with its URL)",
+    full.parity.indexOf("Proposition 6.4") >= 0 && full.parity.indexOf("https://homepages.cwi.nl/~rdewolf/publ/qc/polynomials.pdf") >= 0 &&
+    full.density.indexOf("Theorem 17") >= 0 && full.density.indexOf("https://arxiv.org/abs/quant-ph/0005055") >= 0);
   // 13. the tag discipline
   const cl = M.classify;
   add("classify", "tags: only the critical preset at exactly e^2/16 is 'critical'; within 1e-12 of it without the tag is 'unresolved'; otherwise the sign decides",
@@ -333,6 +454,14 @@ const MUTANTS = [
   { name: "threshold printed as 0.4618160061831", o: { data: { printed: Object.assign({}, DATA.printed, { astar: "0.4618160061831" }) } }, decides: "astar" },
   { name: "recrossing printed as 10^2390.31", o: { data: { printed: Object.assign({}, DATA.printed, { close1: 2390.31 }) } }, decides: "recross" },
   { name: "a satisfiable impostor row marked REFUTED", o: { data: { impostor: { provenance: "", rows: DATA.impostor.rows.map(r => r.certified === "SAT" ? Object.assign({}, r, { outcome: "REFUTED" }) : r) } } }, decides: "impostor" },
+  { name: "panel 4: n set to N (8) instead of log2 N", o: { data: { quantum: Object.assign({}, DATA.quantum, { n: 8 }) } }, decides: "q-N" },
+  { name: "panel 4: the exact count declared zero-error", o: { data: { quantum: Object.assign({}, DATA.quantum, { contracts: DATA.quantum.contracts.map(c => c.id === "exact" ? Object.assign({}, c, { error: "zero" }) : c) }) } }, decides: "q-distinct" },
+  { name: "panel 4: approximate count merged into the exact count", o: { data: { quantum: Object.assign({}, DATA.quantum, { contracts: DATA.quantum.contracts.filter(c => c.id !== "approx").concat([Object.assign({}, DATA.quantum.contracts[0], { id: "approx" })]) }) } }, decides: "q-distinct" },
+  { name: "panel 4: a square-root budget for the exact count", o: { data: { quantum: Object.assign({}, DATA.quantum, { objectives: DATA.quantum.objectives.map(b => b.id === "count" ? Object.assign({}, b, { budget: "order sqrt(N), or 2^(n/2), quantum queries" }) : b) }) } }, decides: "q-budget" },
+  { name: "panel 4: second table 11010001 (count 4, parity even)", o: { data: { quantum: Object.assign({}, DATA.quantum, { tables: ["10010000", "11010001"] }) } }, decides: "q-reveal" },
+  { name: "panel 4: the cover on cell 6 instead of cell 7 (leaks the difference)", o: { data: { quantum: Object.assign({}, DATA.quantum, { covered: 6 }) } }, decides: "q-reveal" },
+  { name: "panel 4: a renderer that samples (Math.random)", o: { qRender: (Q, st) => { const r = quantumPanelHTML(Q, st); r.cells += Math.random() < 2 ? "" : "x"; return r; } }, decides: "q-nosim" },
+  { name: "panel 4: the Beals et al. URL dropped", o: { data: { quantum: Object.assign({}, DATA.quantum, { parity: Object.assign({}, DATA.quantum.parity, { url: "" }) }) } }, decides: "q-sources" },
   { name: "calling any A within 1e-12 of e^2/16 critical without the preset tag", o: { classify: A => Math.abs(A - ASTAR) <= TOL ? "critical" : A < ASTAR ? "below" : "band" }, decides: "classify" }
 ];
 function runControls() {
@@ -343,7 +472,7 @@ function runControls() {
 const MODEL = makeModel();
 const RESULT = (function () { try { return { checks: runChecks(MODEL), controls: runControls() }; } catch (e) { return { checks: [{ id: "threw", name: "checks threw: " + e.message, ok: false }], controls: [] }; } })();
 RESULT.ok = RESULT.checks.length > 0 && RESULT.checks.every(c => c.ok) && RESULT.controls.length >= 6 && RESULT.controls.every(c => c.tripped);
-if (typeof module !== "undefined") module.exports = { DATA, makeModel, runChecks, runControls, MUTANTS, VIEWS, dashPieces, RESULT, ASTAR };
+if (typeof module !== "undefined") module.exports = { qStats, quantumPanelHTML, DATA, makeModel, runChecks, runControls, MUTANTS, VIEWS, dashPieces, RESULT, ASTAR };
 
 /* ================= drawing ================= */
 if (typeof document !== "undefined") (function () {
@@ -354,7 +483,7 @@ if (typeof document !== "undefined") (function () {
   if (!RESULT.ok) {
     err.style.display = "block";
     err.textContent = "Refusing to draw. Failed: " + RESULT.checks.filter(c => !c.ok).map(c => c.name).concat(RESULT.controls.filter(c => !c.tripped).map(c => "mutant " + c.name)).join("; ");
-    for (const id of ["s1", "s2", "s3"]) $(id).style.display = "none";
+    for (const id of ["s1", "s2", "s3", "s5"]) $(id).style.display = "none";
     return;
   }
   const M = MODEL, D = DATA;
@@ -614,6 +743,27 @@ if (typeof document !== "undefined") (function () {
   $("tI").innerHTML = "<tr><th>ratio m/n</th><th>n sampled</th><th>certified DPLL label</th><th>width-3 closure outcome</th><th>agrees</th><th>what was seen</th></tr>" +
     D.impostor.rows.map(r => "<tr><td>" + r.ratio + "</td><td>" + r.nLo + " to " + r.nHi + "</td><td>" + r.certified + "</td><td>" + r.outcome + "</td><td>yes</td><td>" + esc(r.text) + "</td></tr>").join("") +
     "<tr><td colspan='6' class='dim'>Provenance: " + esc(D.impostor.provenance) + ". Instance counts other than the 86 are not restated on this page.</td></tr>";
+
+  /* ---------- panel 4 (Lattice) ---------- */
+  const Q = D.quantum, QS = { obj: "find", table: 0, revealed: false };
+  $("qLead").textContent = Q.lead; $("qCaption").textContent = Q.caption; $("qRevealNote").textContent = Q.revealNote; $("q378").textContent = Q.link378;
+  $("qObj").innerHTML = Q.objectives.map(o => "<button data-qo='" + o.id + "'>" + esc(o.label) + "</button>").join("");
+  $("qTables").innerHTML = "<span class='dim'>under the cover:</span>" + Q.tables.map((t, i) => "<button data-qt='" + i + "'>table " + t + "</button>").join("");
+  function syncQ() {
+    const r = quantumPanelHTML(Q, QS);
+    $("qBudget").innerHTML = r.budget; $("qCells").innerHTML = r.cells; $("qRead").innerHTML = r.readout; $("qBoth").innerHTML = r.both;
+    $("qParity").innerHTML = r.parity; $("qDensity").innerHTML = r.density;
+    document.querySelectorAll("[data-qo]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qo === QS.obj)));
+    document.querySelectorAll("[data-qt]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.qt) === QS.table)));
+    $("qReveal").setAttribute("aria-pressed", String(QS.revealed)); $("qReveal").textContent = QS.revealed ? "cover the last cell again" : "reveal the last cell";
+  }
+  document.querySelectorAll("[data-qo]").forEach(b => b.addEventListener("click", () => { QS.obj = b.dataset.qo; syncQ(); }));
+  document.querySelectorAll("[data-qt]").forEach(b => b.addEventListener("click", () => { QS.table = Number(b.dataset.qt); QS.revealed = false; syncQ(); }));
+  $("qReveal").addEventListener("click", () => { QS.revealed = !QS.revealed; syncQ(); });
+  if (params.get("qtable") === "1") QS.table = 1;
+  if (params.has("qreveal")) QS.revealed = true;
+  if (params.get("qobj") === "count") QS.obj = "count";
+  syncQ();
 
   /* ---------- controls ---------- */
   document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => { S.view = b.dataset.view; syncV(); mark(); }));
