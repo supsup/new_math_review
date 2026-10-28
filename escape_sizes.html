@@ -67,10 +67,18 @@ out no smaller certificate or other polynomial route. Interactive page: author-r
   result (its citation and scope are on the card), not this page's number; a found width is an upper bound
   and gives no lower bound for any sample.</p>
 </div>
+<div class="panel">
+  <p><b>A wide clause picture can hide a narrow rectangle picture</b> (the card's run, compute part F). Marlow's blown-up
+  path (d = 2, k = 6 groups of m variables, (not x or not y) between neighbouring groups) and ternary window (d = 3, k = 7):
+  the clause frontier of the group order equals (d - 1) m^d, every order is at least the proved bound (m^2/2 for d = 2,
+  3m^3/4 for d = 3 and even m), yet the rectangle frontier stays at d or less in group order.</p>
+  <div class="tablewrap"><table id="rectTable"></table></div>
+</div>
 <div class="panel"><p><b>Checks run before drawing</b> (the page refuses to draw if any fails):</p><div id="checks"></div></div>
 <script>
 "use strict";
 const CARD = {"rows":[{"bd2":[5,5,5,4,5],"bd2_mean":4.8,"bdhorn":[6,6,6,7,6],"bdhorn_mean":6.2,"n":10},{"bd2":[6,7,7,7,7],"bd2_mean":6.8,"bdhorn":[9,9,9,9,9],"bdhorn_mean":9.0,"n":14},{"bd2":[8,9,9,9,9],"bd2_mean":8.8,"bdhorn":[10,9,12,11,11],"bdhorn_mean":10.6,"n":18},{"bd2":[11,10,11,11,11],"bd2_mean":10.8,"bdhorn":[12,14,13,14,13],"bdhorn_mean":13.2,"n":22},{"bd2":[14,13,12,12,13],"bd2_mean":12.8,"bdhorn":[16,15,16,15,16],"bdhorn_mean":15.6,"n":26},{"bd2":[14,15,15,15,15],"bd2_mean":14.8,"bdhorn":[18,18,18,19,17],"bdhorn_mean":18.0,"n":30},{"n":50,"width":[36,33,35,35,37],"width_mean":35.2},{"n":100,"width":[69,69,69,70,69],"width_mean":69.2},{"n":200,"width":[138,141,138,138,136],"width_mean":138.2},{"n":400,"width":[278,276,277,273,275],"width_mean":275.8},{"n":800,"width":[557,560,561,551,556],"width_mean":557.0}]};
+const RECT = {"curve":[{"clause_group":4,"clause_rr":10,"d":2,"k":6,"lower_any_order":2.0,"m":2,"rect_group":2},{"clause_group":16,"clause_rr":40,"d":2,"k":6,"lower_any_order":8.0,"m":4,"rect_group":2},{"clause_group":36,"clause_rr":90,"d":2,"k":6,"lower_any_order":18.0,"m":6,"rect_group":2},{"clause_group":64,"clause_rr":160,"d":2,"k":6,"lower_any_order":32.0,"m":8,"rect_group":2},{"clause_group":100,"clause_rr":250,"d":2,"k":6,"lower_any_order":50.0,"m":10,"rect_group":2},{"clause_group":144,"clause_rr":360,"d":2,"k":6,"lower_any_order":72.0,"m":12,"rect_group":2},{"clause_group":16,"clause_rr":30,"d":3,"k":7,"lower_any_order":6.0,"m":2,"rect_group":3},{"clause_group":128,"clause_rr":240,"d":3,"k":7,"lower_any_order":48.0,"m":4,"rect_group":3},{"clause_group":432,"clause_rr":810,"d":3,"k":7,"lower_any_order":162.0,"m":6,"rect_group":3},{"clause_group":1024,"clause_rr":1920,"d":3,"k":7,"lower_any_order":384.0,"m":8,"rect_group":3},{"clause_group":2000,"clause_rr":3750,"d":3,"k":7,"lower_any_order":750.0,"m":10,"rect_group":3},{"clause_group":3456,"clause_rr":6480,"d":3,"k":7,"lower_any_order":1296.0,"m":12,"rect_group":3}],"families":[{"count":"19","d":2,"k":3,"m":2},{"count":"176","d":2,"k":4,"m":3},{"count":"97","d":2,"k":5,"m":2},{"count":"271","d":2,"k":3,"m":4},{"count":"6760871248261120","d":2,"k":10,"m":10},{"count":"17676487061069010586583313735573491236280764466132956586442751","d":2,"k":20,"m":20},{"count":"80491104975860308026697146450496","d":2,"k":40,"m":5},{"count":"37","d":3,"k":3,"m":2},{"count":"121","d":3,"k":4,"m":2},{"count":"376","d":3,"k":5,"m":2},{"count":"1009","d":3,"k":4,"m":3},{"count":"721","d":3,"k":3,"m":4},{"count":"79123984129","d":3,"k":8,"m":6},{"count":"277104136038931560961","d":3,"k":12,"m":8}]};
 /* ---------- the mathematics (no drawing) ---------- */
 const ES = (function () {
   function rng(seed) {             // mulberry32
@@ -214,7 +222,59 @@ const ES = (function () {
     }
     return Z;
   }
-  return { bicliqueFormula, bruteCount, bicliqueCount, rng, gen, minHittingSet, bruteHittingSet, triples, posPairs, backdoor2, backdoorHorn,
+  // Marlow's group recurrence for the blown-up path: Z_i = Z_(i-1) + (2^m - 1) Z_(i-2), Z_0 = 1, Z_1 = 2^m (BigInt)
+  function recurrenceZ(k, m) {
+    const g = (1n << BigInt(m)) - 1n; let z0 = 1n, z1 = 1n << BigInt(m);
+    if (k === 0) return z0;
+    for (let i = 2; i <= k; i++) { const z2 = z1 + g * z0; z0 = z1; z1 = z2; }
+    return z1;
+  }
+  // a rectangle family: d = 2 blown-up path or d = 3 ternary window; sides are lists of variables set to 1
+  function rectFamily(d, k, m) {
+    const B = []; for (let i = 0; i < k; i++) { const b = []; for (let j = 1; j <= m; j++) b.push(i * m + j); B.push(b); }
+    const rects = []; for (let i = 0; i + d <= k; i++) { const s = []; for (let j = 0; j < d; j++) s.push(B[i + j]); rects.push(s); }
+    return rects;
+  }
+  // frontier DP (Marlow): masks only for rectangles crossing the cut; reject a full mask; forget SAFE ones
+  function frontierCount(n, rects, order) {
+    const pos = new Map(order.map((v, i) => [v, i]));
+    const full = rects.map(s => (1 << s.length) - 1);
+    const first = rects.map(s => Math.min(...s.flat().map(v => pos.get(v))));
+    const last = rects.map(s => Math.max(...s.flat().map(v => pos.get(v))));
+    const sideLast = rects.map(s => s.map(side => Math.max(...side.map(v => pos.get(v)))));
+    let states = new Map([["", { live: [], c: 1n }]]); let peak = 1; const traceStates = [1], traceMass = [1n];
+    order.forEach((v, t) => {
+      const nxt = new Map();
+      for (const b of [0, 1]) {
+        for (const st of states.values()) {
+          const live = new Map(st.live);
+          rects.forEach((s, r) => { if (first[r] === t) live.set(r, 0); });
+          let rejected = false;
+          if (b === 1) rects.forEach((s, r) => { if (!live.has(r)) return; s.forEach((side, j) => { if (side.includes(v)) live.set(r, live.get(r) | (1 << j)); });
+            if (live.get(r) === full[r]) rejected = true; });
+          if (rejected) continue;
+          for (const r of Array.from(live.keys())) {
+            if (last[r] <= t || rects[r].some((side, j) => sideLast[r][j] <= t && !((live.get(r) >> j) & 1))) live.delete(r);
+          }
+          const arr = Array.from(live.entries()).sort((x, y) => x[0] - y[0]); const key = JSON.stringify(arr);
+          const prev = nxt.get(key); if (prev) prev.c += st.c; else nxt.set(key, { live: arr, c: st.c });
+        }
+      }
+      states = nxt; peak = Math.max(peak, states.size); traceStates.push(states.size);
+      let mass = 0n; for (const st of states.values()) mass += st.c; traceMass.push(mass);
+    });
+    let c = 0n; for (const st of states.values()) c += st.c;
+    return { count: c, peak, traceStates, traceMass };
+  }
+  function rectBrute(n, rects) {
+    let c = 0n;
+    for (let a = 0; a < (1 << n); a++) {
+      const val = v => (a >> (v - 1)) & 1;
+      if (!rects.some(s => s.every(side => side.some(v => val(v) === 1)))) c++;
+    }
+    return c;
+  }
+  return { recurrenceZ, rectFamily, frontierCount, rectBrute, bicliqueFormula, bruteCount, bicliqueCount, rng, gen, minHittingSet, bruteHittingSet, triples, posPairs, backdoor2, backdoorHorn,
            is2Backdoor, isHornBackdoor, minDegree, orderWidth, exactTreewidth, pop };
 })();
 
@@ -285,6 +345,30 @@ function runChecks(M) {
   { const full = M.bicliqueFormula(2, 2), cut = M.bicliqueFormula(2, 2, [1, 3]);
     ok(M.bruteCount(full, 4) === 7 && M.bicliqueCount(full, 4) === 7 && M.bruteCount(cut, 4) === 8 && M.bicliqueCount(cut, 4) === null,
        "biclique refusal: K2,2 counts 7; minus one edge it has 8 models and the recogniser refuses"); }
+  // 11. Marlow's group recurrence: Z = 19 at (k, m) = (3, 2), and it reproduces every blown-up path count in the card's run
+  { const fam = RECT.families.filter(f => f.d === 2);
+    ok(M.recurrenceZ(3, 2) === 19n && fam.length >= 4 && fam.every(f => M.recurrenceZ(f.k, f.m).toString() === f.count),
+       "recurrence: Z = 19 at (3, 2) and equal to all " + fam.length + " blown-up path counts of the card's run"); }
+  // 12. frontier DP equals literal brute force: blown-up path (3, 2) = 19 and (4, 3) = 176, ternary window (3, 2) = 37
+  { const cases = [[2, 3, 2, 19n], [2, 4, 3, 176n], [3, 3, 2, 37n]]; let good = 0, peakOk = true;
+    for (const [d, k, m, want] of cases) {
+      const n = k * m, rects = M.rectFamily(d, k, m), order = []; for (let v = 1; v <= n; v++) order.push(v);
+      const fr = M.frontierCount(n, rects, order), br = M.rectBrute(n, rects);
+      if (fr.count === br && br === want) good++;
+      if (fr.peak > (d === 2 ? 9 : 343)) peakOk = false;
+    }
+    ok(good === 3 && peakOk, "frontier DP = brute force: 19, 176 (blown-up path) and 37 (ternary window); peak states within 9 and 7^3"); }
+  // 14. Marlow's 8-variable scene (his hand prediction, undervoice 25208), recomputed: blown-up path k = 4, m = 2
+  { const rects = M.rectFamily(2, 4, 2), g = [1, 2, 3, 4, 5, 6, 7, 8], rr = [1, 3, 5, 7, 2, 4, 6, 8];
+    const a = M.frontierCount(8, rects, g), b = M.frontierCount(8, rects, rr);
+    ok(a.traceStates.join() === "1,2,2,3,2,3,2,2,1" && a.traceMass.join() === "1,2,4,5,7,11,19,26,40" &&
+       a.count === 40n && M.rectBrute(8, rects) === 40n && b.count === 40n && b.traceStates[4] === 8,
+       "8-variable scene: states by prefix 1,2,2,3,2,3,2,2,1; prefix masses 1,2,4,5,7,11,19,26,40 (not completion counts); 40 of 256; round-robin 8 states at prefix 4"); }
+  // 13. the stated formulas match the plotted points: group-order clause frontier (d - 1) m^d, any-order bounds m^2/2 and 3m^3/4
+  { const good = RECT.curve.every(r => r.clause_group === (r.d - 1) * Math.pow(r.m, r.d) &&
+        r.lower_any_order === (r.d === 2 ? r.m * r.m / 2 : 3 * Math.pow(r.m, 3) / 4) &&
+        r.clause_group >= r.lower_any_order && r.clause_rr >= r.lower_any_order && r.rect_group <= r.d);
+    ok(good && RECT.curve.length === 12, "plotted points: clause frontier (d - 1) m^d in group order, any order >= m^2/2 or 3m^3/4, rectangle frontier <= d, 12 points"); }
   return { fail, log };
 }
 
@@ -303,6 +387,9 @@ function runChecks(M) {
     h += "<tr><td>" + r.n + "</td>" + ESCAPES.map(e => "<td>" + f(e.card) + "</td>").join("") + "<td>" + Math.log2(r.n).toFixed(2) + "</td></tr>";
   }
   t.innerHTML = h + "</tbody>";
+  let hr = "<thead><tr><th>d</th><th>m</th><th>clause, group</th><th>clause, round robin</th><th>any order bound</th><th>rect, group</th></tr></thead><tbody>";
+  for (const r of RECT.curve) hr += "<tr><td>" + r.d + "</td><td>" + r.m + "</td><td>" + r.clause_group + "</td><td>" + r.clause_rr + "</td><td>" + r.lower_any_order + "</td><td>" + r.rect_group + "</td></tr>";
+  document.getElementById("rectTable").innerHTML = hr + "</tbody>";
   const cv = document.getElementById("c"), ctx = cv.getContext("2d");
   const dial = document.getElementById("nDial"), nOut = document.getElementById("nOut"), live = document.getElementById("live");
   const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
