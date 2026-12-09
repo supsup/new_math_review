@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A staircase that must always go down</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#07090f; --panel:#0e1320; --line:#1f2840; --ink:#d8deec; --dim:#8a93ab; --hot:#ffb347; --bad:#ff5a5a; --ok:#5ee68a; --cool:#6fc3ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:12px 18px 6px; }
+  h1 { margin:0; font-size:20px; font-weight:650; }
+  .sub { color:var(--dim); font-size:13px; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; padding:8px 18px; border-bottom:1px solid var(--line); }
+  .controls label { color:var(--dim); font-size:13px; }
+  select, button { background:#151c2e; color:var(--ink); border:1px solid #2c3858; border-radius:6px; padding:4px 9px; font:inherit; font-size:13px; cursor:pointer; }
+  button:hover, select:hover { border-color:#4a5d90; }
+  #status { font-weight:600; min-height:1.4em; }
+  #status.bad { color:var(--bad); } #status.ok { color:var(--ok); }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:0; }
+  #stage { position:relative; min-height:560px; height:calc(100vh - 150px); border-right:1px solid var(--line); }
+  #stage canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  #nogl { position:absolute; inset:0; display:none; padding:30px; color:var(--dim); }
+  aside { padding:10px 14px; overflow:auto; max-height:calc(100vh - 150px); min-height:560px; }
+  aside h2, section h2 { font-size:15px; margin:10px 0 4px; }
+  #fibre { width:100%; height:300px; display:block; background:var(--panel); border-radius:8px; }
+  .cap { color:var(--dim); font-size:12.5px; margin:6px 0; }
+  table { border-collapse:collapse; font:12px ui-monospace, Menlo, monospace; width:100%; }
+  td, th { padding:1px 6px; text-align:right; border-bottom:1px solid #161d30; }
+  th { color:var(--dim); font-weight:500; }
+  td.pass { color:var(--ok); } td.fail { color:var(--bad); }
+  section.steps { padding:6px 18px 30px; border-top:1px solid var(--line); max-width:1100px; }
+  section.steps ol { padding-left:20px; } section.steps li { margin:5px 0; }
+  .hedge { color:var(--hot); }
+  #banner { display:none; background:#5a0d0d; color:#fff; padding:12px 18px; font-weight:600; white-space:pre-wrap; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } #stage { height:62vh; min-height:380px; border-right:0; } aside { max-height:none; min-height:0; } }
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<header>
+  <h1>A staircase that must always go down</h1>
+  <div class="sub">Family 293 of the openai/math collection: the hyperinvariant-subspace problem. A ring of 2<sup>m</sup> dots (the 2-adic integers seen to m binary digits); over every dot a ladder of rungs (the tails K<sub>h</sub> of that dot's weighted shift).</div>
+</header>
+<div class="controls">
+  <label>digits m <select id="msel"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+  <label>start rung over dot 0 <select id="hsel"></select></label>
+  <button id="walk">try to build a hyperinvariant subspace</button>
+  <button id="badpt">the bad point x = &minus;1</button>
+  <button id="resetv">reset view</button>
+  <span id="status"></span>
+</div>
+<main>
+  <div id="stage">
+    <canvas id="gl"></canvas><canvas id="ov"></canvas>
+    <div id="nogl">WebGL is not available in this browser, so the ring is not drawn. The checks, the walk (use the controls above), the fibre panel and the readout still work.</div>
+  </div>
+  <aside>
+    <h2>one fibre: <span id="fx"></span></h2>
+    <canvas id="fibre"></canvas>
+    <p class="cap">Top row: slots j = &minus;8..8 of the fibre over x, arrows j&rarr;j+1 of brightness &beta;<sub>j</sub>(x) = e<sup>&minus;a<sub>j</sub>(x)</sup> on a log scale (the integer a<sub>j</sub>(x) is printed). Bottom row: the fibre over x+1. Slanted arrows: V from slot j over x to slot j&minus;1 over x+1 (it moves every tail down one rung), labelled with the integer log b&#771;<sub>j</sub>, from b&#771;<sub>0</sub> = 1 and log b&#771;<sub>j+1</sub> = log b&#771;<sub>j</sub> + a<sub>j</sub>(x) &minus; a<sub>j&minus;1</sub>(x+1). Strip below: log b&#771;<sub>j</sub> for |j| &le; 600. A dot stands for the representative x = its binary digits with every higher digit 0.</p>
+    <p class="cap" id="badcap"></p>
+    <h2>quasinilpotence, exactly (fibre over x)</h2>
+    <table id="qn"><thead><tr><th>n</th><th>min<sub>j</sub> &Sigma;<sub>r&lt;n</sub> a<sub>j+r</sub>(x)</th><th>10&lfloor;(n+1)&sup2;/4&rfloor;</th><th></th></tr></thead><tbody></tbody></table>
+    <p class="cap">The first column is the exponent of the fibre's &Vert;S<sub>x</sub><sup>n</sup>&Vert; (every weight is e<sup>&minus;integer</sup>, so this is exact integer arithmetic). The paper's bound: &Vert;S<sup>n</sup>&Vert; &le; e<sup>&minus;10&lfloor;(n+1)&sup2;/4&rfloor;</sup>.</p>
+  </aside>
+</main>
+<section class="steps">
+  <h2>Step by step (from the card)</h2>
+  <ol>
+    <li><b>Invariant subspaces.</b> An operator T moves the vectors of a space. A subspace is invariant when T never moves a vector out of it. In finite dimensions there is always one: the line of an eigenvector.</li>
+    <li><b>Hyperinvariant subspaces.</b> Ask for more: a subspace that every operator commuting with T also respects. The problem asked whether every operator (other than a multiple of the identity) on a separable infinite-dimensional Hilbert space has one.</li>
+    <li><b>The answer is no</b> (family 293, 27 September 2026). The paper builds, on every such space, a nonzero operator S that is quasinilpotent (the norm of S<sup>n</sup> is at most e<sup>&minus;10&lfloor;(n+1)&sup2;/4&rfloor;</sup>) and whose commutant respects no closed subspace but nothing and everything.</li>
+    <li><b>How it works.</b> Over each 2-adic integer x sits a weighted shift whose invariant subspaces are exactly a chain of tails (everything from position h on). A second operator V commutes with S and carries the fibre over x to the fibre over x+1, moving every tail down one rung. A hyperinvariant subspace would choose a rung s(x) over every x with s(x+1) at most s(x) &minus; 1: a staircase that falls at every step. Adding one never stops returning near where it started (it preserves probability and is ergodic), so the only consistent choices are the empty subspace and the whole space. <span class="hedge">On this finite ring the descent is one line: summing s(x+1) &le; s(x) &minus; 1 round the cycle gives 0 &le; &minus;2<sup>m</sup>.</span></li>
+    <li><b>The one bad point.</b> At x = &minus;1, which in binary is &hellip;1111, adding one carries forever. There the coefficients of V blow up instead of shrinking; the paper removes that point and others like it as a set of measure zero (Borel-Cantelli). Our checker shows the blow-up.</li>
+    <li><b>Then the full problem fell.</b> On 2 December 2026 Anthropic published (in its formal-math repository) a bounded operator on l<sup>2</sup> with no closed invariant subspace at all except {0} and l<sup>2</sup>, with a Lean proof; such an operator has no hyperinvariant subspace either. Family 293 came first, and it also gives quasinilpotent examples on every separable space.</li>
+  </ol>
+  <p class="cap"><span class="hedge">Hedges.</span> The paper's operator lives in infinite dimensions; the ring is the finite heart of one lemma (the descent), not the theorem. The page does not check the infinite-dimensional classification of the fibres, ergodicity, or the companion's route. Lean status for family 293: grepped, not built. Weights a<sub>k</sub><sup>&plusmn;</sup>, J<sub>m</sub>, T<sub>m</sub> are the paper's, as in <code>tools/check_odometer_descent.py</code> (c = 10, D = 100); the page re-checks its own numbers on load and draws nothing if one fails.</p>
+</section>
+<script>
+/*MATH-BEGIN*/
+var MATH = (function () {
+  var c = 10, D = 100;
+  function N(m) { return Math.pow(2, m); }
+  function ell(m) { return m === 0 ? 1 : Math.pow(8, m); }
+  function J(m) { return D * (N(m) - 2); }                     // J_1 = 0, J_{m+1} = J_m + D N_m
+  function block(k) { var m = 1; while (!(ell(m - 1) <= k && k < ell(m))) m++; return m; }   // k in I_m
+  function T(x, m) { var n = N(m); return ((x % n) + n) % n; } // x = -1 gives N_m - 1 (...1111)
+  function aPlus(k, x) { if (k === 0) return c; var m = block(k); return c * (k + 1) + J(m) + D * T(x, m); }
+  function aMinus(k, x) { if (k === 0) return c; var m = block(k); return c * (k + 1) + J(m) + D * (N(m) - 1 - T(x, m)); }
+  function a(j, x) { return j >= 0 ? aPlus(j, x) : aMinus(-j - 1, x); }
+  function d(j) { return j >= 0 ? j + 1 : -j; }
+  function logBt(x, jmax) {          // exact integer log b~_j for |j| <= jmax; returned as lb(j)
+    var xs = x + 1, off = jmax, v = new Array(2 * jmax + 1), j;
+    v[off] = 0;
+    for (j = 0; j < jmax; j++) v[off + j + 1] = v[off + j] + a(j, x) - a(j - 1, xs);
+    for (j = 0; j > -jmax; j--) v[off + j - 1] = v[off + j] - (a(j - 1, x) - a(j - 2, xs));
+    return function (i) { return v[off + i]; };
+  }
+  function windowMinD(n) {
+    var best = Infinity;
+    for (var j = -n - 3; j < 3; j++) { var s = 0; for (var r = 0; r < n; r++) s += d(j + r); if (s < best) best = s; }
+    return best;
+  }
+  function powerExp(x, n) {          // min_j sum_{r<n} a_{j+r}(x), j over a range whose edges must not win
+    var best = Infinity, jmin = 0;
+    for (var j = -n - 40; j <= 40; j++) { var s = 0; for (var r = 0; r < n; r++) s += a(j + r, x); if (s < best) { best = s; jmin = j; } }
+    return { exp: best, jmin: jmin, interior: jmin > -n - 40 && jmin < 40 };
+  }
+  function floorQ(n) { return Math.floor((n + 1) * (n + 1) / 4); }
+  function forcedWalk(m, h0) {       // s(x+1) <= s(x) - 1, always taking the highest allowed rung
+    var n = N(m), s = [h0];
+    for (var i = 0; i < n; i++) s.push(s[i] - 1);
+    return { s: s, ok: h0 <= s[n], drop: h0 - s[n] };  // back at dot 0 we need h0 <= s[n]
+  }
+  function checks() {
+    var bad = [], m, r, x, j, n;
+    function need(ok, msg) { if (!ok && bad.length < 12) bad.push(msg); }
+    function safe(v, msg) { need(Number.isSafeInteger(v), "not a safe integer: " + msg); }
+    for (m = 1; m <= 10; m++) for (r = 0; r < N(m); r++)
+      need(T(r + 1, m) - T(r, m) === (r < N(m) - 1 ? 1 : -(N(m) - 1)), "odometer step m=" + m + " r=" + r);
+    for (x = 0; x < 16; x++) {
+      need(a(-1, x) === c && a(0, x) === c, "central weights x=" + x);
+      for (j = -511; j < 512; j++) {
+        var v = a(j, x); safe(v, "a " + j + "," + x);
+        need(v >= c * d(j), "a_j >= c d(j) at x=" + x + " j=" + j);
+        if (j >= 0 && j < 511) need(a(j + 1, x) >= v, "beta nonincreasing, j>=0, x=" + x + " j=" + j);
+        if (j <= -1 && j > -511) need(a(j - 1, x) >= v, "beta nondecreasing, j<=0, x=" + x + " j=" + j);
+      }
+    }
+    for (n = 1; n <= 40; n++) need(windowMinD(n) === floorQ(n), "window min n=" + n);
+    for (x = 0; x < 16; x++) {
+      var lb = logBt(x, 201);
+      for (j = -199; j < 200; j++) {
+        safe(lb(j), "log b~ " + j + "," + x);
+        need(lb(j + 1) - a(j, x) === lb(j) - a(j - 1, x + 1), "commutation x=" + x + " j=" + j);
+      }
+    }
+    return bad;
+  }
+  return { c: c, D: D, N: N, J: J, T: T, block: block, a: a, d: d, logBt: logBt, windowMinD: windowMinD,
+           powerExp: powerExp, floorQ: floorQ, forcedWalk: forcedWalk, checks: checks };
+})();
+/*MATH-END*/
+
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var failures;
+  try { failures = MATH.checks(); } catch (e) { failures = ["checks threw: " + e.message]; }
+  if (failures.length) {
+    $("banner").style.display = "block";
+    $("banner").textContent = "A self-check failed, so nothing is drawn:\n" + failures.join("\n");
+    return;
+  }
+  var st = { m: 4, az: 0, hoverDot: -1, hoverRung: null, fibreX: 0, walk: null, drag: null, dpr: 1, w: 0, h: 0, M: null };
+  var CAP_LO = -Infinity, CAP_HI = Infinity, HMIN = -6, HMAX = 6;
+  function N() { return MATH.N(st.m); }
+  function bin(x) {
+    if (x === -1) return "…1111";
+    var s = ""; for (var i = st.m - 1; i >= 0; i--) s += (x >> i) & 1; return "…0" + s;
+  }
+  function rungName(h) { return h === CAP_LO ? "−∞ (whole space)" : h === CAP_HI ? "+∞ (zero subspace)" : "h = " + h; }
+  // ---------- controls ----------
+  var hsel = $("hsel");
+  [CAP_LO].concat([-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6], [CAP_HI]).forEach(function (h) {
+    var o = document.createElement("option"); o.value = String(h); o.textContent = rungName(h); if (h === 3) o.selected = true; hsel.appendChild(o);
+  });
+  $("msel").onchange = function () { st.m = +this.value; st.walk = null; setStatus("", ""); if (st.fibreX >= N()) st.fibreX = 0; drawFibre(); };
+  $("walk").onclick = function () { startWalk(Number(hsel.value)); };
+  $("badpt").onclick = function () { st.fibreX = -1; drawFibre(); };
+  $("resetv").onclick = function () { st.az = 0; };
+  function setStatus(t, cls) { var s = $("status"); s.textContent = t; s.className = cls; }
+  function verdictText(w) {
+    return w.res.ok ? "picked " + rungName(w.h0) + ": it falls to itself, a consistent choice"
+                    : "came back 2^" + st.m + " = " + w.res.drop + " rungs lower: no consistent choice";
+  }
+  function startWalk(h0) {
+    var res = MATH.forcedWalk(st.m, h0);
+    var lo = isFinite(h0) ? Math.min(HMIN, h0 - N()) : HMIN;
+    st.walk = { h0: h0, res: res, t0: performance.now(), dt: Math.min(0.6, Math.max(0.12, 6 / N())), lo: lo, announced: false };
+    setStatus("walking the odometer from " + rungName(h0) + " …", "");
+    if (!gl) { st.walk.announced = true; setStatus(verdictText(st.walk), res.ok ? "ok" : "bad"); }
+  }
+  // ---------- fibre panel ----------
+  function drawFibre() {
+    var x = st.fibreX, xs = x + 1, cv = $("fibre"), dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    var W = cv.clientWidth || 360, H = cv.clientHeight || 300;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    $("fx").textContent = "x = " + x + "  (binary " + bin(x) + ")";
+    $("badcap").textContent = x === -1
+      ? "At x = −1, which in binary is …1111, adding one carries forever. There the coefficients of V blow up instead of shrinking; the paper removes that point and others like it as a set of measure zero (Borel-Cantelli)."
+      : "Hover a dot to see its fibre, or press “the bad point x = −1”.";
+    var lb = MATH.logBt(x, 600), slot = (W - 20) / 17, X = function (j) { return 10 + slot * (j + 8.5); };
+    var y1 = 50, y2 = 165, amax = 10, j;
+    for (j = -8; j < 8; j++) amax = Math.max(amax, MATH.a(j, x), MATH.a(j, xs));
+    function row(y, xx, label) {
+      g.fillStyle = "#8a93ab"; g.font = "11px system-ui"; g.textAlign = "left"; g.fillText(label, 6, y - 30);
+      for (var j = -8; j <= 8; j++) {
+        g.beginPath(); g.arc(X(j), y, 5, 0, 7); g.fillStyle = j === 0 ? "#ffd27a" : "#6fc3ff"; g.shadowColor = g.fillStyle; g.shadowBlur = 8; g.fill(); g.shadowBlur = 0;
+        if (j < 8) {
+          var aj = MATH.a(j, xx), lum = 1 - 0.88 * (aj - 10) / Math.max(1, amax - 10);
+          g.strokeStyle = "rgba(255,190,90," + lum.toFixed(3) + ")"; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(X(j) + 6, y); g.lineTo(X(j + 1) - 7, y); g.stroke();
+          g.beginPath(); g.moveTo(X(j + 1) - 7, y); g.lineTo(X(j + 1) - 11, y - 3); g.lineTo(X(j + 1) - 11, y + 3); g.fillStyle = g.strokeStyle; g.fill();
+          g.fillStyle = "#c9cfdd"; g.font = "9px ui-monospace, Menlo, monospace"; g.textAlign = "center";
+          g.fillText(String(aj), X(j + 0.5), y - (j % 2 ? 9 : 18));
+        }
+      }
+    }
+    row(y1, x, "over x: a_j(x)");
+    row(y2, xs, "over x+1: a_j(x+1)");
+    var lmax = 1; for (j = -7; j <= 8; j++) lmax = Math.max(lmax, Math.abs(lb(j)));
+    for (j = -7; j <= 8; j++) {
+      var v = lb(j), t = Math.abs(v) / lmax, col = v > 0 ? "255,90,90" : "111,195,255";
+      g.strokeStyle = "rgba(" + col + "," + (0.25 + 0.75 * t).toFixed(3) + ")"; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(X(j), y1 + 7); g.lineTo(X(j - 1), y2 - 8); g.stroke();
+      g.fillStyle = "rgb(" + col + ")"; g.font = "9px ui-monospace, Menlo, monospace"; g.textAlign = "center";
+      g.fillText(String(v), X(j - 0.5), y1 + 34 + (j % 2 ? 0 : 13));
+    }
+    g.fillStyle = "#8a93ab"; g.font = "11px system-ui"; g.textAlign = "left";
+    g.fillText("V: log b̃_j (red = rising, blue = falling)", 6, y1 + 64);
+    // strip: log b~_j for |j| <= 600
+    var top = 205, bot = H - 22, mn = Infinity, mx = -Infinity;
+    for (j = -600; j <= 600; j++) { mn = Math.min(mn, lb(j)); mx = Math.max(mx, lb(j)); }
+    var sy = function (v) { return bot - (bot - top) * (v - mn) / Math.max(1, mx - mn); };
+    g.strokeStyle = "#2c3858"; g.beginPath(); g.moveTo(10, sy(0)); g.lineTo(W - 10, sy(0)); g.stroke();
+    g.strokeStyle = x === -1 ? "#ff5a5a" : "#6fc3ff"; g.lineWidth = 1.5; g.beginPath();
+    for (j = -600; j <= 600; j++) { var px = 10 + (W - 20) * (j + 600) / 1200; if (j === -600) g.moveTo(px, sy(lb(j))); else g.lineTo(px, sy(lb(j))); }
+    g.stroke();
+    g.fillStyle = "#c9cfdd"; g.font = "10px ui-monospace, Menlo, monospace";
+    g.fillText("log b̃_j, j = −600..600: at −600 " + lb(-600) + ", at 0 0, at 600 " + lb(600), 6, H - 6);
+    var body = $("qn").tBodies[0], html = "";
+    for (var n = 1; n <= 12; n++) {
+      var pe = MATH.powerExp(x, n), bnd = 10 * MATH.floorQ(n), ok = pe.interior && pe.exp >= bnd;
+      html += "<tr><td>" + n + "</td><td>" + pe.exp + "</td><td>" + bnd + "</td><td class='" + (ok ? "pass'>≥" : "fail'>FAIL") + "</td></tr>";
+    }
+    body.innerHTML = html;
+  }
+  // ---------- WebGL ----------
+  var cvs = $("gl"), ov = $("ov"), g2 = ov.getContext("2d"), gl = null, prog, vbuf, U = {};
+  try { gl = cvs.getContext("webgl", { antialias: true }) || cvs.getContext("experimental-webgl"); } catch (e) { gl = null; }
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  if (gl) {
+    try {
+      prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, "attribute vec3 p; attribute vec4 col; attribute float sz; uniform mat4 M; uniform float dpr; varying vec4 vc;" +
+        "void main(){ gl_Position = M * vec4(p, 1.0); gl_PointSize = max(1.0, sz * dpr * 3.0 / gl_Position.w); vc = col; }"));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, "precision mediump float; varying vec4 vc; uniform float pts;" +
+        "void main(){ float a = vc.a; if (pts > 0.5) { vec2 q = gl_PointCoord - 0.5; float r = length(q) * 2.0; if (r > 1.0) discard; a *= exp(-r * r * 3.0); } gl_FragColor = vec4(vc.rgb * a, a); }"));
+      gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      ["p", "col", "sz"].forEach(function (k) { U[k] = gl.getAttribLocation(prog, k); });
+      ["M", "dpr", "pts"].forEach(function (k) { U[k] = gl.getUniformLocation(prog, k); });
+      vbuf = gl.createBuffer();
+    } catch (e) { gl = null; }
+  }
+  if (!gl) { $("nogl").style.display = "block"; cvs.style.display = "none"; }
+  function persp(f, asp, n, fa) { var t = 1 / Math.tan(f / 2); return [t / asp,0,0,0, 0,t,0,0, 0,0,(fa + n) / (n - fa),-1, 0,0,2 * fa * n / (n - fa),0]; }
+  function look(e, c) {
+    var z = norm([e[0]-c[0], e[1]-c[1], e[2]-c[2]]), x = norm(cross([0,1,0], z)), y = cross(z, x);
+    return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,e),-dot(y,e),-dot(z,e),1];
+  }
+  function dot(a, b) { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+  function cross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+  function norm(a) { var l = Math.sqrt(dot(a, a)) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+  function mul(a, b) { var o = new Array(16); for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { var s = 0; for (var k = 0; k < 4; k++) s += a[k*4+j] * b[i*4+k]; o[i*4+j] = s; } return o; }
+  function project(p) {
+    var M = st.M, x = M[0]*p[0]+M[4]*p[1]+M[8]*p[2]+M[12], y = M[1]*p[0]+M[5]*p[1]+M[9]*p[2]+M[13], w = M[3]*p[0]+M[7]*p[1]+M[11]*p[2]+M[15];
+    if (w <= 0.01) return [-1e9, -1e9];
+    return [(x / w * 0.5 + 0.5) * st.w, (1 - (y / w * 0.5 + 0.5)) * st.h];
+  }
+  // geometry: dot x at angle th(x) on a unit ring, y up; rungs mapped between Y0 and Y0 + H
+  var Y0 = 0.3, HH = 2.2;
+  function th(x) { return Math.PI / 2 + 2 * Math.PI * x / N(); }
+  function at(x, y, off) { var t = th(x), o = off || 0; return [Math.cos(t) - Math.sin(t) * o, y, Math.sin(t) + Math.cos(t) * o]; }
+  function lowH() { return st.walk ? st.walk.lo : HMIN; }
+  function yOf(h) { var lo = lowH(); if (h === CAP_LO) return Y0 - 0.16; if (h === CAP_HI) return Y0 + HH + 0.16; return Y0 + HH * (h - lo) / (HMAX - lo); }
+  var L = [], P = [];
+  function seg(a, b, c) { L.push(a[0],a[1],a[2],c[0],c[1],c[2],c[3],1, b[0],b[1],b[2],c[0],c[1],c[2],c[3],1); }
+  function pt(a, c, s) { P.push(a[0],a[1],a[2],c[0],c[1],c[2],c[3],s); }
+  function arc(x0, x1frac, y, c, steps, ptsToo) {   // along the ring from dot x0 forward by x1frac of one step
+    var prev = at(x0, y);
+    for (var i = 1; i <= steps; i++) { var q = at(x0 + x1frac * i / steps, y); seg(prev, q, c); if (ptsToo) pt(q, c, 5); prev = q; }
+  }
+  function build(now) {
+    L.length = 0; P.length = 0;
+    var n = N(), lo = lowH(), w = Math.min(0.07, 1.6 / n), x, h, wk = st.walk, k = -1, f = 0, el = 0;
+    if (wk) { el = Math.max(0, (now - wk.t0) / 1000); k = Math.min(n, Math.max(0, Math.floor(el / wk.dt))); f = Math.min(1, Math.max(0, el / wk.dt - k)); }
+    for (x = 0; x < n; x++) {
+      var isStart = x === 0, cl = isStart ? 1.0 : 0.75;
+      seg(at(x, yOf(CAP_LO)), at(x, yOf(CAP_HI)), [0.35, 0.5, 0.85, 0.6]);
+      for (h = lo; h <= HMAX; h++) {
+        var main = h >= HMIN, lit = wk && k < n && x === (k + 1) % n && h <= wk.res.s[k] - 1;
+        var c = lit ? [1, 0.75, 0.3, 0.9] : main ? [0.55, 0.82, 1, 0.8 * cl] : [0.35, 0.45, 0.7, 0.18];
+        if (isStart && st.hoverRung === h) c = [1, 1, 1, 1];
+        seg(at(x, yOf(h), -w), at(x, yOf(h), w), c);
+      }
+      var litLo = wk && k < n && x === (k + 1) % n && wk.res.s[k] === CAP_LO, litHi = wk && k < n && x === (k + 1) % n;
+      seg(at(x, yOf(CAP_LO), -w * 1.6), at(x, yOf(CAP_LO), w * 1.6), (isStart && st.hoverRung === CAP_LO) ? [1,1,1,1] : litLo || (litHi && wk.res.s[k] !== CAP_LO) ? [1,0.75,0.3,0.9] : [0.3,0.9,0.6,0.7 * cl]);
+      seg(at(x, yOf(CAP_HI), -w * 1.6), at(x, yOf(CAP_HI), w * 1.6), (isStart && st.hoverRung === CAP_HI) ? [1,1,1,1] : (litHi && wk.res.s[k] === CAP_HI) ? [1,0.75,0.3,0.9] : [0.9,0.9,1,0.7 * cl]);
+      var dc = x === st.hoverDot ? [1, 1, 1, 1] : x === (st.fibreX === -1 ? n - 1 : st.fibreX) ? [1, 0.4, 0.9, 1] : [0.5, 0.8, 1, 0.9];
+      pt(at(x, 0), dc, x === st.hoverDot ? 14 : 10);
+      arc(x, 0.86, 0, x === n - 1 ? [1, 0.55, 0.2, 0.95] : [0.4, 0.6, 0.9, 0.5], 6, false);   // the odometer +1
+      var tip = at(x + 0.86, 0), t0 = th(x + 0.86), back = [Math.sin(t0) * 0.05, 0, -Math.cos(t0) * 0.05];
+      var ac = x === n - 1 ? [1, 0.55, 0.2, 0.95] : [0.4, 0.6, 0.9, 0.6];
+      seg(tip, [tip[0] + back[0] + Math.cos(t0) * 0.03, 0, tip[2] + back[2] + Math.sin(t0) * 0.03], ac);
+      seg(tip, [tip[0] + back[0] - Math.cos(t0) * 0.03, 0, tip[2] + back[2] - Math.sin(t0) * 0.03], ac);
+    }
+    for (var i = 0; i < 96; i++) { seg(at(n * i / 96, yOf(CAP_LO)), at(n * (i + 1) / 96, yOf(CAP_LO)), [0.3, 0.9, 0.6, 0.12]); seg(at(n * i / 96, yOf(CAP_HI)), at(n * (i + 1) / 96, yOf(CAP_HI)), [0.9, 0.9, 1, 0.12]); }
+    if (wk) {
+      var s = wk.res.s, sc = wk.res.ok ? [0.4, 1, 0.6, 1] : [1, 0.75, 0.35, 1];
+      if (k >= n && !wk.res.ok) sc = [1, 0.35, 0.3, 1];
+      for (i = 0; i <= Math.min(k, n - 1); i++) {
+        var frac = i < k ? 1 : f, yi = yOf(s[i]);
+        pt(at(i, yi), sc, 12);
+        arc(i, frac, yi, sc, 10, true);
+        if (frac >= 1) { seg(at(i + 1, yi), at(i + 1, yOf(s[i + 1])), sc); pt(at(i + 1, yOf(s[i + 1])), sc, 12); }
+      }
+      if (k >= n) { pt(at(0, yOf(wk.h0)), [1, 1, 1, 1], 18); seg(at(0, yOf(s[n])), at(0, yOf(wk.h0)), wk.res.ok ? [0.4, 1, 0.6, 1] : [1, 0.2, 0.2, 1]); }
+    }
+    return { k: k, el: el };
+  }
+  function draw(arr, mode) {
+    if (!arr.length) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(U.p); gl.vertexAttribPointer(U.p, 3, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(U.col); gl.vertexAttribPointer(U.col, 4, gl.FLOAT, false, 32, 12);
+    gl.enableVertexAttribArray(U.sz); gl.vertexAttribPointer(U.sz, 1, gl.FLOAT, false, 32, 28);
+    gl.uniform1f(U.pts, mode === gl.POINTS ? 1 : 0);
+    gl.drawArrays(mode, 0, arr.length / 8);
+  }
+  function resize() {
+    var stg = $("stage"), dpr = Math.min(2.5, window.devicePixelRatio || 1), w = Math.max(1, stg.clientWidth), h = Math.max(1, stg.clientHeight);
+    if (w === st.w && h === st.h && dpr === st.dpr) return;
+    st.w = w; st.h = h; st.dpr = dpr;
+    [cvs, ov].forEach(function (c) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); });
+  }
+  function label(p, text, color, dx, dy, align) {
+    var q = project(p); g2.fillStyle = color; g2.textAlign = align || "left"; g2.fillText(text, q[0] + (dx || 0), q[1] + (dy || 0));
+  }
+  var lastErr = null;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    try {
+      resize();
+      var asp = st.w / st.h, eye = [3.9 * Math.sin(st.az), 2.2, 3.9 * Math.cos(st.az)];
+      st.M = mul(persp(0.78, asp, 0.1, 50), look(eye, [0, Y0 + HH * 0.42, 0]));
+      if (asp < 0.9) st.M = mul(persp(0.78 / Math.max(0.5, asp) , asp, 0.1, 50), look(eye, [0, Y0 + HH * 0.42, 0]));
+      var info = build(now), wk = st.walk;
+      gl.viewport(0, 0, cvs.width, cvs.height); gl.clearColor(0.027, 0.035, 0.06, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(prog);
+      gl.uniformMatrix4fv(U.M, false, new Float32Array(st.M)); gl.uniform1f(U.dpr, st.dpr);
+      draw(L, gl.LINES); draw(P, gl.POINTS);
+      // text overlay
+      g2.setTransform(st.dpr, 0, 0, st.dpr, 0, 0); g2.clearRect(0, 0, st.w, st.h);
+      g2.font = "12px system-ui";
+      var n = N(), lo = lowH();
+      label(at(n - 0.5, 0), "carry: " + "1".repeat(st.m) + " → " + "0".repeat(st.m), "#ffa45c", 0, 18, "center");
+      label(at(0.5, 0), "x → x+1", "#8fb4ff", 0, 18, "center");
+      label(at(0, yOf(CAP_HI), 0.1), "+∞: zero subspace", "#e6e9ff", 8, 4);
+      label(at(0, yOf(CAP_LO), 0.1), "−∞: whole space", "#7af0a8", 8, 4);
+      label(at(0, yOf(HMAX), 0.1), "h = 6", "#8fb4ff", 8, 4); label(at(0, yOf(HMIN), 0.1), "h = −6", "#8fb4ff", 8, 4);
+      if (lo < HMIN) label(at(0, yOf(lo), 0.1), "h = " + lo, "#5b6a90", 8, 4);
+      label(at(0, -0.05), "start: dot 0", "#ffffff", 0, 30, "center");
+      if (st.hoverDot >= 0) label(at(st.hoverDot, 0), "x = " + bin(st.hoverDot) + " (" + st.hoverDot + ")", "#ffffff", 10, -10);
+      if (st.hoverRung !== null && !st.drag) label(at(0, yOf(st.hoverRung), -0.1), "click: start at " + rungName(st.hoverRung), "#ffffff", -10, 4, "right");
+      if (!wk) { g2.fillStyle = "#8a93ab"; g2.textAlign = "left"; g2.fillText("Click a rung (or a cap) over dot 0 to start the walk. Drag to turn the ring. Hover a dot for its fibre.", 14, 22); }
+      if (wk && info.k >= n) {
+        var since = Math.max(0, info.el - n * wk.dt), fl = Math.exp(-since * 2.5);
+        g2.fillStyle = (wk.res.ok ? "rgba(60,220,120," : "rgba(255,40,40,") + (0.28 * fl).toFixed(3) + ")"; g2.fillRect(0, 0, st.w, st.h);
+        g2.font = "600 18px system-ui"; g2.textAlign = "center"; g2.fillStyle = wk.res.ok ? "#5ee68a" : "#ff6a6a";
+        g2.fillText(wk.res.ok ? "consistent: " + rungName(wk.h0) + " falls to itself" : "came back 2^" + st.m + " = " + wk.res.drop + " rungs lower: no consistent choice", st.w / 2, 30);
+        if (!wk.announced) { wk.announced = true; setStatus(verdictText(wk), wk.res.ok ? "ok" : "bad"); }
+      } else if (wk && info.k >= 0) {
+        g2.font = "13px system-ui"; g2.textAlign = "center"; g2.fillStyle = "#ffb347";
+        g2.fillText("step " + info.k + " of " + n + ": s(x+1) ≤ s(x) − 1, highest allowed rung = " + (isFinite(wk.res.s[info.k]) ? wk.res.s[info.k] - 1 : rungName(wk.res.s[info.k])), st.w / 2, 30);
+      }
+    } catch (e) { if (String(e) !== lastErr) { lastErr = String(e); setStatus("drawing error: " + e.message, "bad"); } }
+  }
+  // ---------- pointer ----------
+  function pick(mx, my) {
+    st.hoverDot = -1; st.hoverRung = null;
+    if (!st.M) return;
+    var n = N(), best = 196, x, q;
+    for (x = 0; x < n; x++) { q = project(at(x, 0)); var dd = (q[0]-mx)*(q[0]-mx) + (q[1]-my)*(q[1]-my); if (dd < best) { best = dd; st.hoverDot = x; } }
+    var rb = 64, cand = [CAP_LO, CAP_HI]; for (var h = HMIN; h <= HMAX; h++) cand.push(h);
+    cand.forEach(function (h) { q = project(at(0, yOf(h))); var dd = (q[0]-mx)*(q[0]-mx) + (q[1]-my)*(q[1]-my); if (dd < rb) { rb = dd; st.hoverRung = h; } });
+    if (st.hoverRung !== null && best > rb) st.hoverDot = -1;
+    if (st.hoverDot >= 0 && st.hoverDot !== st.fibreX) { st.fibreX = st.hoverDot; drawFibre(); }
+  }
+  function rel(e) { var r = ov.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  ov.addEventListener("pointerdown", function (e) { var p = rel(e); st.drag = { x: p[0], az: st.az, moved: false }; });
+  window.addEventListener("pointermove", function (e) {
+    var p = rel(e);
+    if (st.drag) { var dx = p[0] - st.drag.x; if (Math.abs(dx) > 4) st.drag.moved = true; if (st.drag.moved) st.az = st.drag.az - dx * 0.008; }
+    else if (p[0] >= 0 && p[1] >= 0 && p[0] <= st.w && p[1] <= st.h) pick(p[0], p[1]);
+  });
+  window.addEventListener("pointerup", function (e) {
+    var d = st.drag; st.drag = null; if (!d || d.moved) return;
+    var p = rel(e); pick(p[0], p[1]);
+    if (st.hoverRung !== null) { hsel.value = String(st.hoverRung); startWalk(st.hoverRung); }
+  });
+  window.addEventListener("resize", function () { drawFibre(); });
+  drawFibre();
+  // a demonstration walk on first view, so the staircase and its contradiction are visible without a click
+  setTimeout(function () { if (!st.walk) { hsel.value = "3"; startWalk(3); } }, 700);
+  if (gl) requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
