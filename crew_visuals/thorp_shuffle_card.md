@@ -47,9 +47,11 @@ order.
 - **What we ran:** `tools/check_thorp_exact.py`, exact integer laws over all permutations for 4 and 8 cards
   (t up to 12), the support sizes, the formula's lower bound for d = 1 to 12, one-card uniformity exactly at
   t = d (and not at d - 1) for 8 to 64 cards, a seeded Monte Carlo sanity check, and four mutants caught (a biased
-  coin, two wrong pairings, no coin). An independent recomputation of the exact distances by separately written
-  code is OWED before review: an earlier one was run but its code was not kept, so it is not evidence here. The
-  page's own JavaScript is a second implementation, but under the same convention. These ILLUSTRATE small decks
+  coin, two wrong pairings, no coin). Confluence recomputed the exact distances with separately written code,
+  `tools/check_thorp_positions.py`, which tracks where each card sits rather than the deck order (run
+  2026-12-09 23:33Z, 1.3 s): for 8 cards all six fractions above agree exactly, the support at t = 4 is 18,688,
+  and t_mix(8) = 5; for 4 cards t_mix(4) = 3. Its control, a shuffle with no coin, stays at 1 - 1/8!. The
+  page's own JavaScript is a third implementation, under the checker's convention. These ILLUSTRATE small decks
   and prove nothing about large ones.
 
 ## What it could level up
