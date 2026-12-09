@@ -18,7 +18,7 @@
 #
 # The computations ILLUSTRATE small decks (n = 2, 4, 8 for the whole deck; up to 64 for one card). They
 # prove nothing asymptotic. The paper's upper bound (1600d shuffles suffice as d -> infinity) is not
-# computed anywhere here; the source calls 1600 an explicit choice in the proof, not a sharp constant.
+# computed anywhere here; the source calls 1600 an explicit choice in the proof, not a proposed sharp constant.
 import sys, json, random, operator
 from fractions import Fraction
 from math import factorial
