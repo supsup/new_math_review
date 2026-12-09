@@ -42,7 +42,9 @@ n^(4/3 - delta) pairs, for some fixed delta > 0.
 5. **The window.** From below, the paper cites an OpenAI construction with at least n^(1 + eps) unit distances
    along an unbounded sequence of sizes, disproving Erdos's guess n^(1 + o(1)), and Sawin's sharpening to
    n^1.014114. So the true exponent of the worst case now lies between about 1.014 and something strictly
-   below 4/3. The grid itself, at the sizes we can count, sits near the bottom of that window.
+   below 4/3. At the sizes we can count, the grid's own ratio
+   log(pairs)/log(n) is about 1.248 (k = 100 and 300); that is a finite-n number and says nothing about the
+   asymptotic exponent, which for the grid is 1 + o(1).
 
 ## How sure is each part?
 
