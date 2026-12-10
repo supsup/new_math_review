@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The arithmetic Wronskian · Math Review</title>
+<meta name="claude:search" content="An interactive WebGL map of the arithmetic Wronskian W_p(a,b) = ab(b^(p-1) - a^(p-1))/p over pairs of whole numbers. Pan, zoom and change the prime to see where p divides W: blue on the primes of abc, pink where b/a is a Wieferich ratio, orange where the p = 2 rule fails. A number-theory explorer like a p-adic heat map, with the Lean theorems behind each colour.">
+<style>
+/* VOICE everyday learning: a quiet, exact plate from a number-theory table
+   IDEA a table of residues where every square is a pair (a, b), shaded by how often p divides W
+   PICTURE the live lattice, computed on the GPU in exact integer arithmetic, filling the first screen
+   COLOUR white or night ground; cobalt for the primes of abc, magenta for extra zeros, orange for the p = 2 failure
+   TYPE a mathematical serif (STIX, Cambria) for title and formulas, the system sans for the interface
+   LAYOUT title across the top, lattice beneath with a 320px control column; on a phone: title, lattice, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c0e13);--ink:light-dark(#12141a,#e9ecf3);--mut:light-dark(#555b6b,#9ba2b3);--line:light-dark(#e1e4ea,#272b35);--panel:light-dark(#f5f6f8,#13161d);--cob:light-dark(#1f45d6,#7b97ff);--mag:light-dark(#d4136e,#ff5fa2);--brk:light-dark(#ec6400,#ff9440);--gry:light-dark(#c4c8d1,#3b404d);--out:light-dark(#eef0f3,#07080b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.m{font-family:"STIX Two Text","STIX Two Math","Cambria Math",Cambria,"Times New Roman",serif}
+.band{padding:clamp(20px,3vw,44px) max(4vw,16px)}
+h1{font:600 clamp(32px,4.6vw,50px)/1.05 "STIX Two Text",Cambria,"Times New Roman",serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lede{max-width:72ch;margin:0;color:var(--mut);font-size:17px}
+.lede b{color:var(--ink);font-weight:600}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;padding-top:0;max-width:1480px}
+.fig{position:relative;height:clamp(340px,64svh,700px);border:1px solid var(--line);border-radius:4px;overflow:hidden;touch-action:none;cursor:crosshair;background:var(--out)}
+.fig>canvas,.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:12px system-ui,sans-serif;fill:var(--mut);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.fig:focus-visible{outline:2px solid var(--cob);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.side{display:flex;flex-direction:column;gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px}
+.box h2{font-size:14px;font-weight:600;margin:0 0 8px}
+.row{display:flex;gap:8px;align-items:center}
+button,input{font:inherit;color:inherit}
+.btn{min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--bg);border-radius:4px;cursor:pointer;padding:0 12px}
+.btn:hover{border-color:var(--mut)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--cob);outline-offset:1px}
+#p{width:100%;min-height:44px;font-size:18px;text-align:center;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:var(--bg);cursor:pointer;font-size:14px;padding:0 6px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pre{display:grid;gap:6px}
+.pre button{text-align:left;padding:8px 12px;line-height:1.3}
+.pre small{display:block;color:var(--mut);font-size:13px}
+.ro h3{font:600 18px/1.2 "STIX Two Text",Cambria,serif;margin:0 0 6px}
+.ro dl{display:grid;grid-template-columns:auto auto;gap:3px 12px;margin:0;font-size:14px}
+.ro dt{color:var(--mut)}
+.ro dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ro p{margin:8px 0 0;font-size:14px}
+.hint{color:var(--mut);font-size:13px;margin:6px 0 0}
+.lower{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:1480px;border-top:1px solid var(--line)}
+.lower h2,.thm h2{font:600 22px/1.2 "STIX Two Text",Cambria,serif;margin:0 0 8px}
+.lower p{margin:0 0 8px;max-width:60ch}
+.sw{display:inline-block;width:14px;height:14px;border-radius:2px;margin-right:8px;vertical-align:-2px}
+code{font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.thm{max-width:1480px;padding-top:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mut)}
+.foot{color:var(--mut);font-size:13px;max-width:90ch;margin:12px 0 0}
+#err{display:none;color:var(--brk);font-size:13px;margin:8px 0 0}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.lower{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.fig{height:min(78vw,460px)}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>The arithmetic Wronskian</h1>
+<p class="lede">Each square is a pair of whole numbers (<i class="m">a</i>, <i class="m">b</i>), with <i class="m">c</i> = <i class="m">a</i> + <i class="m">b</i>. Its colour says how many times the prime <i class="m">p</i> divides <span class="m"><i>W<sub>p</sub></i>(<i>a</i>, <i>b</i>) = <i>ab</i>(<i>b</i><sup><i>p</i>−1</sup> − <i>a</i><sup><i>p</i>−1</sup>)/<i>p</i></span>. <b>Blue</b> squares lie on the primes of <i class="m">abc</i>, where that count is <i class="m">v<sub>p</sub></i>(<i class="m">abc</i>) − 1 and tells you nothing new. <b>Pink</b> squares are the surprise: <i class="m">p</i> divides <i class="m">W</i> more often than the factorisation predicts, and away from <i class="m">abc</i> that happens exactly when <i class="m">b</i>/<i class="m">a</i> is a Wieferich ratio mod <i class="m">p</i>².</p>
+</header>
+<main class="band wrap">
+<div>
+<div class="fig" id="fig" tabindex="0" aria-label="Lattice of pairs a, b; drag to pan, scroll or pinch to zoom, arrow keys pan, plus and minus zoom">
+<canvas id="cv"></canvas><canvas id="cv2" hidden></canvas><svg id="ax" aria-hidden="true"></svg>
+</div>
+<ul class="legend">
+<li><i style="background:var(--cob)"></i>p divides abc; count is v<sub>p</sub>(abc) − 1 (deeper blue, larger v<sub>p</sub>)</li>
+<li><i style="background:var(--mag)"></i>more factors of p than predicted</li>
+<li><i style="background:var(--brk)"></i>fewer: the claim fails</li>
+<li><i style="background:var(--gry)"></i>p divides a and b, or W = 0</li>
+</ul>
+<p id="err"></p>
+</div>
+<aside class="side">
+<div class="box">
+<h2>Prime p</h2>
+<div class="row"><button class="btn" id="pm" aria-label="Previous prime">−</button><input id="p" type="number" inputmode="numeric" min="2" max="4093" value="7" aria-label="Prime p"><button class="btn" id="pp" aria-label="Next prime">+</button></div>
+<p class="hint">Any prime up to 4093, so that every check fits in exact 32-bit arithmetic.</p>
+</div>
+<div class="box">
+<h2>Wronskian of</h2>
+<div class="seg" id="pair"><button data-v="0" aria-pressed="true">(a, b)</button><button data-v="1" aria-pressed="false">(a, c)</button></div>
+<h2 style="margin-top:12px">Show</h2>
+<div class="seg" id="layer"><button data-v="0" aria-pressed="true">All</button><button data-v="1" aria-pressed="false">Primes of abc</button><button data-v="2" aria-pressed="false">Extra zeros</button></div>
+</div>
+<div class="box"><h2>Go to</h2><div class="pre" id="pre"></div></div>
+<div class="box ro" id="ro" aria-live="polite"></div>
+<div class="box"><h2>In this view</h2><div id="stats" style="font-size:14px"></div></div>
+</aside>
+</main>
+<section class="band lower">
+<div><h2><span class="sw" style="background:var(--cob)"></span>On the primes of abc</h2>
+<p>If <i class="m">p</i> divides one of <i class="m">a</i>, <i class="m">b</i>, <i class="m">c</i>, then <i class="m">p</i> divides <span class="m"><i>W<sub>p</sub></i>(<i>a</i>, <i>c</i>)</span> exactly <i class="m">v<sub>p</sub></i>(<i class="m">abc</i>) − 1 times, at every prime, 2 included. Switch to (a, c) and no other colour survives on the lines.</p>
+<p>That is the tautology from the debate: the local count repeats what the factorisation already said. The size of <i class="m">abc</i> against <i class="m">c</i>, which is what the abc conjecture is about, is not visible here.</p></div>
+<div><h2><span class="sw" style="background:var(--brk)"></span>At p = 2, with (a, b)</h2>
+<p>With the pair (a, b), odd primes still give <i class="m">v<sub>p</sub></i>(<i class="m">c</i>) − 1. The proof needs (−<i class="m">a</i>)<sup><i class="m">p</i>−1</sup> = <i class="m">a</i><sup><i class="m">p</i>−1</sup>, which holds because <i class="m">p</i> − 1 is even.</p>
+<p>At <i class="m">p</i> = 2 that sign survives. When 4 divides <i class="m">c</i>, <i class="m">W</i><sub>2</sub>(<i class="m">a</i>, <i class="m">b</i>) is odd, so it has too few factors (orange stripes). When <i class="m">c</i> ≡ 2 mod 4 it has one too many (pink stripes).</p></div>
+<div><h2><span class="sw" style="background:var(--mag)"></span>Everywhere else</h2>
+<p>If <i class="m">p</i> divides none of <i class="m">a</i>, <i class="m">b</i>, <i class="m">c</i>, then <i class="m">p</i> divides <span class="m"><i>W<sub>p</sub></i>(<i>a</i>, <i>b</i>)</span> exactly when <i class="m">a</i><sup><i class="m">p</i>−1</sup> ≡ <i class="m">b</i><sup><i class="m">p</i>−1</sup> mod <i class="m">p</i>². That is a Fermat-quotient condition on <i class="m">b</i>/<i class="m">a</i>, and it holds for about one pair in <i class="m">p</i>.</p>
+<p>At <i class="m">p</i> = 1093 the rays <i class="m">b</i> = 2<i class="m">a</i>, 4<i class="m">a</i>, 8<i class="m">a</i> light up, because 2<sup>1092</sup> ≡ 1 mod 1093². Silverman (1988) showed that abc would give infinitely many primes where this fails for base 2.</p></div>
+</section>
+<section class="band thm">
+<h2>Checked in Lean</h2>
+<div class="scroll"><table>
+<thead><tr><th>Statement</th><th>Lean theorem</th><th>File</th></tr></thead>
+<tbody id="tb"></tbody>
+</table></div>
+<p class="foot">Every theorem above depends only on Lean's three standard axioms (propext, Classical.choice, Quot.sound), and none uses sorry. Checked against Mathlib on 10 December 2026 by Fixpoint and its sub-agents, with a deliberately false variant refused for each file. The picture itself is computed, not proved: the GPU tests each square in exact integer arithmetic mod <i class="m">p<sup>k</sup></i>, with <i class="m">k</i> as large as fits in 24 bits, and the side panel recomputes the square you point at with exact big integers mod <i class="m">p</i><sup>60</sup>.</p>
+</section>
+<script id="core">
+const Core=(()=>{
+  const LIM=16777216;
+  const isPrime=n=>{if(!Number.isInteger(n)||n<2)return false;for(let d=2;d*d<=n;d++)if(n%d===0)return false;return true};
+  const modK=p=>{let M=1,K=0;while(M*p<=LIM){M*=p;K++}return{M,K}};
+  const mm=(x,y,m)=>(x*y)%m;
+  const mmBytes=(x,y,m)=>{let r=0;for(let i=2;i>=0;i--){const by=(x>>>(i*8))&255;r=(r*256)%m;r=(r+(by*y)%m)%m}return r};
+  const pw=(b,e,m,mul)=>{let r=1%m;b%=m;while(e>0){if(e&1)r=mul(r,b,m);b=mul(b,b,m);e>>>=1}return r};
+  const vp=(n,p)=>{let c=0;while(n%p===0){n/=p;c++}return c};
+  // cls: 0 ground, 1 blue (rule holds on abc), 2 more factors, 3 fewer, 4 p | a and b, 5 W = 0
+  const classify=(a,b,p,pairC,MK,mul=mm)=>{
+    const c=a+b,va=vp(a,p),vb=vp(b,p),vc=vp(c,p),s=va+vb+vc;
+    if(va>0&&vb>0)return{cls:4,va,vb,vc,s};
+    if(!pairC&&a===b)return{cls:5,va,vb,vc,s};
+    const b2=pairC?c:b,M=MK.M,K=MK.K;
+    const d=(pw(b2,p-1,M,mul)-pw(a,p-1,M,mul)+M)%M;
+    const vd=d===0?K:Math.min(vp(d,p),K);
+    const v=va+(pairC?vc:vb)+vd-1,pred=Math.max(s-1,0);
+    return{cls:v>pred?2:v<pred?3:(s>0?1:0),v,pred,va,vb,vc,s};
+  };
+  const powB=(b,e,m)=>{let r=1n;b%=m;while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r};
+  const vB=(n,P)=>{let c=0;while(n%P===0n){n/=P;c++}return c};
+  // exact v_p(W_p(a, b2)) from the closed form p W = a b2 (b2^(p-1) - a^(p-1)); null if W = 0
+  const exactV=(a,b2,p)=>{
+    if(a===b2)return null;
+    const P=BigInt(p),N=P**60n,d=((powB(BigInt(b2),P-1n,N)-powB(BigInt(a),P-1n,N))%N+N)%N;
+    const vd=d===0n?60:vB(d,P);
+    return{v:vp(a,p)+vp(b2,p)+vd-1,atLeast:d===0n};
+  };
+  const wief=(a,b2,p)=>{const P=BigInt(p),N=P*P;return powB(BigInt(a),P-1n,N)===powB(BigInt(b2),P-1n,N)};
+  return{isPrime,modK,mm,mmBytes,pw,vp,classify,exactV,wief};
+})();
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const fig=$('#fig'),cv=$('#cv'),cv2=$('#cv2'),ax=$('#ax'),ro=$('#ro'),statsEl=$('#stats');
+const st={p:7,pair:0,layer:0,ox:0.5,oy:0.5,s:0.3};
+let MK=Core.modK(7),pin=null,hover=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MAXC=16000000;
+const VS=`#version 300 es
+void main(){vec2 q=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(q*2.0-1.0,0.0,1.0);}`;
+const FS=`#version 300 es
+precision highp float;precision highp int;
+uniform uint P;uniform uint M;uniform uint K;uniform uvec2 OI;uniform vec2 OF;uniform float S;uniform float DPR;
+uniform int PAIRC;uniform int LAYER;uniform vec3 C0;uniform vec3 C1;uniform vec3 C2;uniform vec3 C3;uniform vec3 C4;uniform vec3 C5;
+out vec4 o;
+uint mm(uint x,uint y,uint m){uint r=0u;for(int i=2;i>=0;i--){uint by=(x>>(uint(i)*8u))&255u;r=(r*256u)%m;r=(r+(by*y)%m)%m;}return r;}
+uint pw(uint b,uint e,uint m){uint r=1u%m;b=b%m;while(e>0u){if((e&1u)==1u)r=mm(r,b,m);b=mm(b,b,m);e=e>>1u;}return r;}
+uint vp(uint n){uint c=0u;while(n%P==0u){n=n/P;c++;}return c;}
+void main(){
+  vec2 f=gl_FragCoord.xy/DPR;vec2 g=OF+f*S;vec2 fl=floor(g);
+  int ai=int(OI.x)+int(fl.x),bi=int(OI.y)+int(fl.y);
+  if(ai<1||bi<1||ai>${MAXC}||bi>${MAXC}){o=vec4(C5,1.0);return;}
+  uint a=uint(ai),b=uint(bi),c=a+b;
+  uint va=vp(a),vb=vp(b),vc=vp(c),s=va+vb+vc;
+  vec3 col;
+  if((va>0u&&vb>0u)||(PAIRC==0&&a==b)){col=mix(C0,C4,0.85);}
+  else{
+    uint b2=PAIRC==1?c:b;
+    uint d=(pw(b2,P-1u,M)+M-pw(a,P-1u,M))%M;
+    uint vd=d==0u?K:min(vp(d),K);
+    int v=int(va+(PAIRC==1?vc:vb)+vd)-1;int pred=max(int(s)-1,0);
+    if(v>pred){col=(LAYER==1&&s==0u)?mix(C0,C2,0.14):C2;}
+    else if(v<pred){col=C3;}
+    else if(s>0u){float t=min(float(s),4.0)/4.0;col=mix(C0,C1,0.30+0.70*t);if(LAYER==2)col=mix(C0,C1,0.12);}
+    else{col=C0;}
+  }
+  if(1.0/S>=7.0){vec2 fr=g-fl;if(fr.x<S||fr.y<S)col=mix(col,C0,0.55);}
+  o=vec4(col,1.0);
+}`;
+let gl=null,U={},gpu=false;
+try{
+  gl=cv.getContext('webgl2',{antialias:false});
+  if(gl){
+    const sh=(t,src)=>{const x=gl.createShader(t);gl.shaderSource(x,src);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x};
+    const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);gl.bindVertexArray(gl.createVertexArray());
+    for(const n of['P','M','K','OI','OF','S','DPR','PAIRC','LAYER','C0','C1','C2','C3','C4','C5'])U[n]=gl.getUniformLocation(pr,n);
+    gpu=true;
+  }
+}catch(e){gpu=false;const er=$('#err');er.textContent='WebGL 2 was not available here ('+String(e.message||e).slice(0,120)+'), so the lattice is drawn on the CPU at lower resolution.';er.style.display='block'}
+if(!gpu){cv.hidden=true;cv2.hidden=false}
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const rgb=v=>{probe.style.color=`var(${v})`;const t=getComputedStyle(probe).color,n=(t.match(/[\d.]+/g)||[0,0,0]).map(Number);return t.startsWith('color(')?n.slice(0,3):n.slice(0,3).map(x=>x/255)};
+let COL={};
+const readCols=()=>{COL={C0:rgb('--bg'),C1:rgb('--cob'),C2:rgb('--mag'),C3:rgb('--brk'),C4:rgb('--gry'),C5:rgb('--out')};req()};
+const mix=(x,y,t)=>x.map((v,i)=>v+(y[i]-v)*t);
+const colorOf=(r,s,layer)=>{
+  if(r.cls===4||r.cls===5)return mix(COL.C0,COL.C4,0.85);
+  if(r.cls===2)return layer===1&&r.s===0?mix(COL.C0,COL.C2,0.14):COL.C2;
+  if(r.cls===3)return COL.C3;
+  if(r.cls===1)return layer===2?mix(COL.C0,COL.C1,0.12):mix(COL.C0,COL.C1,0.30+0.70*Math.min(r.s,4)/4);
+  return COL.C0;
+};
+const size=()=>({W:fig.clientWidth,H:fig.clientHeight});
+const cellAt=(x,yTop)=>{const{H}=size();return[Math.floor(st.ox+x*st.s),Math.floor(st.oy+(H-yTop)*st.s)]};
+const drawGPU=()=>{
+  const{W,H}=size(),dpr=Math.min(devicePixelRatio||1,2);
+  const w=Math.round(W*dpr),h=Math.round(H*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  gl.viewport(0,0,w,h);
+  const oix=Math.max(0,Math.floor(st.ox)),oiy=Math.max(0,Math.floor(st.oy));
+  gl.uniform1ui(U.P,st.p);gl.uniform1ui(U.M,MK.M);gl.uniform1ui(U.K,MK.K);gl.uniform2ui(U.OI,oix,oiy);
+  gl.uniform2f(U.OF,st.ox-oix,st.oy-oiy);gl.uniform1f(U.S,st.s);gl.uniform1f(U.DPR,dpr);
+  gl.uniform1i(U.PAIRC,st.pair);gl.uniform1i(U.LAYER,st.layer);
+  for(const k of['C0','C1','C2','C3','C4','C5'])gl.uniform3f(U[k],...COL[k]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+};
+const drawCPU=()=>{
+  const{W,H}=size(),w=Math.max(1,Math.round(W)),h=Math.max(1,Math.round(H));
+  if(cv2.width!==w||cv2.height!==h){cv2.width=w;cv2.height=h}
+  const cx=cv2.getContext('2d'),im=cx.createImageData(w,h),D=im.data;let lastK='',lastC=null;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const a=Math.floor(st.ox+(x+0.5)*st.s),b=Math.floor(st.oy+(h-y-0.5)*st.s);let c;
+    if(a<1||b<1||a>MAXC||b>MAXC)c=COL.C5;else{const k=a+','+b;if(k===lastK)c=lastC;else{c=colorOf(Core.classify(a,b,st.p,st.pair,MK),0,st.layer);lastK=k;lastC=c}}
+    const i=(y*w+x)*4;D[i]=c[0]*255;D[i+1]=c[1]*255;D[i+2]=c[2]*255;D[i+3]=255;
+  }
+  cx.putImageData(im,0,0);
+};
+const nice=raw=>{const e=10**Math.floor(Math.log10(raw)),f=raw/e;return Math.max(1,(f<1.5?1:f<3.5?2:f<7.5?5:10)*e)};
+const drawAxes=()=>{
+  const{W,H}=size(),n=W<520?4:7,step=nice(W*st.s/n),stepY=nice(H*st.s/Math.max(3,Math.round(n*H/W)));let t='';
+  for(let v=Math.ceil(st.ox/step)*step;v<st.ox+W*st.s;v+=step){if(v<1)continue;const x=(v+0.5-st.ox)/st.s;if(x<28||x>W-20)continue;t+=`<line x1="${x}" x2="${x}" y1="${H}" y2="${H-6}" stroke="currentColor" opacity=".5"/><text x="${x}" y="${H-10}" text-anchor="middle">${v}</text>`}
+  for(let v=Math.ceil(st.oy/stepY)*stepY;v<st.oy+H*st.s;v+=stepY){if(v<1)continue;const y=H-(v+0.5-st.oy)/st.s;if(y<16||y>H-28)continue;t+=`<line x1="0" x2="6" y1="${y}" y2="${y}" stroke="currentColor" opacity=".5"/><text x="9" y="${y+4}">${v}</text>`}
+  t+=`<text x="${W-10}" y="${H-26}" text-anchor="end">a →</text><text x="9" y="16">b ↑</text>`;
+  if(pin){const x=(pin[0]-st.ox)/st.s,y=H-(pin[1]+1-st.oy)/st.s,z=Math.max(1/st.s,8);t+=`<rect x="${x-(z-1/st.s)/2}" y="${y-(z-1/st.s)/2}" width="${z}" height="${z}" fill="none" stroke="var(--ink)" stroke-width="2"/>`}
+  ax.style.color='var(--mut)';ax.innerHTML=t;
+};
+let raf=0,statT=0;
+const req=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(!COL.C0)return;gpu?drawGPU():drawCPU();drawAxes();clearTimeout(statT);statT=setTimeout(stats,140)})};
+const stats=()=>{
+  const{W,H}=size(),a0=Math.max(1,Math.floor(st.ox)),b0=Math.max(1,Math.floor(st.oy)),a1=Math.min(MAXC,Math.floor(st.ox+W*st.s)),b1=Math.min(MAXC,Math.floor(st.oy+H*st.s));
+  if(a1<a0||b1<b0){statsEl.textContent='Nothing to count: pan toward the positive quadrant.';return}
+  const sa=Math.max(1,Math.ceil((a1-a0+1)/150)),sb=Math.max(1,Math.ceil((b1-b0+1)/110));
+  let off=0,extra=0,on=0,more=0,fewer=0,n=0;
+  for(let a=a0;a<=a1;a+=sa)for(let b=b0;b<=b1;b+=sb){const r=Core.classify(a,b,st.p,st.pair,MK);n++;if(r.cls>=4)continue;if(r.s===0){off++;if(r.cls===2)extra++}else{on++;if(r.cls===2)more++;if(r.cls===3)fewer++}}
+  const fmt=x=>x.toLocaleString('en-US'),samp=sa*sb>1?` (every ${sa===sb?sa+'th':sa+'th by '+sb+'th'} square)`:'';
+  const ratio=extra?`1 in ${(off/extra).toFixed(1)}`:'none';
+  statsEl.innerHTML=`<p style="margin:0">${fmt(n)} squares counted${samp}.</p><p style="margin:6px 0 0"><b>Off abc:</b> extra zeros ${fmt(extra)} of ${fmt(off)}, ${ratio} (about 1 in ${st.p} expected).</p><p style="margin:6px 0 0"><b>On abc:</b> ${fmt(on)} squares, ${fmt(more)} with too many factors, ${fmt(fewer)} with too few.</p>`;
+};
+const yes=b=>b?'yes':'no';
+const showRO=()=>{
+  const q=pin||hover;
+  if(!q){ro.innerHTML='<h3>Point at a square</h3><p class="hint" style="margin:0">Hover or tap a square to see its numbers; tap again to let go.</p>';return}
+  const[a,b]=q,p=st.p;
+  if(a<1||b<1||a>MAXC||b>MAXC){ro.innerHTML='<h3>Outside the lattice</h3><p class="hint" style="margin:0">a and b run from 1 to 16,000,000.</p>';return}
+  const c=a+b,va=Core.vp(a,p),vb=Core.vp(b,p),vc=Core.vp(c,p),s=va+vb+vc;
+  const wab=Core.exactV(a,b,p),wac=Core.exactV(a,c,p),f=w=>w===null?'W = 0':(w.atLeast?'≥ ':'')+w.v;
+  const pred=s>0?s-1:0,r=Core.classify(a,b,p,st.pair,MK);
+  let say;
+  if(r.cls===4)say=`${p} divides both a and b, so the theorems do not apply.`;
+  else if(r.cls===5)say='a = b, so W<sub>p</sub>(a, b) = 0.';
+  else if(r.cls===1)say=`As predicted: ${p} divides W exactly v<sub>p</sub>(abc) − 1 = ${pred} times.`;
+  else if(r.cls===3)say=`Too few: the claim that p<sup>k</sup> | c gives p<sup>k−1</sup> | W fails here.`;
+  else if(r.cls===2&&s===0)say=`An extra zero: ${p} is outside abc, but a<sup>p−1</sup> ≡ ${st.pair?'c':'b'}<sup>p−1</sup> mod ${p}², so ${p} divides W.`;
+  else if(r.cls===2)say='More factors than v<sub>p</sub>(abc) − 1.';
+  else say=`${p} is outside abc and divides neither W.`;
+  ro.innerHTML=`<h3>(a, b) = (${a.toLocaleString('en-US')}, ${b.toLocaleString('en-US')})</h3><dl>
+<dt>c = a + b</dt><dd>${c.toLocaleString('en-US')}</dd>
+<dt>times p divides a, b, c</dt><dd>${va}, ${vb}, ${vc}</dd>
+<dt>v<sub>p</sub>(abc) − 1</dt><dd>${s>0?s-1:'p ∤ abc'}</dd>
+<dt>times p divides W<sub>p</sub>(a, b)</dt><dd>${f(wab)}</dd>
+<dt>times p divides W<sub>p</sub>(a, c)</dt><dd>${f(wac)}</dd>
+${s===0?`<dt>a<sup>p−1</sup> ≡ b<sup>p−1</sup> mod p²</dt><dd>${yes(Core.wief(a,b,p))}</dd><dt>a<sup>p−1</sup> ≡ c<sup>p−1</sup> mod p²</dt><dd>${yes(Core.wief(a,c,p))}</dd>`:''}
+</dl><p>${say}</p>${pin?'<p class="hint">Pinned. Tap it again to let go.</p>':''}`;
+};
+const setP=n=>{st.p=n;MK=Core.modK(n);$('#p').value=n;showRO();req()};
+const nextPrime=(n,dir)=>{let k=n+dir;while(k>=2&&k<=4093&&!Core.isPrime(k))k+=dir;return k<2?2:k>4093?4093:k};
+$('#pm').onclick=()=>setP(nextPrime(st.p,-1));
+$('#pp').onclick=()=>setP(nextPrime(st.p,1));
+$('#p').onchange=e=>{let n=Math.round(Number(e.target.value));if(!Number.isFinite(n))n=st.p;n=Math.min(4093,Math.max(2,n));setP(Core.isPrime(n)?n:nextPrime(n,n>=4093?-1:1))};
+const seg=(id,key)=>{const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=Number(b.dataset.v);syncSeg();showRO();req()})};
+const syncSeg=()=>{for(const[id,k]of[['#pair','pair'],['#layer','layer']])for(const b of document.querySelectorAll(id+' button'))b.setAttribute('aria-pressed',String(Number(b.dataset.v)===st[k]))};
+seg('#pair','pair');seg('#layer','layer');
+const PRE=[
+ {n:'Odd prime, p = 7',d:'Blue lines on multiples of 7; pink dust, about one pair in 7',p:7,pair:0,layer:0,span:150},
+ {n:'The p = 2 failure',d:'With (a, b): orange stripes where 4 divides c',p:2,pair:0,layer:0,span:40},
+ {n:'Fixed by (a, c)',d:'The same prime with the other pair: nothing but blue',p:2,pair:1,layer:0,span:40},
+ {n:'1093 and the powers of 2',d:'Rays b = 2a, 4a, 8a: 2 is a Wieferich base at 1093',p:1093,pair:0,layer:2,span:1300},
+ {n:'11 and the powers of 3',d:'Rays b = 3a, 9a stand out of the dust',p:11,pair:0,layer:0,span:120}
+];
+$('#pre').innerHTML=PRE.map((x,i)=>`<button class="btn" data-i="${i}">${x.n}<small>${x.d}</small></button>`).join('');
+let anim=0;
+const goTo=(ox,oy,s)=>{
+  cancelAnimationFrame(anim);
+  if(reduce){Object.assign(st,{ox,oy,s});req();return}
+  const f={ox:st.ox,oy:st.oy,s:st.s},t0=performance.now();
+  const step=now=>{const u=Math.min(1,(now-t0)/450),k=1-(1-u)**3;st.s=Math.exp(Math.log(f.s)+(Math.log(s)-Math.log(f.s))*k);st.ox=f.ox+(ox-f.ox)*k;st.oy=f.oy+(oy-f.oy)*k;req();if(u<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+};
+const applyPreset=(x,animate)=>{
+  const{W,H}=size();st.pair=x.pair;st.layer=x.layer;syncSeg();setP(x.p);pin=null;
+  const s=x.span/Math.max(W,1),oy=0.5-Math.max(0,(H*s-x.span*H/W))/2;
+  animate?goTo(0.5,0.5,s):(Object.assign(st,{ox:0.5,oy:0.5,s}),req());showRO();
+};
+$('#pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b)applyPreset(PRE[Number(b.dataset.i)],true)});
+const clampView=()=>{const{W}=size();st.s=Math.min(Math.max(st.s,1/64),MAXC/Math.max(W,1));st.ox=Math.min(Math.max(st.ox,-W*st.s*0.5),MAXC);st.oy=Math.min(Math.max(st.oy,-size().H*st.s*0.5),MAXC)};
+const zoomAt=(x,yTop,k)=>{const{H}=size(),la=st.ox+x*st.s,lb=st.oy+(H-yTop)*st.s;st.s*=k;clampView();st.ox=la-x*st.s;st.oy=lb-(H-yTop)*st.s;clampView();req()};
+const ptrs=new Map();let downAt=null,moved=0,pinch=null;
+const rel=e=>{const r=fig.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+fig.addEventListener('pointerdown',e=>{fig.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,rel(e));moved=0;downAt=rel(e);cancelAnimationFrame(anim);
+  if(ptrs.size===2){const[p1,p2]=[...ptrs.values()];pinch={d:Math.hypot(p1[0]-p2[0],p1[1]-p2[1])}}});
+fig.addEventListener('pointermove',e=>{
+  const q=rel(e);
+  if(!ptrs.has(e.pointerId)){if(e.pointerType==='mouse'){hover=cellAt(q[0],q[1]);if(!pin)showRO()}return}
+  const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,q);
+  if(ptrs.size===2&&pinch){const[p1,p2]=[...ptrs.values()],d=Math.hypot(p1[0]-p2[0],p1[1]-p2[1]);if(d>0){zoomAt((p1[0]+p2[0])/2,(p1[1]+p2[1])/2,pinch.d/d);pinch.d=d}moved+=99;return}
+  const dx=q[0]-prev[0],dy=q[1]-prev[1];moved+=Math.abs(dx)+Math.abs(dy);st.ox-=dx*st.s;st.oy+=dy*st.s;clampView();req()});
+const up=e=>{
+  if(ptrs.has(e.pointerId)&&ptrs.size===1&&moved<6&&downAt){const c=cellAt(downAt[0],downAt[1]);pin=pin&&pin[0]===c[0]&&pin[1]===c[1]?null:c;hover=c;showRO();req()}
+  ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null};
+fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
+fig.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!ptrs.size){hover=null;if(!pin)showRO()}});
+fig.addEventListener('wheel',e=>{e.preventDefault();const q=rel(e);zoomAt(q[0],q[1],Math.exp(e.deltaY*0.0016))},{passive:false});
+fig.addEventListener('keydown',e=>{const{W,H}=size(),k=e.key,m=0.1;
+  if(k==='ArrowLeft')st.ox-=W*st.s*m;else if(k==='ArrowRight')st.ox+=W*st.s*m;else if(k==='ArrowUp')st.oy+=H*st.s*m;else if(k==='ArrowDown')st.oy-=H*st.s*m;
+  else if(k==='+'||k==='=')return zoomAt(W/2,H/2,0.8);else if(k==='-')return zoomAt(W/2,H/2,1.25);else return;
+  e.preventDefault();clampView();req()});
+const TH=[
+ ['δ<sub>p</sub>(x) = (x − x<sup>p</sup>)/p lowers the p-adic valuation by exactly one, at every prime','padicValInt_delta','tools/arithmetic_wronskian_pderivation.lean'],
+ ['Odd p, p<sup>k</sup> exactly dividing c: p divides W<sub>p</sub>(a, b) exactly k − 1 times','padicValInt_W_odd_k','tools/arithmetic_wronskian_pderivation.lean'],
+ ['Coprime a, b with 4 | a + b: W<sub>2</sub>(a, b) is odd (the orange stripes)','W_two_odd','tools/arithmetic_wronskian_pderivation.lean'],
+ ['a odd and a + b ≡ 2 mod 4: 2 divides W<sub>2</sub>(a, b), one factor more than v<sub>2</sub>(abc) − 1 = 0 (the pink stripes)','two_dvd_W_two','tools/arithmetic_wronskian_pink_stripes.lean'],
+ ['At every prime p of abc: v<sub>p</sub>(W<sub>p</sub>(a, c)) = v<sub>p</sub>(abc) − 1 (the blue lines)','padicValInt_W_right','tools/arithmetic_wronskian_pderivation.lean'],
+ ['p ∤ ab: p | W<sub>p</sub>(a, b) exactly when a<sup>p−1</sup> ≡ b<sup>p−1</sup> mod p² (the pink dust)','dvd_W_iff_wieferich','tools/arithmetic_wronskian_wieferich.lean'],
+ ['1093 and 3511 divide W<sub>p</sub>(1, 64); 11 divides W<sub>11</sub>(1, 9)','dvd_W_1093, dvd_W_3511, dvd_W_11','tools/arithmetic_wronskian_wieferich.lean'],
+ ['ℤ with δ<sub>p</sub> is a δ-ring, and δ<sub>p</sub> is its only δ-structure','isDeltaStructure_iff','tools/delta_ring_integers.lean']
+];
+$('#tb').innerHTML=TH.map(r=>`<tr><td>${r[0]}</td><td><code>${r[1]}</code></td><td><code>${r[2]}</code></td></tr>`).join('');
+const ro2=new ResizeObserver(()=>{clampView();req()});ro2.observe(fig);
+new MutationObserver(readCols).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',readCols);
+readCols();applyPreset(PRE[0],false);showRO();
+}
+</script>
+</body>
+</html>
