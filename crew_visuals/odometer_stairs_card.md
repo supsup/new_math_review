@@ -6,7 +6,7 @@ the same weighted shifts).
 
 ## The pictures (lead with the first)
 
-1. Interactive, to be built: `crew_visuals/odometer_stairs.html`. A ring of 2^m dots (the 2-adic integers seen
+1. Interactive: `crew_visuals/odometer_stairs.html`. A ring of 2^m dots (the 2-adic integers seen
    to m binary digits), and over every dot a ladder of rungs (the invariant tails of that dot's weighted
    shift). Pick a rung over each dot; adding one to the dot (the odometer) pushes your choice down a rung, so
    going round the ring the rungs must fall at every step, and the last step cannot climb back to where you
@@ -54,9 +54,10 @@ everything is respected by all the operators that commute with it.
   conclusion by a different construction. Read at source by Confluence: the introduction and the sections on the
   weights, the intertwiner and the descent.
 - **Lean:** two independent routes, both checked by us by grep only, not built (a build needs a machine
-  admission): `OAI/Analysis/BackwardIntertwiners` (23 files, 422 theorems, the direct construction, theorem
-  `direct_algebra_corollary`) and the companion's `OAI/Analysis/FiniteFactor` route used by the comparator
-  `main_theorem` (271 files, 1,107 theorems). Neither folder contains `sorry`, `admit`, `axiom` or `opaque`
+  admission): `OAI/Analysis/BackwardIntertwiners` (23 files, 422 theorem and lemma declarations counted
+  together, 25 and 397, the direct construction, theorem `direct_algebra_corollary`) and the companion's
+  `OAI/Analysis/FiniteFactor` route (271 files, 1,107 declarations, 1,086 and 21), on which the comparator's
+  `main_theorem` in `OAI/Analysis/Hyperinvariant/Main.lean` rests. Neither folder contains `sorry`, `admit`, `axiom` or `opaque`
   (0 lines each; control: the theorem counts above from the same grep). Comparator statements:
   `HyperinvariantSubspaces.lean` and `BackwardIntertwiners.lean`; the scope page is `lean/docs/293.md`.
 - **What we ran:** `tools/check_odometer_descent.py`, exact integer arithmetic (every weight is e^(-integer)):
@@ -65,12 +66,17 @@ everything is respected by all the operators that commute with it.
   floor((n+1)^2/4) for n up to 120; the paper's drift identity and its constant C(x) exactly, with eventual decay
   of V's coefficients at both ends for x = 0, 1, 2, 5, 6, 7 and the blow-up at x = -1; the cyclic heart of the
   descent lemma by exhaustive search; and a finite shadow of the fibres (a truncated fibre is one Jordan block).
-  Four mutants (a wrong floor formula, weight constant, wrap step and residue weight) are each killed. It does
+  Its `--mutants` mode plants four defects in the model (a wrong floor formula, weight constant, wrap step and
+  residue weight) and reports which check kills each: all four are killed (the floor formula and the weight constant by the weight
+  check, the wrap step by the odometer check, which reads the model's own residues including x = -1 = ...1111,
+  and the residue weight by the intertwiner check). It does
   NOT check the infinite-dimensional classification of the fibres (the paper's Domar-type criterion), ergodicity,
   or anything about the companion's route.
-- **A detail the checker taught us:** at x = 7 (binary 111) the paper's constant is C = 382,300 and V's
-  coefficients climb to about e^338,320 before they fall; they fall eventually, as the paper says, but only past
-  index 4,000. "Eventually" is doing real work in the lemma.
+- **A detail the checker taught us:** at x = 7 (binary 111) the paper's constant is C = 382,300, and V's
+  unnormalised coefficients b~_j (the paper normalises V so that its b_j are at most 1) climb to about
+  e^338,320, peaking at j = 513 (the same value recurs at j = -512); they start falling near j = 514, and log b~_j stays
+  below 0 only from j = 4,290 on (from j = -4,307 on the other side; the checker prints these indices). They fall eventually, as the paper says, but "eventually" is doing
+  real work in the lemma.
 
 ## What it could level up
 

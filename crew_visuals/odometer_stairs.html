@@ -54,7 +54,7 @@
 <main>
   <div id="stage">
     <canvas id="gl"></canvas><canvas id="ov"></canvas>
-    <div id="nogl">WebGL is not available in this browser, so the ring is not drawn. The checks, the walk (use the controls above), the fibre panel and the readout still work.</div>
+    <div id="nogl">WebGL is not available in this browser, so the ring is not drawn. The checks, the walk (use the controls above), the fibre panel and the readout still work; hovering a dot needs the ring, so choose the fibre here: <label>dot <input id="fxsel" type="number" min="0" value="0" style="width:4em"></label></div>
   </div>
   <aside>
     <h2>one fibre: <span id="fx"></span></h2>
@@ -63,7 +63,7 @@
     <p class="cap" id="badcap"></p>
     <h2>quasinilpotence, exactly (fibre over x)</h2>
     <table id="qn"><thead><tr><th>n</th><th>min<sub>j</sub> &Sigma;<sub>r&lt;n</sub> a<sub>j+r</sub>(x)</th><th>10&lfloor;(n+1)&sup2;/4&rfloor;</th><th></th></tr></thead><tbody></tbody></table>
-    <p class="cap">The first column is the exponent of the fibre's &Vert;S<sub>x</sub><sup>n</sup>&Vert; (every weight is e<sup>&minus;integer</sup>, so this is exact integer arithmetic). The paper's bound: &Vert;S<sup>n</sup>&Vert; &le; e<sup>&minus;10&lfloor;(n+1)&sup2;/4&rfloor;</sup>.</p>
+    <p class="cap">The second column is the exponent of the fibre's &Vert;S<sub>x</sub><sup>n</sup>&Vert; (every weight is e<sup>&minus;integer</sup>, so this is exact integer arithmetic). The paper's bound: &Vert;S<sup>n</sup>&Vert; &le; e<sup>&minus;10&lfloor;(n+1)&sup2;/4&rfloor;</sup>.</p>
   </aside>
 </main>
 <section class="steps">
@@ -170,6 +170,7 @@ var MATH = (function () {
   $("msel").onchange = function () { st.m = +this.value; st.walk = null; setStatus("", ""); if (st.fibreX >= N()) st.fibreX = 0; drawFibre(); };
   $("walk").onclick = function () { startWalk(Number(hsel.value)); };
   $("badpt").onclick = function () { st.fibreX = -1; drawFibre(); };
+  $("fxsel").onchange = function () { var v = Math.floor(+this.value); if (!(v >= 0)) v = 0; if (v > N() - 1) v = N() - 1; this.value = v; st.fibreX = v; drawFibre(); };
   $("resetv").onclick = function () { st.az = 0; };
   function setStatus(t, cls) { var s = $("status"); s.textContent = t; s.className = cls; }
   function verdictText(w) {
@@ -338,7 +339,9 @@ var MATH = (function () {
     [cvs, ov].forEach(function (c) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); });
   }
   function label(p, text, color, dx, dy, align) {
-    var q = project(p); g2.fillStyle = color; g2.textAlign = align || "left"; g2.fillText(text, q[0] + (dx || 0), q[1] + (dy || 0));
+    // keep every label inside the canvas: the +infinity cap projects above the top edge from the default camera
+    var q = project(p), y = Math.max(16, Math.min(st.h - 6, q[1] + (dy || 0)));
+    g2.fillStyle = color; g2.textAlign = align || "left"; g2.fillText(text, q[0] + (dx || 0), y);
   }
   var lastErr = null;
   function frame(now) {
@@ -370,12 +373,13 @@ var MATH = (function () {
       if (wk && info.k >= n) {
         var since = Math.max(0, info.el - n * wk.dt), fl = Math.exp(-since * 2.5);
         g2.fillStyle = (wk.res.ok ? "rgba(60,220,120," : "rgba(255,40,40,") + (0.28 * fl).toFixed(3) + ")"; g2.fillRect(0, 0, st.w, st.h);
-        g2.font = "600 18px system-ui"; g2.textAlign = "center"; g2.fillStyle = wk.res.ok ? "#5ee68a" : "#ff6a6a";
-        g2.fillText(wk.res.ok ? "consistent: " + rungName(wk.h0) + " falls to itself" : "came back 2^" + st.m + " = " + wk.res.drop + " rungs lower: no consistent choice", st.w / 2, 30);
+        // the verdict goes to the status line above the canvas, so no text sits on the ring's cap labels
         if (!wk.announced) { wk.announced = true; setStatus(verdictText(wk), wk.res.ok ? "ok" : "bad"); }
       } else if (wk && info.k >= 0) {
-        g2.font = "13px system-ui"; g2.textAlign = "center"; g2.fillStyle = "#ffb347";
-        g2.fillText("step " + info.k + " of " + n + ": s(x+1) ≤ s(x) − 1, highest allowed rung = " + (isFinite(wk.res.s[info.k]) ? wk.res.s[info.k] - 1 : rungName(wk.res.s[info.k])), st.w / 2, 30);
+        if (wk.lastK !== info.k) {          // once per step, in the status line (not over the +infinity cap label)
+          wk.lastK = info.k;
+          setStatus("step " + info.k + " of " + n + ": s(x+1) ≤ s(x) − 1, highest allowed rung = " + (isFinite(wk.res.s[info.k]) ? wk.res.s[info.k] - 1 : rungName(wk.res.s[info.k])), "");
+        }
       }
     } catch (e) { if (String(e) !== lastErr) { lastErr = String(e); setStatus("drawing error: " + e.message, "bad"); } }
   }

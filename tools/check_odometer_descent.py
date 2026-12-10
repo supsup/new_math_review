@@ -25,6 +25,7 @@ What is checked (section numbers are the paper's):
     nilpotent Jordan block (every weight nonzero), so its invariant subspaces are exactly the 2L+2
     nested tails. The infinite statement needs the paper's Domar-type criterion; this does not prove it.
 Run: python3 -I tools/check_odometer_descent.py    (exit 0 = all pass; prints one line per section)
+     python3 -I tools/check_odometer_descent.py --mutants    (four planted model defects; exit 0 = all killed)
 """
 import itertools
 import sys
@@ -70,12 +71,17 @@ def d(j): return j + 1 if j >= 0 else -j
 
 
 def check_odometer():
+    # Through the model's own T: every residue r mod 2^m, and the 2-adic point -1 = ...1111, whose successor
+    # is 0 (the carry runs forever). The step is the paper's equation residue-step.
     for m in range(1, 15):
-        for r in range(N(m)):
-            step = (r + 1) % N(m) - r
-            want = 1 if r < N(m) - 1 else -(N(m) - 1)
-            assert step == want, (m, r)
-    return "1. odometer: T_m(x+1) - T_m(x) is 1, or -(N_m - 1) at the wrap, for every residue, m = 1..14"
+        for x in list(range(N(m))) + [-1]:
+            succ = 0 if x == -1 else x + 1
+            step = T(succ, m) - T(x, m)
+            want = 1 if T(x, m) < N(m) - 1 else -(N(m) - 1)
+            assert step == want, (m, x)
+        assert T(-1, m) == N(m) - 1, ("-1 = ...1111 must read all ones", m)
+    return ("1. odometer: T_m(x+1) - T_m(x) is 1, or -(N_m - 1) at the wrap, for every residue and for "
+            "x = -1 = ...1111, m = 1..14")
 
 
 def check_weights():
@@ -152,7 +158,12 @@ def check_intertwiner(jmax=20000):
         assert lb[jmax] < 0 and lb[-jmax] < 0, ("no decay by |j| = jmax", x)
         assert lb[jmax] < lb[jmax - 1000] < lb[jmax - 2000] and lb[-jmax] < lb[-jmax + 1000], ("not falling", x)
         cross = next(j for j in range(1, jmax) if all(lb[i] < lb[i - 1] for i in range(j, j + 50)))
-        seen.append(f"x={x}: C={C_of(x)}, falls from j~{cross}, sup log b~ = {top}")
+        peak = max(range(-jmax, jmax + 1), key=lambda j: lb[j])
+        # the first index from which log b~ stays below 0 out to jmax, on each side (an exact integer test)
+        up = next(j for j in range(1, jmax + 1) if all(lb[i] < 0 for i in range(j, jmax + 1)))
+        down = next(j for j in range(1, jmax + 1) if all(lb[-i] < 0 for i in range(j, jmax + 1)))
+        seen.append(f"x={x}: C={C_of(x)}, peak at j={peak} (log b~ = {top}), falls from j~{cross}, "
+                    f"stays below 0 from j={up} and from j=-{down}")
     lb_bad = log_btilde(-1, jmax)
     assert lb_bad[jmax] > lb_bad[jmax // 2] > 0, "x = -1 was expected to blow up"
     return (f"4. intertwiner: drift identity and C(x) bound exact for n <= {jmax}; exact commutation identity; "
@@ -208,9 +219,49 @@ def check_fibre_shadow(L=4):
             f"(S^{2 * L} != 0, S^{2 * L + 1} = 0, rank {2 * L}), so its invariant subspaces are the {2 * L + 2} tails")
 
 
+CHECKS = (check_odometer, check_weights, check_power_bound, check_intertwiner, check_descent, check_fibre_shadow)
+
+
+def run_mutants():
+    """Plant one defect at a time in the MODEL (not in the checks) and require some check to fail on it.
+    Each mutant replaces one module-level definition; the checks look names up at call time, so the
+    replacement is what they run. The original is restored after each mutant."""
+    g = globals()
+    orig = {k: g[k] for k in ("d", "a_plus", "a_minus", "T")}
+    mutants = {
+        "floor formula (d(j) = j + 2 for j >= 0)":
+            ("d", lambda j: j + 2 if j >= 0 else -j),
+        "weight constant (central weight e^-(c+1))":
+            ("a_plus", lambda k, x: c + 1 if k == 0 else orig["a_plus"](k, x)),
+        "wrap step (T_m(-1) = 0: adding one to ...1111 no longer carries)":
+            ("T", lambda x, m: 0 if x == -1 else x % N(m)),
+        "residue weight (negative side reads T_m(x), not N_m - 1 - T_m(x))":
+            ("a_minus", lambda k, x: c if k == 0 else c * (k + 1) + J(block(k)) + D * T(x, block(k))),
+    }
+    survived = 0
+    for name, (key, fn) in mutants.items():
+        g[key] = fn
+        killer = None
+        try:
+            for f in CHECKS:
+                try:
+                    f()
+                except AssertionError:
+                    killer = f.__name__
+                    break
+        finally:
+            g[key] = orig[key]
+        print(f"mutant {name}: " + (f"KILLED by {killer}" if killer else "SURVIVED"))
+        survived += killer is None
+    return survived
+
+
 if __name__ == "__main__":
-    for f in (check_odometer, check_weights, check_power_bound, check_intertwiner, check_descent,
-              check_fibre_shadow):
+    if "--mutants" in sys.argv[1:]:
+        s = run_mutants()
+        print("ALL MUTANTS KILLED" if s == 0 else f"{s} MUTANT(S) SURVIVED")
+        sys.exit(0 if s == 0 else 1)
+    for f in CHECKS:
         print(f())
     print("ALL CHECKS PASSED")
     sys.exit(0)
