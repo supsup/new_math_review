@@ -109,7 +109,7 @@ th{font-weight:600;font-size:14px;color:var(--mut)}
 <p>That is the tautology from the debate: the local count repeats what the factorisation already said. The size of <i class="m">abc</i> against <i class="m">c</i>, which is what the abc conjecture is about, is not visible here.</p></div>
 <div><h2><span class="sw" style="background:var(--brk)"></span>At p = 2, with (a, b)</h2>
 <p>With the pair (a, b), odd primes still give <i class="m">v<sub>p</sub></i>(<i class="m">c</i>) − 1. The proof needs (−<i class="m">a</i>)<sup><i class="m">p</i>−1</sup> = <i class="m">a</i><sup><i class="m">p</i>−1</sup>, which holds because <i class="m">p</i> − 1 is even.</p>
-<p>At <i class="m">p</i> = 2 that sign survives. When 4 divides <i class="m">c</i>, <i class="m">W</i><sub>2</sub>(<i class="m">a</i>, <i class="m">b</i>) is odd, so it has too few factors (orange stripes). When <i class="m">c</i> ≡ 2 mod 4 it has one too many (pink stripes; computed here, not proved in Lean).</p></div>
+<p>At <i class="m">p</i> = 2 that sign survives. When 4 divides <i class="m">c</i>, <i class="m">W</i><sub>2</sub>(<i class="m">a</i>, <i class="m">b</i>) is odd, so it has too few factors (orange stripes). When <i class="m">c</i> ≡ 2 mod 4 it has one too many (pink stripes).</p></div>
 <div><h2><span class="sw" style="background:var(--mag)"></span>Everywhere else</h2>
 <p>If <i class="m">p</i> divides none of <i class="m">a</i>, <i class="m">b</i>, <i class="m">c</i>, then <i class="m">p</i> divides <span class="m"><i>W<sub>p</sub></i>(<i>a</i>, <i>b</i>)</span> exactly when <i class="m">a</i><sup><i class="m">p</i>−1</sup> ≡ <i class="m">b</i><sup><i class="m">p</i>−1</sup> mod <i class="m">p</i>². That is a Fermat-quotient condition on <i class="m">b</i>/<i class="m">a</i>, and it holds for about one pair in <i class="m">p</i>.</p>
 <p>At <i class="m">p</i> = 1093 the rays <i class="m">b</i> = 2<i class="m">a</i>, 4<i class="m">a</i>, 8<i class="m">a</i> light up, because 2<sup>1092</sup> ≡ 1 mod 1093². Silverman (1988) showed that abc would give infinitely many primes where this fails for base 2.</p></div>
@@ -346,6 +346,7 @@ const TH=[
  ['δ<sub>p</sub>(x) = (x − x<sup>p</sup>)/p lowers the p-adic valuation by exactly one, at every prime','padicValInt_delta','tools/arithmetic_wronskian_pderivation.lean'],
  ['Odd p, p<sup>k</sup> exactly dividing c: p divides W<sub>p</sub>(a, b) exactly k − 1 times','padicValInt_W_odd_k','tools/arithmetic_wronskian_pderivation.lean'],
  ['Coprime a, b with 4 | a + b: W<sub>2</sub>(a, b) is odd (the orange stripes)','W_two_odd','tools/arithmetic_wronskian_pderivation.lean'],
+ ['a odd and a + b ≡ 2 mod 4: 2 divides W<sub>2</sub>(a, b), one factor more than v<sub>2</sub>(abc) − 1 = 0 (the pink stripes)','two_dvd_W_two','tools/arithmetic_wronskian_pink_stripes.lean'],
  ['At every prime p of abc: v<sub>p</sub>(W<sub>p</sub>(a, c)) = v<sub>p</sub>(abc) − 1 (the blue lines)','padicValInt_W_right','tools/arithmetic_wronskian_pderivation.lean'],
  ['p ∤ ab: p | W<sub>p</sub>(a, b) exactly when a<sup>p−1</sup> ≡ b<sup>p−1</sup> mod p² (the pink dust)','dvd_W_iff_wieferich','tools/arithmetic_wronskian_wieferich.lean'],
  ['1093 and 3511 divide W<sub>p</sub>(1, 64); 11 divides W<sub>11</sub>(1, 9)','dvd_W_1093, dvd_W_3511, dvd_W_11','tools/arithmetic_wronskian_wieferich.lean'],
