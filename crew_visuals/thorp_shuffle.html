@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Thorp shuffle: one card, or the whole deck</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg: #0d1020; --ink: #e8e6f2; --dim: #9a98b4; --accent: #f2c14e; --teal: #4fd1c5; --line: #39406e; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+  header { flex: none; padding: 12px 16px 4px; max-height: 34vh; overflow-y: auto; }
+  h1 { margin: 0; font-size: 24px; font-weight: normal; }
+  #caption { margin: 5px 0 0; font-size: 14px; color: var(--dim); max-width: 940px; line-height: 1.45; }
+  details { margin-top: 6px; max-width: 940px; font-size: 13.5px; color: var(--dim); line-height: 1.45; }
+  summary { cursor: pointer; color: var(--ink); }
+  details p { margin: 6px 0 0; }
+  b { color: var(--ink); font-weight: normal; }
+  .gold { color: var(--accent); } .teal { color: var(--teal); }
+  #wrap { flex: 1; min-height: 260px; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #state { flex: none; padding: 4px 16px; font-size: 15px; color: var(--accent); min-height: 21px; }
+  #bar { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 16px 12px; align-items: center; }
+  #bar span { color: var(--dim); font-size: 13px; margin-left: 6px; }
+  button { background: #1c2140; color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+    padding: 7px 12px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--line); border-color: var(--accent); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #err { display: none; margin: 12px 16px; background: #8a1020; color: #fff; padding: 12px; border-radius: 6px;
+    font: 14px monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>The Thorp shuffle: one card is mixed long before the deck</h1>
+  <p id="caption">One Thorp shuffle cuts a deck of n = 2<sup>d</sup> cards into two halves, pairs the cards in
+  matching positions, lets an independent fair coin decide which card of each pair goes first, and interleaves the
+  pairs. The paper notes that every individual card is uniformly placed after d shuffles: in the
+  <span class="gold">heat strips</span> each card's row is flat from t = d on. The whole deck is slower: t shuffles
+  use only tn/2 coins, so at most 2<sup>tn/2</sup> orders can occur, and the distance from uniform is at least
+  1 &minus; 2<sup>tn/2</sup>/n!, which forces at least 2d &minus; O(1) shuffles to get within distance 1/4. The paper's main theorem is a
+  matching upper bound: after 1600d shuffles the distance tends to 0 as d grows, so order d = log<sub>2</sub> n
+  shuffles suffice; the 1600 is an explicit choice in the proof, not a proposed sharp constant. The curves are exact
+  computations for 4 and 8 cards: they illustrate small decks and prove nothing about large ones.</p>
+  <details>
+    <summary>What exactly is drawn, and the convention</summary>
+    <p><b>Convention.</b> Positions are counted 0 to n&minus;1 from the left; a card's label is its starting
+    position plus 1. Pair i is the card at position i with the
+    card at position i + n/2; the pair lands at new positions 2i and 2i+1. Tails (T): the left-half card goes first.
+    Heads (H): the right-half card goes first. With a fair coin the opposite choice gives exactly the same law
+    (the checker compares every count), and the distance from uniform does not depend on how cards or positions are
+    labelled.</p>
+    <p><b>The plot</b> shows the exact total-variation distance from uniform after t shuffles for n = 4
+    (<span class="teal">teal</span>) and n = 8 (<span class="gold">gold</span>), computed by this page when it loads,
+    with the paper's lower bound 1 &minus; 2<sup>tn/2</sup>/n! dashed (drawn only where it is positive) and the 1/4
+    line used for the mixing time. For small t the two meet exactly (in this computation every coin string gave a
+    different order, each with mass 2<sup>&minus;tn/2</sup>). A deck of 16 or 32 is too large to compute exactly here;
+    for those the panel reports only the paper's lower bound.</p>
+    <p><b>The heat strips:</b> row = a card (where it started), column = a position; brightness = the exact
+    probability that the card is there after t shuffles. They are computed, not sampled. The animated deck is one
+    random run.</p>
+    <p id="checks"><b>Checks.</b> Running&hellip;</p>
+    <p><b>Source.</b> &ldquo;Optimal-order mixing of the Thorp shuffle&rdquo;, preprint dated September 26, 2026
+    (openai/math collection, family 238): Theorem 1 and the support count. Numbers cross-checked by
+    tools/check_thorp_exact.py (exact fractions, separate code). Page: crew_visuals/thorp_shuffle.html.</p>
+  </details>
+</header>
+<div id="err"></div>
+<div id="wrap"><canvas id="c" role="img" aria-label="An animated deck undergoing Thorp shuffles, a plot of the exact distance from uniform after t shuffles for 4 and 8 cards with the paper's lower bound, and heat strips of where each card can be"></canvas></div>
+<div id="state"></div>
+<div id="bar">
+  <button id="bOnce">Shuffle once</button>
+  <button id="bAuto" aria-pressed="false">Auto</button>
+  <button id="bReset">Reset</button>
+  <span>cards:</span>
+  <button class="bn" data-n="4" aria-pressed="false">4</button>
+  <button class="bn" data-n="8" aria-pressed="true">8</button>
+  <button class="bn" data-n="16" aria-pressed="false">16</button>
+  <button class="bn" data-n="32" aria-pressed="false">32</button>
+</div>
+<script>
+"use strict";
+/*MATH-BEGIN*/
+// Pure math, no DOM. Convention (the same as tools/check_thorp_exact.py):
+//   positions 0..n-1 from the top of the deck (left on screen), n = 2^d;
+//   pair i (0 <= i < n/2) = (card at position i, card at position i + n/2), landing at new positions 2i, 2i+1;
+//   coin 0 = tails: the top-half card goes first (2i); coin 1 = heads: the bottom-half card goes first.
+//   deck[p] = the card (its starting position) now at position p.
+const THORP = (function () {
+  function shuffleDeck(deck, coins) {
+    const n = deck.length, h = n >> 1, out = new Array(n);
+    for (let i = 0; i < h; i++) {
+      const a = deck[i], b = deck[i + h];
+      if (coins[i]) { out[2 * i] = b; out[2 * i + 1] = a; } else { out[2 * i] = a; out[2 * i + 1] = b; }
+    }
+    return out;
+  }
+  function factBig(n) { let f = 1n; for (let k = 2n; k <= BigInt(n); k++) f *= k; return f; }
+  function factNum(n) { let f = 1; for (let k = 2; k <= n; k++) f *= k; return f; }
+  function gcd(a, b) { if (a < 0n) a = -a; if (b < 0n) b = -b; while (b) { const r = a % b; a = b; b = r; } return a; }
+  function frac(num, den) { const g = gcd(num, den) || 1n; return { num: num / g, den: den / g }; }
+  function fracStr(f) { return f.num.toString() + "/" + f.den.toString(); }
+  // Lehmer-code rank / unrank of a permutation of 0..n-1 (n <= 8 here)
+  function rank(p, n, F) {
+    let r = 0, used = 0;
+    for (let i = 0; i < n; i++) {
+      const v = p[i];
+      let smaller = 0;
+      for (let u = 0; u < v; u++) if (!(used & (1 << u))) smaller++;
+      r += smaller * F[n - 1 - i];
+      used |= 1 << v;
+    }
+    return r;
+  }
+  function unrank(r, n, F) {
+    const avail = []; for (let k = 0; k < n; k++) avail.push(k);
+    const p = new Array(n);
+    for (let i = 0; i < n; i++) { const f = F[n - 1 - i], q = Math.floor(r / f); r -= q * f; p[i] = avail.splice(q, 1)[0]; }
+    return p;
+  }
+  // Exact law of t = 0..T shuffles of n cards (n <= 8), started from the identity deck: integer counts over the n!
+  // permutations with denominator 2^(t n/2), exact in doubles while T n/2 <= 48.
+  // Returns per t the exact TV from uniform (reduced BigInt fraction) and the support size.
+  function exactTV(n, T) {
+    const h = n >> 1, M = 1 << h, N = factNum(n);
+    if (n > 8 || T * h > 48) throw new Error("exactTV: out of the exact range");
+    const F = []; for (let k = 0; k <= n; k++) F.push(factNum(k));
+    const next = new Int32Array(N * M), coins = new Array(h);
+    for (let r = 0; r < N; r++) {
+      const p = unrank(r, n, F);
+      for (let m = 0; m < M; m++) {
+        for (let i = 0; i < h; i++) coins[i] = (m >> i) & 1;
+        next[r * M + m] = rank(shuffleDeck(p, coins), n, F);
+      }
+    }
+    const nf = factBig(n), id = []; for (let k = 0; k < n; k++) id.push(k);
+    let cur = new Float64Array(N); cur[rank(id, n, F)] = 1;
+    const out = [];
+    for (let t = 0; t <= T; t++) {
+      const Nt = 1n << BigInt(h * t);
+      const thr = Number(Nt / nf);            // c n! > 2^(ht)  <=>  c > floor(2^(ht)/n!)   (c an integer)
+      let S = 0, k = 0, support = 0;
+      for (let r = 0; r < N; r++) { const c = cur[r]; if (c > 0) support++; if (c > thr) { S += c; k++; } }
+      const num = nf * BigInt(S) - BigInt(k) * Nt;   // sum over permutations of (c n! - 2^(ht))^+
+      out.push({ t: t, tv: frac(num, Nt * nf), support: support });
+      if (t === T) break;
+      const nx = new Float64Array(N);
+      for (let r = 0; r < N; r++) {
+        const c = cur[r]; if (!c) continue;
+        const base = r * M;
+        for (let m = 0; m < M; m++) nx[next[base + m]] += c;
+      }
+      cur = nx;
+    }
+    return out;
+  }
+  // The paper's lower bound 1 - 2^(tn/2)/n!, exact (it is negative once 2^(tn/2) > n!).
+  function lowerBound(n, t) { const nf = factBig(n); return frac(nf - (1n << BigInt(t * (n >> 1))), nf); }
+  // ceil((2/n) log2(3 n!/4)) = the least t with 2^(t n/2 + 2) >= 3 n!, by integer comparisons.
+  function tmixLowerBound(n) { const X = 3n * factBig(n); let t = 0; while ((1n << BigInt(t * (n >> 1) + 2)) < X) t++; return t; }
+  // Exact one-card law: law[t][s][p] = count (denominator 2^t) that the card starting at s is at p after t shuffles.
+  // The card at position p (pair i = p mod n/2) goes to 2i or 2i+1, one coin outcome each, under either convention.
+  function cardLaws(n, T) {
+    const h = n >> 1, out = [];
+    let cur = [];
+    for (let s = 0; s < n; s++) { const row = new Array(n).fill(0); row[s] = 1; cur.push(row); }
+    out.push(cur);
+    for (let t = 1; t <= T; t++) {
+      const nx = [];
+      for (let s = 0; s < n; s++) {
+        const row = new Array(n).fill(0), old = cur[s];
+        for (let p = 0; p < n; p++) { const c = old[p]; if (c) { const i = p % h; row[2 * i] += c; row[2 * i + 1] += c; } }
+        nx.push(row);
+      }
+      cur = nx; out.push(cur);
+    }
+    return out;
+  }
+  function rowUniform(row, t) { const n = row.length, den = Math.pow(2, t); return row.every(function (c) { return c * n === den; }); }
+  function fracLE(a, b) { return a.num * b.den <= b.num * a.den; }    // denominators positive
+  function fracToNumber(f) { return Number(f.num * 1000000000000n / f.den) / 1e12; }
+  return { shuffleDeck: shuffleDeck, exactTV: exactTV, lowerBound: lowerBound, tmixLowerBound: tmixLowerBound,
+           cardLaws: cardLaws, rowUniform: rowUniform, fracStr: fracStr, fracLE: fracLE, fracToNumber: fracToNumber };
+})();
+/*MATH-END*/
+
+/* ---------- constants printed by tools/check_thorp_exact.py (exact, reduced) ---------- */
+const EXPECT = {
+  tv4: ["23/24", "5/6", "1/3", "1/6", "1/12", "1/24", "1/48", "1/96", "1/192", "1/384", "1/768", "1/1536", "1/3072"],
+  tv8: ["40319/40320", "2519/2520", "313/315", "283/315", "169/315", "1171/5760", "1117/8960", "32393/516096",
+        "270503/10321920", "36297/2293760", "2115061/264241152", "17452801/5284823040", "2330659/1174405120"],
+  support8: [1, 16, 256, 4096, 18688, 40320, 40320, 40320, 40320, 40320, 40320, 40320, 40320],
+  tmix4: 3, tmix8: 5, formula4: 3, formula8: 4
+};
+const TMAX = 12;
+
+/* ---------- self-check before anything is drawn ---------- */
+const $ = function (id) { return document.getElementById(id); };
+let TV4 = null, TV8 = null;
+function selfCheck() {
+  const bad = [];
+  const t0 = performance.now();
+  TV4 = THORP.exactTV(4, TMAX);
+  TV8 = THORP.exactTV(8, TMAX);
+  const ms = performance.now() - t0;
+  for (let t = 0; t <= TMAX; t++) {
+    if (THORP.fracStr(TV4[t].tv) !== EXPECT.tv4[t]) bad.push("n=4 TV at t=" + t + ": " + THORP.fracStr(TV4[t].tv) + " expected " + EXPECT.tv4[t]);
+    if (THORP.fracStr(TV8[t].tv) !== EXPECT.tv8[t]) bad.push("n=8 TV at t=" + t + ": " + THORP.fracStr(TV8[t].tv) + " expected " + EXPECT.tv8[t]);
+    if (TV8[t].support !== EXPECT.support8[t]) bad.push("n=8 support at t=" + t + ": " + TV8[t].support);
+    if (!THORP.fracLE(THORP.lowerBound(4, t), TV4[t].tv)) bad.push("n=4 below the paper's bound at t=" + t);
+    if (!THORP.fracLE(THORP.lowerBound(8, t), TV8[t].tv)) bad.push("n=8 below the paper's bound at t=" + t);
+  }
+  const tm = function (arr) { for (let t = 0; t < arr.length; t++) if (THORP.fracLE(arr[t].tv, { num: 1n, den: 4n })) return t; return -1; };
+  if (tm(TV4) !== EXPECT.tmix4) bad.push("n=4 t_mix " + tm(TV4));
+  if (tm(TV8) !== EXPECT.tmix8) bad.push("n=8 t_mix " + tm(TV8));
+  if (THORP.tmixLowerBound(4) !== EXPECT.formula4 || THORP.tmixLowerBound(8) !== EXPECT.formula8) bad.push("t_mix formula");
+  [8, 16, 32].forEach(function (n) {
+    const d = Math.round(Math.log2(n)), L = THORP.cardLaws(n, d);
+    if (!L[d].every(function (row) { return THORP.rowUniform(row, d); })) bad.push("n=" + n + ": a card not uniform at t=d");
+    if (L[d - 1].some(function (row) { return THORP.rowUniform(row, d - 1); })) bad.push("n=" + n + ": a card uniform at t=d-1");
+  });
+  // the animation's own shuffle moves each card the way the exact one-card law says (all 2^(n/2) coin strings, n = 8)
+  for (let m = 0; m < 16; m++) {
+    const coins = [0, 1, 2, 3].map(function (i) { return (m >> i) & 1; });
+    const out = THORP.shuffleDeck([0, 1, 2, 3, 4, 5, 6, 7], coins);
+    for (let p = 0; p < 8; p++) { const card = out[p], i = card % 4; if (p !== 2 * i && p !== 2 * i + 1) bad.push("shuffleDeck moved card " + card + " to " + p); }
+  }
+  return { bad: bad, ms: ms };
+}
+
+/* ---------- drawing ---------- */
+const cv = $("c"), g = cv.getContext("2d"), wrap = $("wrap");
+const DIM = "#9a98b4", INK = "#e8e6f2", GOLD = "#f2c14e", TEAL = "#4fd1c5", LINE = "#39406e", FAINT = "#262b50";
+let W = 0, H = 0, LAY = null;
+let n = 8, deck = [], t = 0, anim = null, auto = false, nextAuto = 0, lastCoins = null;
+const PH = [420, 520, 650, 480, 480];                 // split, pair, coins, order, interleave (ms)
+const PH_END = PH.reduce(function (a, b, i) { a.push((a[i - 1] || 0) + b); return a; }, []);
+const TOTAL = PH_END[PH_END.length - 1];
+const AUTO_GAP = 350;
+const clamp = function (x, a, b) { return Math.max(a, Math.min(b, x)); };
+const smooth = function (x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const log2 = function (k) { return Math.round(Math.log2(k)); };
+function phaseIndex(e) {              // e = elapsed ms (already clamped >= 0); index clamped to 0..PH.length-1
+  if (e >= TOTAL) return PH.length - 1;
+  return clamp(PH_END.findIndex(function (v) { return e < v; }), 0, PH.length - 1);
+}
+function wrapText(text, x, y, maxW, lh) {   // returns the number of lines drawn
+  const words = text.split(" ");
+  let line = "", lines = 0;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? line + " " + words[i] : words[i];
+    if (line && g.measureText(test).width > maxW) { g.fillText(line, x, y + lines * lh); lines++; line = words[i]; }
+    else line = test;
+  }
+  if (line) { g.fillText(line, x, y + lines * lh); lines++; }
+  return lines;
+}
+
+function resize() {
+  const r = wrap.getBoundingClientRect(), dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  W = r.width; H = r.height;
+  cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr));
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const pad = 12;
+  if (W >= 760) {
+    const ah = Math.round(H * 0.44);
+    const bw = W - 3 * pad, pw = Math.round(bw * 0.55);
+    LAY = { anim: { x: pad, y: 4, w: W - 2 * pad, h: ah - 8 },
+            plot: { x: pad, y: ah + 4, w: pw, h: H - ah - 10 },
+            card: { x: 2 * pad + pw, y: ah + 4, w: bw - pw, h: H - ah - 10 } };
+  } else {
+    const ah = Math.round(H * 0.36), ph = Math.round(H * 0.32);
+    LAY = { anim: { x: pad, y: 4, w: W - 2 * pad, h: ah - 8 },
+            plot: { x: pad, y: ah + 2, w: W - 2 * pad, h: ph - 6 },
+            card: { x: pad, y: ah + ph, w: W - 2 * pad, h: H - ah - ph - 6 } };
+  }
+}
+
+function resetDeck(newN) {
+  n = newN; deck = []; for (let k = 0; k < n; k++) deck.push(k);
+  t = 0; anim = null; lastCoins = null;
+  document.querySelectorAll(".bn").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.n === n)); });
+  updateState();
+}
+function startShuffle(now) {
+  if (anim) return;
+  const coins = []; for (let i = 0; i < n / 2; i++) coins.push(Math.random() < 0.5 ? 0 : 1);
+  anim = { start: now, coins: coins, from: deck.slice(), to: THORP.shuffleDeck(deck, coins) };
+}
+function finishShuffle(now) {
+  deck = anim.to; lastCoins = anim.coins; anim = null; t++;
+  nextAuto = now + AUTO_GAP;
+  updateState();
+}
+function fullDeckText(nn, tt) {
+  if (nn === 4 || nn === 8) {
+    if (tt > TMAX) return "not computed past t = " + TMAX;
+    const f = (nn === 4 ? TV4 : TV8)[tt].tv;
+    return "exactly " + THORP.fracStr(f) + " \u2248 " + THORP.fracToNumber(f).toFixed(6);
+  }
+  const b = THORP.lowerBound(nn, tt);
+  if (b.num <= 0n) return "too large to compute here; the paper's bound is negative at this t, so it says nothing";
+  return "at least " + THORP.fracToNumber(b).toFixed(12) + " (the paper's bound; exact value too large to compute here)";
+}
+function updateState() {
+  const d = log2(n);
+  $("state").textContent = "n = " + n + " = 2^" + d + " cards, t = " + t + " shuffle" + (t === 1 ? "" : "s") +
+    (t === d ? "  (t = d: every card is now uniform)" : "") + ".  Whole deck, distance from uniform: " + fullDeckText(n, t);
+}
+
+/* deck layout: x of position p, y of the row */
+function deckGeom() {
+  const A = LAY.anim, cw = Math.min(58, (A.w - 20) / n * 0.86), ch = Math.min(cw * 1.45, A.h * 0.26);
+  const gap = (A.w - n * cw) / (n + 1);
+  return { cw: cw, ch: ch, X: function (p) { return A.x + gap + p * (cw + gap); }, Y0: A.y + A.h * 0.55, dy: Math.min(A.h * 0.24, ch * 1.05) };
+}
+function cardPos(G, p, e, coins) {   // p = old position of the card; e = elapsed ms into the shuffle
+  const h = n / 2, top = p < h, i = top ? p : p - h, sgn = top ? -1 : 1;
+  const xPair = (G.X(2 * i) + G.X(2 * i + 1)) / 2;
+  const first = coins[i] ? !top : top;
+  const xNew = G.X(first ? 2 * i : 2 * i + 1);
+  const L = [[G.X(p), G.Y0], [G.X(p), G.Y0 + sgn * G.dy], [xPair, G.Y0 + sgn * G.dy], [xPair, G.Y0 + sgn * G.dy],
+             [xNew, G.Y0 + sgn * G.dy], [xNew, G.Y0]];
+  const k = phaseIndex(e);
+  const ph0 = k === 0 ? 0 : PH_END[k - 1];
+  const s = smooth((e - ph0) / PH[k]);
+  const a = L[k], b = L[k + 1];
+  return [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, k];
+}
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h); g.lineTo(x + r, y + h);
+  g.quadraticCurveTo(x, y + h, x, y + h - r); g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+}
+function cardColour(card, alpha) { return "hsla(" + Math.round(card / n * 300) + ",62%,58%," + alpha + ")"; }
+function drawCard(G, card, x, y) {
+  rr(x, y - G.ch / 2, G.cw, G.ch, Math.min(6, G.cw * 0.18));
+  g.fillStyle = "#151a36"; g.fill();
+  g.lineWidth = 1.5; g.strokeStyle = cardColour(card, 0.95); g.stroke();
+  g.fillStyle = cardColour(card, 0.30); g.fill();
+  g.fillStyle = INK; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = Math.max(8, Math.min(16, G.cw * 0.42)) + "px Georgia, serif";
+  g.fillText(String(card + 1), x + G.cw / 2, y);
+}
+function drawCoin(x, y, r, bit, spin) {   // spin in [0, 1]: 1 = flat, showing its face
+  const sx = Math.max(0.08, Math.abs(Math.cos((1 - spin) * Math.PI * 3)));
+  g.save(); g.translate(x, y); g.scale(sx, 1);
+  g.beginPath(); g.arc(0, 0, r, 0, 2 * Math.PI);
+  g.fillStyle = bit ? GOLD : "#c9c6dd"; g.fill();
+  g.lineWidth = 1; g.strokeStyle = "#0d1020"; g.stroke();
+  if (spin >= 0.999) {
+    g.fillStyle = "#0d1020"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "bold " + Math.max(8, Math.round(r * 1.2)) + "px Georgia, serif";
+    g.fillText(bit ? "H" : "T", 0, 0.5);
+  }
+  g.restore();
+}
+function drawAnim(now) {
+  const A = LAY.anim, G = deckGeom();
+  g.fillStyle = DIM; g.font = "13px Georgia, serif"; g.textAlign = "left"; g.textBaseline = "alphabetic";
+  const label = anim ? ["split the deck into halves", "pair position i with position i + n/2", "one fair coin per pair",
+    "order each pair: T = left-half card first, H = right-half card first", "interleave the pairs"] : null;
+  let k = -1, e = 0;
+  if (anim) { e = Math.max(0, now - anim.start); k = phaseIndex(e); }
+  g.fillText(anim ? "shuffle " + (t + 1) + ": " + label[k] : "deck after " + t + " shuffle" + (t === 1 ? "" : "s") +
+    " (cards labelled by where they started)", A.x + 4, A.y + 14);
+  const r = Math.max(5, Math.min(13, G.cw * 0.3));
+  if (anim) {
+    const coinT = PH_END[1];
+    const from = anim.from;
+    for (let p = 0; p < n; p++) { const q = cardPos(G, p, e, anim.coins); drawCard(G, from[p], q[0], q[1]); }
+    if (e >= coinT) {
+      const spin = clamp((e - coinT) / PH[2], 0, 1);
+      for (let i = 0; i < n / 2; i++) {
+        const xc = (G.X(2 * i) + G.X(2 * i + 1)) / 2 + G.cw / 2;
+        drawCoin(xc, G.Y0, r, anim.coins[i], spin);
+      }
+    }
+  } else {
+    for (let p = 0; p < n; p++) drawCard(G, deck[p], G.X(p), G.Y0);
+    if (lastCoins) {
+      g.globalAlpha = 0.55;
+      for (let i = 0; i < n / 2; i++) drawCoin((G.X(2 * i) + G.X(2 * i + 1)) / 2 + G.cw / 2, G.Y0 + G.ch / 2 + r + 6, r * 0.8, lastCoins[i], 1);
+      g.globalAlpha = 1;
+    }
+  }
+}
+function drawPlot() {
+  const P = LAY.plot, m = { l: 46, r: 12, t: 22, b: 34 };
+  const x0 = P.x + m.l, x1 = P.x + P.w - m.r, y0 = P.y + P.h - m.b, y1 = P.y + m.t;
+  if (x1 - x0 < 40 || y0 - y1 < 40) return;
+  const X = function (tt) { return x0 + (x1 - x0) * tt / TMAX; }, Y = function (v) { return y0 - (y0 - y1) * v; };
+  g.fillStyle = DIM; g.font = "13px Georgia, serif"; g.textAlign = "left"; g.textBaseline = "alphabetic";
+  g.fillText("whole deck: exact distance from uniform after t shuffles", P.x + 4, P.y + 14);
+  g.strokeStyle = FAINT; g.lineWidth = 1; g.font = "11px Georgia, serif";
+  for (let v = 0; v <= 1.0001; v += 0.25) {
+    g.beginPath(); g.moveTo(x0, Y(v)); g.lineTo(x1, Y(v)); g.stroke();
+    g.fillStyle = DIM; g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(v.toFixed(2), x0 - 5, Y(v));
+  }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (let tt = 0; tt <= TMAX; tt++) g.fillText(String(tt), X(tt), y0 + 4);
+  g.fillText("shuffles t", (x0 + x1) / 2, y0 + 18);
+  // the 1/4 line
+  g.setLineDash([2, 4]); g.strokeStyle = INK; g.globalAlpha = 0.6;
+  g.beginPath(); g.moveTo(x0, Y(0.25)); g.lineTo(x1, Y(0.25)); g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
+  g.fillStyle = DIM; g.textAlign = "right"; g.textBaseline = "bottom"; g.fillText("1/4", x1, Y(0.25) - 2);
+  [[4, TV4, TEAL], [8, TV8, GOLD]].forEach(function (s) {
+    const nn = s[0], arr = s[1], col = s[2];
+    // the paper's lower bound, only where positive
+    g.setLineDash([5, 4]); g.strokeStyle = col; g.lineWidth = 1.3; g.globalAlpha = 0.75;
+    g.beginPath(); let started = false;
+    for (let tt = 0; tt <= TMAX; tt++) {
+      const b = THORP.lowerBound(nn, tt); if (b.num <= 0n) break;
+      const v = THORP.fracToNumber(b);
+      if (!started) { g.moveTo(X(tt), Y(v)); started = true; } else g.lineTo(X(tt), Y(v));
+    }
+    g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    g.strokeStyle = col; g.lineWidth = 2; g.beginPath();
+    for (let tt = 0; tt <= TMAX; tt++) { const v = THORP.fracToNumber(arr[tt].tv); if (tt === 0) g.moveTo(X(tt), Y(v)); else g.lineTo(X(tt), Y(v)); }
+    g.stroke();
+    g.fillStyle = col;
+    for (let tt = 0; tt <= TMAX; tt++) { g.beginPath(); g.arc(X(tt), Y(THORP.fracToNumber(arr[tt].tv)), 2.6, 0, 2 * Math.PI); g.fill(); }
+  });
+  // legend
+  g.font = "12px Georgia, serif"; g.textAlign = "left"; g.textBaseline = "middle";
+  const lx = x1 - 210, ly = y1 + 10;
+  [["n = 4, exact", TEAL, false], ["n = 8, exact", GOLD, false], ["1 − 2^(tn/2)/n!  (paper's bound)", DIM, true]].forEach(function (L, i) {
+    g.strokeStyle = L[1]; g.lineWidth = 2; g.setLineDash(L[2] ? [5, 4] : []);
+    g.beginPath(); g.moveTo(lx, ly + i * 16); g.lineTo(lx + 22, ly + i * 16); g.stroke(); g.setLineDash([]);
+    g.fillStyle = INK; g.fillText(L[0], lx + 28, ly + i * 16);
+  });
+  // marker at the current t
+  const tc = Math.min(t, TMAX);
+  g.strokeStyle = INK; g.lineWidth = 1; g.globalAlpha = 0.8;
+  g.beginPath(); g.moveTo(X(tc), y1); g.lineTo(X(tc), y0); g.stroke(); g.globalAlpha = 1;
+  g.fillStyle = INK; g.textAlign = t > TMAX ? "right" : "center"; g.textBaseline = "bottom"; g.font = "12px Georgia, serif";
+  g.fillText(t > TMAX ? "t = " + t + " (off the plot) →" : "t = " + t, X(tc), y1 - 1);
+}
+const lawCache = {};
+function cardLawAt(nn, tt) {
+  const tc = Math.min(tt, 40);        // beyond t = d (at most 5 here) every row stays exactly uniform
+  const key = nn + ":" + tc;
+  if (!lawCache[key]) lawCache[key] = THORP.cardLaws(nn, tc)[tc];
+  return { law: lawCache[key], tc: tc };
+}
+function heat(v) {                    // v = probability in [0, 1]
+  const f = Math.sqrt(clamp(v, 0, 1));
+  const a = [21, 26, 54], b = [242, 193, 78];
+  return "rgb(" + Math.round(a[0] + (b[0] - a[0]) * f) + "," + Math.round(a[1] + (b[1] - a[1]) * f) + "," + Math.round(a[2] + (b[2] - a[2]) * f) + ")";
+}
+function drawCards() {
+  const C = LAY.card, d = log2(n), cl = cardLawAt(n, t), den = Math.pow(2, cl.tc);
+  g.fillStyle = DIM; g.font = "13px Georgia, serif"; g.textAlign = "left"; g.textBaseline = "alphabetic";
+  g.fillText("one card at a time: where each card can be after t = " + t, C.x + 4, C.y + 14);
+  const lab = 26, maxW = Math.max(120, C.w - lab - 8), textH = C.w < 420 ? 112 : 84;
+  const cell = Math.max(2, Math.min((C.w - lab - 8) / n, (C.h - 24 - textH) / n));
+  const gx = C.x + lab, gy = C.y + 24;
+  for (let s = 0; s < n; s++) {
+    const row = cl.law[s];
+    for (let p = 0; p < n; p++) { g.fillStyle = heat(row[p] / den); g.fillRect(gx + p * cell, gy + s * cell, Math.ceil(cell), Math.ceil(cell)); }
+  }
+  g.strokeStyle = LINE; g.lineWidth = 1; g.strokeRect(gx, gy, n * cell, n * cell);
+  g.fillStyle = DIM; g.font = "10px Georgia, serif"; g.textAlign = "right"; g.textBaseline = "middle";
+  if (cell >= 9) for (let s = 0; s < n; s++) g.fillText(String(s + 1), gx - 4, gy + (s + 0.5) * cell);
+  g.save(); g.translate(C.x + 8, gy + n * cell / 2); g.rotate(-Math.PI / 2); g.textAlign = "center";
+  g.fillText("card", 0, 0); g.restore();
+  g.textAlign = "center"; g.textBaseline = "top"; g.fillText("position →", gx + n * cell / 2, gy + n * cell + 2);
+  const allFlat = cl.law.every(function (row) { return THORP.rowUniform(row, cl.tc); });
+  const tx = gx, ty = gy + n * cell + 16;
+  g.textAlign = "left"; g.font = "12.5px Georgia, serif"; g.fillStyle = allFlat ? GOLD : INK;
+  g.fillText(allFlat ? "every card uniform (flat) — first at t = d = " + d : "not yet flat: becomes flat exactly at t = d = " + d, tx, ty);
+  g.fillStyle = INK;
+  let ln = 1;
+  ln += wrapText("whole deck now: " + fullDeckText(n, t), tx, ty + 16 * ln, maxW, 15);
+  g.fillStyle = DIM;
+  wrapText("The paper: “A single card can become uniformly distributed long before a shuffled deck is close to uniform.”",
+    tx, ty + 16 * ln + 2, maxW, 15);
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (anim && Math.max(0, now - anim.start) >= TOTAL) finishShuffle(now);
+  if (!anim && auto && now >= nextAuto) startShuffle(now);
+  g.clearRect(0, 0, W, H);
+  if (!LAY) return;
+  drawAnim(now); drawPlot(); drawCards();
+}
+
+/* ---------- start: check first, draw only if every check passed ---------- */
+(function main() {
+  let res;
+  try { res = selfCheck(); } catch (err) { res = { bad: ["exception: " + err.message], ms: 0 }; }
+  if (res.bad.length) {
+    const e = $("err"); e.style.display = "block";
+    e.textContent = "This page's own numbers failed their check, so nothing is drawn:\n" + res.bad.join("\n");
+    wrap.style.display = "none"; $("bar").style.display = "none";
+    $("checks").innerHTML = "<b>Checks.</b> FAILED (see the red banner).";
+    return;
+  }
+  $("checks").innerHTML = "<b>Checks.</b> Passed at load (" + Math.round(res.ms) + " ms): this page's exact distances for n = 4 " +
+    "and n = 8, t = 0 to " + TMAX + ", match the separate checker's fractions; the n = 8 support sizes match; both stay at or above " +
+    "the paper's bound; the mixing times at 1/4 are " + EXPECT.tmix4 + " (n = 4) and " + EXPECT.tmix8 + " (n = 8), against the " +
+    "formula's lower bounds " + EXPECT.formula4 + " and " + EXPECT.formula8 + "; for n = 8, 16, 32 every card is uniform at t = d " +
+    "and none at t = d − 1.";
+  window.addEventListener("resize", resize);
+  resize(); resetDeck(8);
+  $("bOnce").onclick = function () { startShuffle(performance.now()); };
+  $("bAuto").onclick = function () { auto = !auto; $("bAuto").setAttribute("aria-pressed", String(auto)); nextAuto = performance.now(); };
+  $("bReset").onclick = function () { resetDeck(n); };
+  document.querySelectorAll(".bn").forEach(function (b) { b.onclick = function () { resetDeck(+b.dataset.n); }; });
+  // first view: run Auto, so the coins, the heat strips flattening at t = d and the falling curve show without a click
+  setTimeout(function () { if (!auto && t === 0) { auto = true; $("bAuto").setAttribute("aria-pressed", "true"); nextAuto = performance.now(); } }, 600);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

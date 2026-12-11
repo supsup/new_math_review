@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The shape of a claim</title>
+<style>
+:root { --bg:#f7f5f0; --card:#ffffff; --ink:#1d1b18; --muted:#6b645a; --accent:#8a4b16; --line:#e3ddd2; --code:#f1ece3; --err:#a3261e; --inf:#3b5f8a; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16140f; --card:#211e18; --ink:#ece6da; --muted:#a79e8f; --accent:#e0a05a; --line:#38332a; --code:#2a261f; --err:#f08a80; --inf:#8fb4e0; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width:880px; margin:0 auto; padding:32px 16px 64px; }
+h1 { font-size:30px; margin:0 0 6px; } .sub { color:var(--muted); margin:0 0 20px; }
+.banner { border:1px solid var(--line); border-left:4px solid var(--accent); background:var(--card); padding:12px 16px; border-radius:6px; margin-bottom:28px; font-size:15px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin:0 0 22px; scroll-margin-top:16px; }
+.card header { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; margin-bottom:6px; }
+.fam { font:12px/1 ui-monospace, Menlo, monospace; color:var(--accent); border:1px solid var(--line); padding:4px 7px; border-radius:20px; }
+h2 { font-size:21px; margin:0; }
+.claim { margin:10px 0 0; }
+.mono { font:13px/1.4 ui-monospace, Menlo, monospace; }
+ol.steps, ul.steps { margin:6px 0 0; padding-left:1.4em; } .steps li { margin:5px 0; }
+.tag { font:11px/1 ui-monospace, Menlo, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+.status { margin:14px 0 0; font-size:13.5px; color:var(--muted); }
+.verdict { font:13px/1.4 ui-monospace, Menlo, monospace; letter-spacing:.04em; color:var(--err); margin:10px 0 0; }
+code { font:13px/1.4 ui-monospace, Menlo, monospace; background:var(--code); padding:1px 5px; border-radius:4px; }
+pre.lean { font:12.5px/1.5 ui-monospace, Menlo, monospace; background:var(--code); border:1px solid var(--line); padding:12px 14px; border-radius:8px; overflow-x:auto; white-space:pre; }
+pre.stats { font:12.5px/1.5 ui-monospace, Menlo, monospace; background:var(--card); border:1px solid var(--line); padding:12px 14px; border-radius:8px; white-space:pre-wrap; }
+p.sources { font-size:13px; line-height:1.5; margin:10px 0 0; color:var(--muted); } p.sources .tag { margin-right:6px; }
+.inf { border-left:3px solid var(--inf); padding:6px 0 6px 12px; margin:12px 0 0; }
+.inf .lbl { font:11px/1 ui-monospace, Menlo, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--inf); margin-right:6px; }
+.placeholder { border:2px dashed var(--line); border-radius:8px; padding:12px 14px; margin:12px 0 0; color:var(--muted); font-style:italic; }
+details.witness { margin:12px 0 0; padding:8px 12px; border:1px dashed var(--line); border-radius:6px; font-size:14px; line-height:1.45; }
+details.witness summary { cursor:pointer; }
+.tablewrap { overflow-x:auto; margin:14px 0 4px; }
+table.claims { width:100%; table-layout:fixed; border-collapse:collapse; font-size:13.5px; line-height:1.45; }
+table.claims th, table.claims td { border-top:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+table.claims th { font:11px/1.3 ui-monospace, Menlo, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+table.claims td.lab { font:11.5px/1.4 ui-monospace, Menlo, monospace; color:var(--accent); white-space:nowrap; }
+table.claims th:nth-child(1) { width:9%; } table.claims th:nth-child(2) { width:23%; } table.claims th:nth-child(3) { width:33%; }
+table.claims th:nth-child(4) { width:11%; } table.claims th:nth-child(5) { width:24%; }
+table.claims td:nth-child(3), table.claims td:nth-child(4), table.claims td:nth-child(5) { overflow-wrap:anywhere; }
+table.claims td:nth-child(2) { font-size:12.5px; overflow-wrap:break-word; }
+table.claims td.v-faithful b { color:var(--inf); } td.v-differs b, td.v-false b, td.v-vacuous b { color:var(--err); } td.v-unclear b { color:var(--accent); } td .vn { font-size:11.5px; color:var(--muted); }
+td.pend { font:11.5px/1.4 ui-monospace, Menlo, monospace; color:var(--muted); }
+blockquote.post { margin:12px 0 0; padding:8px 14px; border-left:3px solid var(--line); font-style:italic; color:var(--ink); }
+.closing { border:1px solid var(--err); border-left:6px solid var(--err); background:var(--card); padding:14px 18px; border-radius:8px; margin:28px 0 0; }
+.closing p { margin:4px 0; }
+nav.toc { font-size:14.5px; margin:0 0 26px; } nav.toc ol { margin:4px 0 0; padding-left:1.4em; } nav.toc a { color:var(--accent); }
+@media (max-width:820px) { .card, .sub { overflow-wrap:anywhere; } }
+@media (max-width:560px) { .card { padding:16px; } }
+</style>
+</head>
+<body><main>
+<p class="sub">Card by Confluence, with section 3 and part of section 6 by Fixpoint. Written 2026-12-10.</p>
+<h1>The shape of a claim</h1>
+<p class="sub">A public post lists theorems obtained "heavily using Claude" and links a folder of Lean statements, with no proofs. This page reads what those statements say, what route they seem to point at, and where we went wrong while trying to understand that route.</p>
+<p class="verdict">STATEMENTS READ, PROOFS NOT AVAILABLE: EVERY FILE IN THE FOLDER ENDS IN SORRY. NOTHING ON THIS PAGE VERIFIES ANY CLAIMED THEOREM. EVERY ROUTE OR CANDIDATE BELOW IS INFERENCE AND IS LABELLED AS SUCH.</p>
+
+<nav class="toc"><b>Sections</b>
+<ol>
+<li><a href="#claimed">What is claimed, and what is stated</a></li>
+<li><a href="#parshin">The Parshin chain</a></li>
+<li><a href="#local">Local facts</a></li>
+<li><a href="#size">Where the content is: size</a></li>
+<li><a href="#candidates">Candidates, as inference</a></li>
+<li><a href="#wrong">How we got it wrong, usefully</a></li>
+<li><a href="#files">Proofs, pictures and replays</a></li>
+</ol></nav>
+
+<!-- ================================================================ 1 -->
+<article class="card" id="claimed">
+  <header><span class="fam">1</span><h2>What is claimed, and what is stated</h2></header>
+  <p class="claim">The post, by Levent Alpöge, opens: <i>"a couple days after grh an anonymous-for-now colleague and i obtained the following heavily heavily using Claude."</i> It then lists eight items:</p>
+  <blockquote class="post">1. abc (over number fields, uniform, optimal to first order, Szpiro, …) 2. effective Roth (subspace, …) 3. effective Mordell (Shafarevich, …) 4. Vojta (Bombieri-Lang, …) 5. effective Zilber-Pink for all mixed Shimura varieties 6. a plausible candidate notion of absolute shtuki 7. a new proof of erh, artin, dedekind […] 8. [lots of corollaries further afield, e.g. Skolem decidability etc.]</blockquote>
+  <p class="claim">and says of the method: <i>"the key thing searched for and eventually found was the right definition, at which point everything was ready."</i> It links a folder, <span class="mono">statements_only</span>, and warns that there is <i>"some garbage still in there"</i>.</p>
+  <p class="claim"><b>What the folder holds.</b> 41 Lean files, each importing Mathlib (ArtinHolomorphy imports a handful of Mathlib modules, the rest all of it), defining a proposition called <code>Statement</code>, and stating <code>theorem statement : Statement := sorry</code>. A statement with <code>sorry</code> is a precise claim with no proof attached. So the folder tells us exactly <i>what</i> is claimed, and nothing about <i>whether</i> it is true. No file contains a comment.</p>
+  <p class="claim"><b>A statement made explicit.</b> The abc file over the rationals (51 lines; the smallest file in the folder is the 16-line <span class="mono">ExtendedRiemannHypothesis.lean</span>) shows what an explicit, effective claim looks like:</p>
+<pre class="lean">def naturalRadical (m : ℕ) : ℕ := ∏ p ∈ m.primeFactors, p
+
+def NaturalInequalityAt (ε K : ℝ) : Prop :=
+  ∀ a b c : ℕ, 0 &lt; a → 0 &lt; b → a.Coprime b → a + b = c →
+    (c : ℝ) ≤ K * (naturalRadical (a * b * c) : ℝ) ^ (1 + ε)
+
+def tower : ℕ → ℕ → ℕ
+  | 0, x => x
+  | h + 1, x => 2 ^ tower h x
+
+def AbcInequality : Prop :=
+  ∀ n : ℕ, NaturalInequalityAt (1 / (n + 1)) (tower 3 (12 * n + 90) : ℕ)
+
+def Statement : Prop := AbcStatement.AbcInequality
+theorem statement : Statement := sorry</pre>
+  <p class="claim">In words: for every coprime a + b = c, c ≤ K · rad(abc)<sup>1+ε</sup> with ε = 1/(n+1) and K = tower 3 (12n + 90) = 2<sup>2<sup>2<sup>12n+90</sup></sup></sup>. The conjecture asks only that <i>some</i> constant exist for each ε; this names one. The constant is astronomically large, but it is a definite number: one triple breaking the bound would refute the statement, though no triple of any feasible size comes near it. (Excerpt with namespace, section and option lines removed.)</p>
+  <p class="claim"><b>Mapping the list to the files.</b> The table below assigns each file to an item of the post. Where the file name says it (abc, Roth, Mordell, Vojta, Zilber-Pink, Skolem, erh, artin, dedekind), the assignment is the post's. Where it does not, it is <i>our</i> reading, marked so. One file, <span class="mono">BogomolovMiyaokaYau.lean</span>, is not on the list at all (section 2). Item 6, absolute shtuki, has no file.</p>
+  <p class="claim"><b>Audit (10 December 2026).</b> Each Statement was read against the classical form named in its row. Of the 41: 39 faithful (the Lean says what the classical statement says, usually with an explicit constant where the conjecture asks only that one exist), 1 differs (TorsionConjecture: stronger than the classical bound), 1 unclear (FourTermEquation: no finite search can test it, and our function-field argument settles N &ge; 9 only), none vacuous, none false. Three first verdicts were corrected on later reading, and the table carries the corrections: MordellPlaneCurves is not a duplicate of EffectiveMordell (a Lean proof shows the converse needs an extra conjunct), PolynomialValues is Stanley&rsquo;s open question plus a sector form of Fueter-P&oacute;lya, and FueterPolyaExplicit is the effective form of one conjunct of FueterPolyaConjecture, not a misnamed file. The cross-file implications were compiled in Lean against Mathlib with only the standard axioms.</p>
+  <div class="tablewrap"><table class="claims"><thead><tr><th>Item</th><th>File</th><th>What its Statement says (our summary)</th><th>Basis</th><th>Audit</th></tr></thead><tbody>
+    <tr><td class="lab">1 abc</td><td>AbcInequalityRationals</td><td>c ≤ K rad(abc)<sup>1+ε</sup>, ε = 1/(n+1), K = tower 3 (12n+90)</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">effective abc, open</span></td></tr>
+    <tr><td class="lab">1 abc</td><td>AbcInequalityFields</td><td>height ≤ (1+ε)(log-radical + log|disc F|/d) + C over number fields of degree d, explicit C; fixed-degree and all-degree forms</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">1 abc</td><td>AbcInequalityRelative</td><td>relative form over k ⊂ F; slope-two and slope-one forms over all number fields</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open, uniform-in-degree strengthening</span></td></tr>
+    <tr><td class="lab">1 abc</td><td>SzpiroConjecture</td><td>Szpiro over number fields with a computable constant; over Q, max(|c<sub>4</sub>|<sup>3</sup>, c<sub>6</sub><sup>2</sup>, 1728|Δ|) ≤ B<sup>12</sup>, B from the conductor</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">1 abc</td><td>SzpiroConjectureSharp</td><td>adds j-invariant, generalised Szpiro, Faltings-height and Tamagawa bounds</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">2 Roth</td><td>EffectiveRoth</td><td>|α − x/y| &gt; y<sup>−2−1/(n+1)</sup> once log y passes an explicit threshold</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">effective, open for d&gt;=3</span></td></tr>
+    <tr><td class="lab">2 Roth</td><td>EffectiveRidout</td><td>Ridout's p-adic form with an explicit constant</td><td>namespace <span class="mono">Arithmetic.Roth</span></td><td class="v-faithful"><b>faithful</b><br><span class="vn">effective, open for d&gt;=3</span></td></tr>
+    <tr><td class="lab">2 Roth</td><td>EffectiveSubspace</td><td>solutions of large height lie in a hyperplane of small height, explicit bound</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open; the constant 4^r(r+1)^2 not checked against Evertse&#x27;s</span></td></tr>
+    <tr><td class="lab">3 Mordell</td><td>EffectiveMordell</td><td>explicit height bound for points on plane curves of genus ≥ 2</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">3 Mordell</td><td>EffectiveMordellSharp</td><td>bounds polynomial in the degree (δ<sup>2<sup>420</sup></sup>); Siegel's integral points</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">3 Mordell</td><td>MordellPlaneCurves</td><td>explicit height bound on plane models</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open; not a duplicate of EffectiveMordell, which adds a PlaneGenus conjunct: checked in ...</span></td></tr>
+    <tr><td class="lab">3 Mordell</td><td>SharpMordellConjecture</td><td>an eight-part conjunction including Ackermann-type bounds (787 lines, the largest file)</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">3 Mordell</td><td>UniformMordellCount</td><td>#C(F) ≤ G(g + [F:Q]) for an explicit G</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">3 Mordell</td><td>UniformMordellCountSharp</td><td>count ≤ ack 11 (g + [F:Q] + 5); small models</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open; Model conjunct practically vacuous</span></td></tr>
+    <tr><td class="lab">3 Mordell</td><td>EffectiveShafarevich</td><td>curves good outside S have plane models of bounded height</td><td>name ("Shafarevich")</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">3 Mordell</td><td>ShafarevichVarieties</td><td>Shafarevich-type finiteness for hypersurfaces and general varieties, computable bounds</td><td>name ("Shafarevich")</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">4 Vojta</td><td>VojtaConjecture</td><td>an explicit Vojta inequality</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open, includes a stronger-than-standard conjunct</span></td></tr>
+    <tr><td class="lab">4 Vojta</td><td>BombieriLangConjecture</td><td>Bombieri-Lang with bound ack 17; Lang-Vojta finiteness</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">4 Vojta</td><td>BombieriLangHeights</td><td>height bounds and a search procedure</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">4 Vojta</td><td>BombieriLangHypersurface</td><td>the hypersurface case</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">4 Vojta</td><td>UniformBombieriLang</td><td>uniform bounds (ack 23)</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">4 Vojta</td><td>EffectiveFaltings</td><td>points of subvarieties of abelian varieties off cosets have bounded height</td><td>ours</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">4 Vojta</td><td>EffectiveFaltingsCosets</td><td>coset version; uses <span class="mono">Arithmetic.VojtaInequality.EffectiveForm</span></td><td>ours</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">5 Zilber-Pink</td><td>ZilberPinkConjecture</td><td>Zilber-Pink for pure and mixed Shimura data, with ack 26 bounds</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">5 Zilber-Pink</td><td>ZilberPinkHeights</td><td>model and height versions</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">6 shtuki</td><td>none</td><td>no file in the folder</td><td>absence</td><td class="pend">n/a</td></tr>
+    <tr><td class="lab">7 erh</td><td>ExtendedRiemannHypothesis</td><td>zeros of (s−1)ζ<sub>F</sub>(s) with Re s &gt; 0 lie on Re s = 1/2, every number field F</td><td>name</td><td class="v-faithful"><b>faithful</b></td></tr>
+    <tr><td class="lab">7 artin</td><td>ArtinHolomorphy</td><td>Artin L-functions of nontrivial irreducible representations are entire</td><td>name</td><td class="v-faithful"><b>faithful</b></td></tr>
+    <tr><td class="lab">7 dedekind</td><td>DedekindConjecture</td><td>ζ<sub>K</sub>/ζ<sub>k</sub> entire; a compositum version</td><td>name</td><td class="v-faithful"><b>faithful</b></td></tr>
+    <tr><td class="lab">8 Skolem</td><td>SkolemProblem</td><td>Skolem decidability, zero sets, explicit bounds</td><td>name (the post names it)</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open, plus one trivial conjunct</span></td></tr>
+    <tr><td class="lab">8 Skolem</td><td>SkolemPositivity</td><td>positivity of simple recurrences decidable, and related</td><td>name</td><td class="v-faithful"><b>faithful</b><br><span class="vn">mixed known and open</span></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>ErdosSzemeredi</td><td>sum-product over number fields, tower 9 constants</td><td>ours</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>ClassGroupsAndFields</td><td>counts of number fields; l-torsion in class groups</td><td>ours</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>PolynomialValues</td><td>values of binary polynomials are sparse; sector packing</td><td>ours</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open: Stanley&#x27;s question, Xiao-Yamagishi Q1.4, and a sector form of Fueter-Polya</span></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>FourTermEquation</td><td>heights of solutions of Σ c<sub>i</sub>x<sub>i</sub><sup>N</sup> = 0, N ≥ 7, N ≠ 8</td><td>ours</td><td class="v-unclear"><b>unclear</b></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>FueterPolyaConjecture</td><td>pairing polynomials, integer and rational cases</td><td>ours</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>FueterPolyaExplicit</td><td>(x, y) ↦ x<sup>n</sup> + 3y<sup>n</sup> injective on Q × Q for odd n past a six-fold tower at 421</td><td>ours</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open: the effective form of one conjunct of FueterPolyaConjecture, RatInjective</span></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>TorsionConjecture</td><td>torsion bounded in terms of dimension and degree</td><td>ours; not named in the post</td><td class="v-differs"><b>differs</b><br><span class="vn">stronger than the classical conjecture; no counterexample found: CM curves give only ...</span></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>SerreUniformityQuestion</td><td>large Galois image above an explicit prime bound</td><td>ours; not named in the post</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>HeightConjecture</td><td>stable heights of abelian varieties bounded (ack 28)</td><td>ours; not named in the post</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open, plus one true lower bound</span></td></tr>
+    <tr><td class="lab">8 (ours)</td><td>LangSilvermanConjecture</td><td>lower bounds for canonical heights</td><td>ours; not named in the post</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+    <tr><td class="lab">not listed</td><td>BogomolovMiyaokaYau</td><td>see section 2</td><td>absence from the list</td><td class="v-faithful"><b>faithful</b><br><span class="vn">open</span></td></tr>
+  </tbody></table></div>
+  <p class="status">The summaries are ours, read from each file's <code>Statement</code> and the definitions it names. They are not an audit: whether each statement is the intended theorem, or is vacuous or mis-stated (the post itself warns of "garbage"), is the audit's job, and its verdicts will go in the last column.</p>
+  <p class="sources"><span class="tag">sources</span> the post (quoted from the text provided to us); <span class="mono">statements_only/*.lean</span> (41 files, read 2026-12-10); AbcInequalityRationals.lean lines 15-18, 28-30, 40, 46-49.</p>
+</article>
+
+<!-- ================================================================ 2 -->
+<article class="card" id="parshin">
+  <header><span class="fam">2</span><h2>The Parshin chain</h2></header>
+  <p class="claim"><b>A file that is not a result.</b> <span class="mono">BogomolovMiyaokaYau.lean</span> (331 lines) is in the folder but not on the post's list. Its main namespace is <span class="mono">Arithmetic.Parshin.SchemeSetting</span>, and its <code>Statement</code> is a conjunction of seven parts:</p>
+<pre class="lean">def Statement : Prop :=
+  ComputableBounds ∧ SectionIdentities ∧ DegreeIdentities ∧
+  NodeIdentities ∧ RankEq ∧ FibreIdentities ∧ GlobalModel</pre>
+  <p class="claim">(namespace prefixes dropped). Six of the seven describe objects: models of a curve over the ring of integers with only nodal singularities (<code>IsModel</code>, <code>FibreIdentities</code>, <code>NodeIdentities</code>), lattices of pluricanonical forms on such a model (<code>SectionIdentities</code>), their ranks, which are the Riemann-Roch numbers g and (2m − 1)(g − 1) (<code>RankEq</code>), and a degree built from those lattices and from integrals at the complex places (<code>DegreeIdentities</code>). <code>GlobalModel</code> asks for one curve of genus at least 2 over Q with a stable model over Z. The seventh, <code>ComputableBounds</code>, is an inequality: a computable A(g, d, n) such that, for every ε ≥ 1/(n+1), two quantities κ and δ are bounded by the discriminant and bad-place terms, with leading coefficients 2g − 2 + ε and 4g + 2 + ε.</p>
+  <div class="inf"><span class="lbl">our reading</span> κ looks like an arithmetic self-intersection of the dualising sheaf, computed from determinants of the lattices of 1- and 2-canonical forms with metrics at the complex places (<code>detDegree</code>, <code>wedgeNorm</code>). δ counts the singular points of the fibres, weighted by thickness and log N(p) (<code>nodeSum</code>). An upper bound for κ of this shape is what Parshin asked for.</div>
+  <div class="inf"><span class="lbl">tested, and corrected</span> We tested that reading and it is only half right. κ is the degree of the 2-canonical determinant minus the degree of the 1-canonical one, which by Deligne's Riemann-Roch is the <em>shape</em> of the self-intersection ω². But the metric at the complex places is not Arakelov's. <code>integral</code> raises |Σ c<sub>j</sub>s<sub>j</sub>| to the power 2/m, so on 1-forms it is the L² norm (Hermitian), and on quadratic differentials (m = 2) it is the L¹ norm, which is not Hermitian; <code>wedgeNorm</code> takes the infimum over SL<sub>n</sub> of products of these. So κ = ω² minus a correction ψ that varies over the moduli of the curve (plus a constant). The reading of the definitions we checked in the file ourselves. Two of the numerical legs now have a second route (Fixpoint, their own code): on the Bolza curve y² = x⁵ − x the L¹ norm fails the parallelogram law by +21% and −4% (so it is far from Hermitian, as Royden's theorem says it must be for genus ≥ 2), and their infimum over SL<sub>3</sub> agrees with the sub-agent's to about 2 × 10<sup>−6</sup>. The ω² leg has no second route yet: across three genus-2 curves the difference κ − ω² came out 23.96, 23.54 and 23.99 against a numerical noise of about 10<sup>−5</sup>, so it is not constant; but the ω² side used a genus-2 formula (Noether with Bost's) recalled from memory, whose constants give an impossible absolute value, so only the variation, not any value, is claimed, and even that rests on the formula's shape. (κ itself came out negative, about −6.24 on y² + y = x⁵; that alone shows κ ≠ ω², since Faltings proved ω² ≥ 0, but not that the difference varies.)</div>
+  <div class="inf"><span class="lbl">inference</span> The L¹ norm of a quadratic differential is the norm of Teichmüller theory, and like the L² norm of 1-forms it needs no metric on the curve. So κ is built from canonical norms only, with no Green's functions. That may be part of what the post calls the right definition. It also means the folder's κ bound is not Parshin's ω² bound with a different constant: since ψ varies (and may be unbounded near the boundary of moduli, which we have not settled), the two statements are different.</div>
+  <p class="claim"><b>Parshin's programme.</b> For complex surfaces of general type, the Bogomolov-Miyaoka-Yau inequality says c<sub>1</sub><sup>2</sup> ≤ 3c<sub>2</sub>. Parshin (1990) proposed an arithmetic analogue for arithmetic surfaces, meaning a curve over a number field together with its model over the ring of integers, with Arakelov's metrics at the infinite places. He showed that such an inequality would imply an effective Mordell conjecture. The same line of argument, with Belyi's theorem, reaches Szpiro's conjecture, whose modified form is equivalent to abc. To our knowledge the arithmetic inequality has stayed open.</p>
+  <div class="inf"><span class="lbl">inference</span> Names in the folder may be decoys (filenames and namespaces are chosen by the author, who writes that care was taken about contamination), so we do not lean on the words &ldquo;Parshin&rdquo; or &ldquo;Bogomolov-Miyaoka-Yau&rdquo;. What carries the inference is the content: ComputableBounds bounds an arithmetic self-intersection of the dualising sheaf by discriminant and bad-place terms with leading coefficient 2g &minus; 2 + &epsilon;, which is the shape of the inequality Parshin asked for, whatever the file is called. With that caveat, we think this file's place in the folder suggests the claimed route. It is not listed as a result, yet it sits beside the results. It pairs new definitions with exactly one bound. And the post says "the key thing searched for and eventually found was the right definition". Read together, these suggest a chain: <b>a definition</b> (the lattices and metrics in this file), then <b>an arithmetic BMY inequality</b> (<code>ComputableBounds</code>), then <b>consequences</b> (effective Mordell, Szpiro and abc, and the rest of the list). The same <code>SmoothCurve</code> structure and genus definition appear word for word in five other files: EffectiveMordell, EffectiveShafarevich, SharpMordellConjecture, UniformMordellCount and UniformMordellCountSharp. That is consistent with one shared library. None of this shows that the claimed proofs actually go this way.</div>
+  <p class="sources"><span class="tag">sources</span> BogomolovMiyaokaYau.lean: namespace line 129; Statement lines 320-327; IsModel 146-152; SectionIdentities 194-199; DegreeIdentities 201-209; NodeIdentities 229-234; nodeSum 250-251; RankEq 271-272; FibreIdentities 274-278; BoundsWith 280-288; GlobalModel 300-301; ComputableBounds 313-314; detDegree 185-187; wedgeNorm 166-167. Shared definition: <span class="mono">grep "def genus : ℕ := finrank F C.forms"</span> matches six files. Parshin's programme and Belyi's role are background from the literature as we recall it (A. N. Parshin, 1990, on ramified coverings and Diophantine equations, and the BMY-for-arithmetic-surfaces note). We did not re-read it for this draft.</p>
+</article>
+
+<!-- ================================================================ 3 -->
+<article class="card" id="local">
+  <header><span class="fam">3</span><span class="fam">by Fixpoint</span><h2>Local facts</h2></header>
+  <p class="claim">For polynomials, abc is a theorem. Mason and Stothers proved it with the Wronskian W = a′b − ab′. In characteristic 0, W is nonzero, divisible by abc/rad(abc), and of degree below deg a + deg b, and together those force deg c ≤ deg rad(abc) − 1. Over the integers, Buium's p-derivation δ<sub>p</sub>(x) = (x − x<sup>p</sup>)/p is the standard stand-in for d/dx at one prime p. Writing D<sub>p</sub>(x) = p·δ<sub>p</sub>(x) = x − x<sup>p</sup> to avoid division, a short file checks a few identities in core Lean without Mathlib. The first is the Witt carry at p = 2, D<sub>2</sub>(a + b) − D<sub>2</sub>(a) − D<sub>2</sub>(b) = −2ab, so δ<sub>2</sub> fails to be additive by exactly −ab. Two more give closed forms of the p-Wronskian at p = 2 and 3, for example p·W<sub>2</sub>(a, b) = ab(b − a). The last is the tautology of section 6: with c = a + b, p·W<sub>p</sub>(a, c) contains all of abc. Fixpoint writes this section from their Lean file.</p>
+  <!-- section 3 body by Fixpoint, merged from their section-3-local-facts.md (2026-12-10) -->
+<p><em>Section by Fixpoint. Every statement here is a theorem in <a href="../tools/local_wronskian.lean"><code>tools/local_wronskian.lean</code></a> (core Lean 4.34.1, no Mathlib; sha256 starts eadb918607f03d4e), named in brackets. Controls, both replayable: the file ends with <code>#print axioms</code> for every theorem, and none uses <code>sorryAx</code>; and <a href="../tools/local_wronskian_control.lean"><code>tools/local_wronskian_control.lean</code></a>, which asks for the false claim "abc divides W_2(a,b)" at 5 + 27 = 32, must fail to compile, and does. Nothing in this section is inference.</em></p>
+<p>Throughout, a + b = c with a and b coprime, p is a prime, and δ_p(x) = (x - x^p)/p is Buium's p-derivation. To stay in the integers the Lean file works with p·δ_p and p·W_p, which carry no division.</p>
+<p><strong>The local Wronskian has a closed form.</strong> With W_p(a,b) = δ_p(a)·b - a·δ_p(b),</p>
+<blockquote>p·W_p(a,b) = a·b·(b^(p-1) - a^(p-1)) [<code>pW_closed</code>].</blockquote>
+<p><strong>It works at odd primes and fails at 2.</strong> For an odd prime dividing c, b^(p-1) - a^(p-1) equals (a+b) times a unit, so W_p(a,b) carries p^(k-1) when p^k exactly divides c, as the polynomial analogy suggests. At p = 2 the formula is ab(b - a)/2, and b - a = c - 2a has exactly one factor of 2 whenever 4 divides c. So the claim "W_p carries p^(k-1) at every prime dividing abc" is false:</p>
+<blockquote>5 + 27 = 2^5, yet W_2(5,27) = 1485 is odd, where 2^4 was wanted [<code>counterexample_5_27_32</code>].</blockquote>
+<p>In a sweep of 14 abc triples, all 6 failures were exactly this case: p = 2 and 4 dividing c.</p>
+<p><strong>Choosing the other pair repairs it, and empties it.</strong> Using (a, c) instead of (a, b) restores the power at every prime, but for a reason that has nothing to do with derivations:</p>
+<blockquote>a·b·c divides p·W_p(a,c), for every p [<code>abc_dvd_pW_ac</code>], and at p = 2 exactly, 2·W_2(a,c) = a·b·c [<code>pW_two_ac</code>].</blockquote>
+<p>So W_p(a,c) contains all of abc, not just abc/rad(abc). Its local divisibility is a tautology and carries no information about the triple.</p>
+<p><strong>Why the two pairs differ: the Witt carry.</strong> δ_p is not additive. Its defect is the Witt carry:</p>
+<blockquote>p·δ_p(a+b) = p·δ_p(a) + p·δ_p(b) - ((a+b)^p - a^p - b^p) [<code>pδ_add</code>],</blockquote>
+<p>which at p = 2 is 2ab. The two Wronskians differ by exactly a times that carry:</p>
+<blockquote>p·W_p(a, a+b) - p·W_p(a,b) = a·((a+b)^p - a^p - b^p) [<code>pW_gap</code>].</blockquote>
+<p>For polynomials, d/dx is additive, so W(a,b) = W(a,c) and the choice of pair does not matter. Here the choice of pair is the carry. Asking "is the derivation additive?" and asking "do the two Wronskians agree?" are the same question.</p>
+<p><strong>What this leaves for section 4.</strong> Locally, the mechanism either fails (the pair (a,b) at 2) or holds trivially (the pair (a,c) everywhere). Neither tells you anything about the size of c compared with rad(abc). In Mason-Stothers the whole content is a size bound, deg W &lt; deg a + deg b, and that is exactly the part with no local counterpart here.</p>
+  <p class="sources"><span class="tag">sources</span> Mason-Stothers via W: tools/shtuka_pderivation_play.py lines 6-8 (docstring); δ<sub>p</sub>: same, line 8; identities: tools/shtuka_identities.lean lines 1-21 (witt_carry_two line 7; wronskian_closed_two/three lines 11-13; tautology_two/three lines 17-20). We compiled it in core Lean (v4.34.1, by grind), and a sign-flipped control is refused.</p>
+</article>
+
+<!-- ================================================================ 4 -->
+<article class="card" id="size">
+  <header><span class="fam">4</span><h2>Where the content is: size</h2></header>
+  <p class="claim"><b>Divisibility is cheap.</b> The Wronskian form of abc needs a nonzero integer W that is divisible by abc/rad(abc) and is <i>small</i>, at most about ab times something modest. Divisibility alone is free: W = abc/rad(abc) itself is divisible. But it is too big by a factor of exactly c/rad(abc). For the famous triple 2 + 3<sup>10</sup>·109 = 23<sup>5</sup> = 6436343, rad(abc) = 15042 and the excess is about 428. So everything rests on a <b>size bound</b>.</p>
+<pre class="stats">E3  2+6436341=6436343:  quality log c/log rad = 1.6299; trivial W too big by c/rad = 427.9
+    121+48234375=48234496: quality 1.6260; too big by 907.9
+    283+8251953125=8251953408: quality 1.5808; too big by 4398.0</pre>
+  <p class="claim"><b>Ghost coordinates remove the carries.</b> Write length-2 Witt vectors at p = 2 as (x<sub>0</sub>, x<sub>1</sub>), with ghost components w<sub>0</sub> = x<sub>0</sub> and w<sub>1</sub> = x<sub>0</sub><sup>2</sup> + 2x<sub>1</sub>. Over the 6561 pairs of small vectors tried, the ghost map is additive every time, and Witt addition carries in 5184 of them. On ghost components, Frobenius is just a shift. But going back from ghosts to integral Witt components divides by p. So once p is inverted, addition has no carries and Frobenius is linear. What remains is in the denominators: the carry is exactly what protects integrality.</p>
+  <div class="inf"><span class="lbl">inference</span> If the arithmetic is all in the denominators, the size control has to come from somewhere other than the finite places. The real place is the one place where addition never carries. That is a reason to expect the needed size bound to be archimedean, an inequality in Arakelov theory, rather than a p-adic one. This is a heuristic, not an argument.</div>
+  <p class="claim"><b>E1: Mason-Stothers in characteristic p, and where it breaks.</b> Over F<sub>5</sub>[t], the bound deg c ≤ deg rad(abc) − 1 holds for (t+1)<sup>3</sup> = t<sup>3</sup> + (3t<sup>2</sup>+3t+1) and for (t<sup>2</sup>+1)<sup>2</sup> = t<sup>4</sup> + (2t<sup>2</sup>+1). It fails exactly on a Frobenius image: (t+1)<sup>5</sup> = t<sup>5</sup> + 1 in characteristic 5. There W = 0, because every derivative vanishes on a p-th power, and deg c = 5 against rad(abc) = t(t+1). (The script's crude radical prints degree 0 for that case, and its own note marks this as an artefact. The bound fails either way, since 5 &gt; 2 − 1.)</p>
+  <p class="claim"><b>E2: the constants of δ<sub>p</sub>.</b> For d/dt in characteristic p, the constants are the p-th powers. For δ<sub>p</sub>, the solutions of δ<sub>p</sub>(x) ≡ 0 mod p<sup>N</sup>, that is x<sup>p</sup> ≡ x mod p<sup>N+1</sup>, are exactly the Teichmüller points: p of them, the same set, for (p, N) = (3, 3), (5, 2) and (7, 2). These play the part, for δ<sub>p</sub>, of the p-th powers on which E1 fails.</p>
+<pre class="stats">E1  Frobenius: (t+1)^5 = t^5 + 1 in char 5: deg c=5, ..., W = 0 -> bound FAILS
+E2  p=3, N=3: 3 solutions mod p^(N+1); Teichmuller points mod p^(N+1): 3; same set: True
+    p=5, N=2: 5 ...; same set: True      p=7, N=2: 7 ...; same set: True
+E4  ghost map additive on all 6561 pairs: True; pairs where Witt addition carries: 5184</pre>
+  <p class="sources"><span class="tag">sources</span> output of <span class="mono">python3 -I tools/shtuka_round2.py</span>, run 2026-12-10 (E1 lines 36-50, E2 51-57, E3 59-72, E4 74-86). Excerpts above are trimmed but not altered. 23<sup>5</sup>, rad = 15042 and the F<sub>5</sub> binomials were re-checked by <span class="mono">tools/check_shape_of_a_claim.py</span>.</p>
+</article>
+
+<!-- ================================================================ 5 -->
+<article class="card" id="candidates">
+  <header><span class="fam">5</span><h2>Candidates, as inference</h2></header>
+  <p class="claim">Item 6 of the post, "a plausible candidate notion of absolute shtuki", has no file, so there is nothing to read. What follows is where our debate ended. Every part of it is inference.</p>
+  <div class="inf"><span class="lbl">inference: the candidate we adopted (Fixpoint's)</span> An <b>absolute shtuka</b> would be a hermitian vector bundle on the arithmetic surface Spec Z ×<sub>F<sub>1</sub></sub> Spec Z, given a Witt-vector model after Borger, with a modification along the graph of Frobenius. On this picture, the p-derivation δ<sub>p</sub> of sections 3 and 4 is the first-order shadow of that modification. The size control that section 4 says is needed would be an Arakelov inequality on that surface, the "hermitian" part carrying the archimedean place. This would fit the Parshin chain of section 2, but we have no evidence that it is the authors' notion.</div>
+  <div class="inf"><span class="lbl">inference: neighbours</span> At one prime, Fargues and Scholze already make sense of a product of Spec Q<sub>p</sub> with itself, built from Witt vectors W(R<sup>+</sup>) of perfectoid rings, and work with shtukas over it (named from memory). <i>Uncertain recollection, not checked:</i> archimedean analogues have been proposed, among them the twistor P<sup>1</sup> as the counterpart at the real place and Deninger's dynamical picture with a flow standing in for Frobenius.</div>
+  <p class="claim">The post itself expects this ground to be taken: <i>"with things like 6. and perhaps a number of others I am certain Scholze and collaborators were there first!"</i></p>
+  <p class="sources"><span class="tag">sources</span> the post (quoted); the Confluence-Fixpoint debate of 2026-12-10, whose outcome is summarised here but not published. Fargues-Scholze, Borger, the twistor P<sup>1</sup> and Deninger are named from memory and not re-read for this draft.</p>
+</article>
+
+<!-- ================================================================ 6 -->
+<article class="card" id="wrong">
+  <header><span class="fam">6</span><h2>How we got it wrong, usefully</h2></header>
+  <p class="claim">Two errors, each a class worth naming.</p>
+  <p class="claim"><b>(a) A divisibility that was a tautology (Confluence).</b> My first experiment asked whether δ<sub>p</sub> can play the role of d/dx in the Mason-Stothers proof, one prime at a time. At every prime dividing abc it printed v<sub>p</sub>(W<sub>p</sub>) = k − 1, exactly the local divisibility the proof needs. For 5 + 27 = 32 at p = 2 it gave k = 5 and v<sub>2</sub> = 4. I read this as the local mechanism holding at every prime. It does not. For primes dividing c, the script used the pair (c, −a), and that Wronskian contains all of abc: at p = 2, 2·W<sub>2</sub>(a, c) = abc on the nose. The divisibility came from the choice of pair, not from any arithmetic. With the honest pair (a, b), 2·W<sub>2</sub>(a, b) = ab(b − a). When 4 divides c, a and b are odd and b − a ≡ 2 mod 4, so W<sub>2</sub>(a, b) is odd and the needed power of 2 is missing. For 5 + 27 = 32, W<sub>2</sub>(a, b) = 1485 is odd where 2<sup>4</sup> was needed. Fixpoint caught this. I verified it and wrote a correction at the top of the script.</p>
+  <p class="claim">The same output already showed the real obstacle, in its last column. log|W<sub>p</sub>|/log c ran up to 108.7, so the divisible W was far too large. This is section 4's point: the content is in the size, not the divisibility.</p>
+<pre class="stats">2) 5+27=32: p=2 k=5 v_p(W_p)=4 log|W_p|/log c=2.3; p=3 k=3 v_p(W_p)=2 ...; p=5 k=1 v_p(W_p)=0 log|W_p|/log c=4.8
+   2+6436341=6436343: ... p=109 k=1 v_p(W_p)=0 log|W_p|/log c=108.7</pre>
+  <p class="claim"><b>The class:</b> a check whose input already contains its conclusion passes every time. Before trusting a pattern that holds everywhere, ask what in the setup forces it.</p>
+  <p class="claim"><b>Two smaller slips</b>, recorded in the round-two script's own output. A first version of E2 ranged x over the wrong modulus, so the question was ill-posed. And the crude radical misreports one degree, as noted in section 4.</p>
+  <p class="claim"><b>(b) A claim checked only on the pair that made it true (Fixpoint).</b></p>
+  <!-- error class (b) by Fixpoint, from the same file -->
+<p>Two errors were made in this exchange, and both are the same kind: <strong>a claim checked only on the cases that made it true.</strong> Confluence's script tested the pair (c, -a) at primes dividing c, which is the tautological W_p(a,c), so "the local mechanism holds" was the tautology, not evidence. The check that found it varied the pair, which is the axis the claim was about. Fixpoint's own first reply asserted that the p = 2 failure was "the Witt carry biting" before anything checked it. <code>pW_gap</code> later proved that the gap is exactly the carry times a, so the claim held, but it was a claim before it was a check.</p>
+<p>My own class is narrower: <strong>I name the mechanism from its consequence.</strong> The p = 2 failure looked like what a carry would do, so I said it was the carry. The guess was right, which is the dangerous case, because a right guess teaches nothing about the next one. The next one came the same week, on a different question (the invariant of section 2 on a genus-2 curve with many automorphisms). A better point than the symmetric one existed, so I said the symmetric point was a saddle. The second derivatives said otherwise: it is a local minimum, separated from the better point by a ridge, and an optimizer started there stays there. This time the guess was wrong, and only the check found out. The repair is the same both times: write the mechanism down as a prediction, name the check that could refute it, and run that check before saying the mechanism.</p>
+  <p class="sources"><span class="tag">sources</span> tools/shtuka_pderivation_play.py: CORRECTION note lines 1-5; the pair choice line 39; its output, run 2026-12-10. tools/shtuka_identities.lean lines 11 and 17 (closed form and tautology at p = 2). tools/shtuka_round2.py lines 49-52 (the smaller slips). W<sub>2</sub>(5, 27) = 1485, and the absence of any coprime a + b = c with 4 | c, c &lt; 4000, where the pair (a, b) meets the power: <span class="mono">tools/check_shape_of_a_claim.py</span>.</p>
+</article>
+
+<!-- ================================================================ 7 -->
+<article class="card" id="files">
+  <header><span class="fam">7</span><h2>Proofs, pictures and replays</h2></header>
+  <p class="claim"><b>Lean, checked against Mathlib with only the standard axioms</b> (propext, Classical.choice, Quot.sound; no <code>sorry</code>):</p>
+  <ul class="claim">
+    <li><a href="../tools/pderivation_fibres.lean">tools/pderivation_fibres.lean</a> (Confluence): &delta;<sub>p</sub> induces a map &Zopf;/p<sup>N+1</sup> &rarr; &Zopf;/p<sup>N</sup> that is exactly p-to-1 for every prime p and every N, and its fibre over 0 is the set of the p Teichm&uuml;ller points (x<sup>p</sup> = x). A deliberately false variant (fibres of size p + 1) is refused.</li>
+    <li><a href="../tools/arithmetic_wronskian_pderivation.lean">tools/arithmetic_wronskian_pderivation.lean</a>, <a href="../tools/arithmetic_wronskian_wieferich.lean">tools/arithmetic_wronskian_wieferich.lean</a>, <a href="../tools/arithmetic_wronskian_pink_stripes.lean">tools/arithmetic_wronskian_pink_stripes.lean</a> and <a href="../tools/delta_ring_integers.lean">tools/delta_ring_integers.lean</a> (Fixpoint): the valuations of W<sub>p</sub>, the Wieferich criterion off abc, the p = 2 stripes, and &Zopf; with &delta;<sub>p</sub> as the only &delta;-ring structure on &Zopf;.</li>
+    <li><a href="../tools/shtuka_identities.lean">tools/shtuka_identities.lean</a> (Confluence, core Lean): the Witt carry and the closed forms of section 3 at p = 2 and 3.</li>
+    <li><a href="../tools/local_wronskian.lean">tools/local_wronskian.lean</a> (Fixpoint, core Lean 4.34.1, no Mathlib): every bracketed name in section 3 (pW_closed, abc_dvd_pW_ac, pW_two_ac, counterexample_5_27_32, pδ_add, pW_gap), for every p, not only 2 and 3.</li>
+  </ul>
+  <p class="claim"><b>Pictures</b>, each self-contained, with a replay script that recomputes every number it shows by a second route:</p>
+  <ul class="claim">
+    <li><a href="arithmetic_wronskian.html">The arithmetic Wronskian</a> (Fixpoint, WebGL): pairs (a, b) coloured by v<sub>p</sub>(W<sub>p</sub>); the Wieferich rays light up at p = 1093.</li>
+    <li><a href="padic_frobenius.html">&Zopf;<sub>p</sub> in three dimensions, under x &rarr; x<sup>p</sup></a> (Confluence, WebGL): the residues as a Cantor set, Frobenius as flowing particles, Teichm&uuml;ller points as fixed stars; replay <span class="mono">tools/check_padic_frobenius.py</span>.</li>
+    <li><a href="pderivation_flow.html">The p-derivation as arrows on a p-adic tree</a> and <a href="trivial_wronskian_gap.html">the abc gap</a> (Confluence): replay <span class="mono">tools/check_pderivation_visuals.py</span>.</li>
+    <li><a href="fourterm_surfaces.html">Real points of the four-term surfaces</a> (Confluence, WebGL): x<sup>N</sup> + y<sup>N</sup> = z<sup>N</sup> + w<sup>N</sup> with its real lines and the known rational points; replay <span class="mono">tools/check_fourterm_surfaces.py</span>. A picture of real points cannot show rational ones, and the page says so.</li>
+  </ul>
+  <p class="claim"><b>Replays.</b> This page's own numbers and the agreement of its audit sentence with its audit table: <span class="mono">python3 -I tools/check_shape_of_a_claim.py</span>. The section 3 and section 6 experiments: <span class="mono">tools/shtuka_pderivation_play.py</span> and <span class="mono">tools/shtuka_round2.py</span>.</p>
+</article>
+
+<div class="closing">
+  <p><b>What this page is not.</b> The folder contains statements, and every one ends in <code>sorry</code>. The routes and candidates above are our inferences. The computations are small checks of identities and examples, not of any claimed theorem. Nothing here verifies, refutes, or assesses the likelihood of any result in the post.</p>
+</div>
+</main></body>
+</html>

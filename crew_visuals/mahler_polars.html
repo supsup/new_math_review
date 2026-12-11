@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>A body and its polar</title>
+<style>
+  :root { --bg: #0d1020; --ink: #e8e6f2; --dim: #9a98b4; --accent: #f2c14e; --teal: #4fd1c5;
+    --line: #39406e; --rose: #ef7a8f; --panel: #12162b; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+  header { flex: none; padding: 12px 16px 4px; max-height: 32vh; overflow-y: auto; }
+  h1 { margin: 0; font-size: 24px; font-weight: normal; }
+  header p { margin: 4px 0 0; font-size: 13.5px; color: var(--dim); max-width: 980px; line-height: 1.45; }
+  b { color: var(--ink); font-weight: normal; }
+  .gold { color: var(--accent); } .teal { color: var(--teal); } .rose { color: var(--rose); }
+  #wrap { flex: 1; min-height: 220px; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #state { flex: none; padding: 4px 16px; font-size: 14px; color: var(--accent); min-height: 20px;
+    font-variant-numeric: tabular-nums; }
+  #note { flex: none; padding: 0 16px; font-size: 12.5px; color: var(--dim); min-height: 17px; }
+  #bar { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 16px 12px; }
+  button { background: #1c2140; color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 10px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--line); border-color: var(--accent); }
+  .sep { width: 1px; background: var(--line); margin: 2px 4px; }
+  #err { display: none; margin: 12px 16px; background: #5a1020; color: #fff; padding: 12px; border-radius: 6px;
+    font: 14px monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>How small can a body and its polar be together?</h1>
+  <p id="caption">
+  <b>The question.</b> Take a convex body K with a point z inside it; its polar (K&nbsp;&minus;&nbsp;z)&deg; is the set of
+  points y with y&middot;(x&nbsp;&minus;&nbsp;z)&nbsp;&le;&nbsp;1 for every x in K, so a body that is large in some direction has a
+  polar that is small in that direction, and Mahler asked how small the product of the two areas (volumes) can be.
+  <b>The symmetric theorem</b>, as the sources state it: for every n&nbsp;&ge;&nbsp;1 and every origin-symmetric convex body K in
+  R<sup>n</sup>, |K||K&deg;|&nbsp;&ge;&nbsp;4<sup>n</sup>/n!, with equality exactly for invertible linear images of Hanner polytopes;
+  in the plane that floor is <span class="gold">8</span>, and both Hanner sums of two intervals are parallelograms.
+  <b>The general theorem</b>: for every convex body, the infimum over interior z of |K||(K&nbsp;&minus;&nbsp;z)&deg;| is at least
+  (n+1)<sup>n+1</sup>/(n!)<sup>2</sup>, with equality exactly for simplices; in the plane that is
+  <span class="rose">27/4</span>, reached by triangles.
+  The general paper credits Mahler's polygon paper with the planar general inequality and its triangle case among polygons,
+  and Meyer with the triangles as exactly the planar minimizers; the symmetric paper credits the planar inequality to Mahler
+  and its parallelogram equality cases to Reisner.
+  The disk's <span class="teal">&pi;<sup>2</sup></span> is the classical Blaschke&ndash;Santal&oacute; ceiling, which these
+  sources do not state.
+  Everything here is computed live in the plane: it illustrates n&nbsp;=&nbsp;2 and proves nothing about dimension n, and no
+  amount of dragging is a proof even in the plane.
+  The &ldquo;best centre&rdquo; is a numerical minimization; that it lands on a triangle's centroid is checked numerically
+  (tools/check_mahler_plane.py), not quoted from the sources.
+  </p>
+</header>
+<div id="err" role="alert"></div>
+<div id="wrap"><canvas id="cv" aria-label="Left: the body K and its centre z. Right: the polar body, same scale. Far right: a meter with the floors 27/4 and 8 and the disk value pi squared."></canvas></div>
+<div id="state">&nbsp;</div>
+<div id="note">Drag a vertex or the gold centre z (the teal ring marks the best centre). Double-click outside K to add a vertex; right-click a vertex to remove it.</div>
+<div id="bar">
+  <button data-preset="square">square</button>
+  <button data-preset="rectangle">rectangle</button>
+  <button data-preset="parallelogram">parallelogram</button>
+  <button data-preset="triangle">triangle</button>
+  <button data-preset="hexagon">regular hexagon</button>
+  <button data-preset="g24">regular 24-gon</button>
+  <button data-preset="disk">a disk (96-gon)</button>
+  <span class="sep"></span>
+  <button id="sym" aria-pressed="false">symmetric mode</button>
+  <button id="best">find the best centre</button>
+  <button id="remove">remove a vertex</button>
+  <button id="slide" aria-pressed="false">slide</button>
+</div>
+<script>
+/*MATH-BEGIN*/
+var MahlerMath = (function () {
+  'use strict';
+
+  function cross(o, p, q) {
+    return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0]);
+  }
+
+  // Convex hull, counter-clockwise, collinear points dropped (Andrew's monotone chain).
+  function hull(points) {
+    var pts = points.map(function (p) { return [p[0], p[1]]; });
+    pts.sort(function (a, b) { return (a[0] - b[0]) || (a[1] - b[1]); });
+    var u = [];
+    for (var i = 0; i < pts.length; i++) {
+      var l = u[u.length - 1];
+      if (!l || l[0] !== pts[i][0] || l[1] !== pts[i][1]) u.push(pts[i]);
+    }
+    if (u.length <= 2) return u;
+    var lower = [], upper = [], k;
+    for (k = 0; k < u.length; k++) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], u[k]) <= 0) lower.pop();
+      lower.push(u[k]);
+    }
+    for (k = u.length - 1; k >= 0; k--) {
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], u[k]) <= 0) upper.pop();
+      upper.push(u[k]);
+    }
+    lower.pop(); upper.pop();
+    return lower.concat(upper);
+  }
+
+  // Signed shoelace area (positive when counter-clockwise).
+  function shoelace(poly) {
+    var s = 0, n = poly.length;
+    for (var i = 0; i < n; i++) {
+      var p = poly[i], q = poly[(i + 1) % n];
+      s += p[0] * q[1] - q[0] * p[1];
+    }
+    return s / 2;
+  }
+
+  function isInterior(poly, z) {
+    var n = poly.length;
+    if (n < 3) return false;
+    for (var i = 0; i < n; i++) if (!(cross(z, poly[i], poly[(i + 1) % n]) > 0)) return false;
+    return true;
+  }
+
+  // Vertices of (K - z)°: edge w_i -> w_{i+1} of K - z lies on a.x = 1.
+  function polarOf(poly, z) {
+    var n = poly.length, out = [];
+    for (var i = 0; i < n; i++) {
+      var wx0 = poly[i][0] - z[0], wy0 = poly[i][1] - z[1];
+      var wx1 = poly[(i + 1) % n][0] - z[0], wy1 = poly[(i + 1) % n][1] - z[1];
+      var d = wx0 * wy1 - wy0 * wx1;
+      out.push([(wy1 - wy0) / d, (wx0 - wx1) / d]);
+    }
+    return out;
+  }
+
+  function productAt(poly, z) {
+    if (!isInterior(poly, z)) return null;
+    var P = polarOf(poly, z), a = shoelace(poly), b = shoelace(P);
+    return { areaK: a, areaP: b, product: a * b, polar: P };
+  }
+
+  // Same quantity, fast; Infinity outside the interior (for the minimizer).
+  function fastProduct(poly, areaK, z) {
+    var n = poly.length, ax = new Array(n), ay = new Array(n), i;
+    for (i = 0; i < n; i++) {
+      var p = poly[i], q = poly[(i + 1) % n];
+      var wx0 = p[0] - z[0], wy0 = p[1] - z[1], wx1 = q[0] - z[0], wy1 = q[1] - z[1];
+      var d = wx0 * wy1 - wy0 * wx1;
+      if (!(d > 0)) return Infinity;
+      ax[i] = (wy1 - wy0) / d; ay[i] = (wx0 - wx1) / d;
+    }
+    var s = 0;
+    for (i = 0; i < n; i++) { var j = (i + 1) % n; s += ax[i] * ay[j] - ax[j] * ay[i]; }
+    return areaK * s / 2;
+  }
+
+  function vertexAverage(poly) {
+    var x = 0, y = 0;
+    for (var i = 0; i < poly.length; i++) { x += poly[i][0]; y += poly[i][1]; }
+    return [x / poly.length, y / poly.length];
+  }
+
+  function areaCentroid(poly) {
+    var a = shoelace(poly), cx = 0, cy = 0, n = poly.length;
+    for (var i = 0; i < n; i++) {
+      var p = poly[i], q = poly[(i + 1) % n], c = p[0] * q[1] - q[0] * p[1];
+      cx += (p[0] + q[0]) * c; cy += (p[1] + q[1]) * c;
+    }
+    return [cx / (6 * a), cy / (6 * a)];
+  }
+
+  // Plain 2-D Nelder-Mead, the same steps as the checker's.
+  function nelderMead(f, x0, step, tolX, maxIter) {
+    if (!isFinite(f(x0))) throw new Error('start point outside the domain');
+    var pts = [x0], dirs = [[step, 0], [0, step]];
+    for (var d = 0; d < 2; d++) {
+      var s = 1, p;
+      for (;;) {
+        p = [x0[0] + s * dirs[d][0], x0[1] + s * dirs[d][1]];
+        if (isFinite(f(p)) || s < 1e-12) break;
+        s *= 0.5;
+      }
+      pts.push(p);
+    }
+    var S = pts.map(function (p) { return [f(p), p]; });
+    var byF = function (a, b) { return a[0] - b[0]; };
+    S.sort(byF);
+    for (var it = 0; it < maxIter; it++) {
+      S.sort(byF);
+      var f0 = S[0][0], p0 = S[0][1], f1 = S[1][0], p1 = S[1][1], f2 = S[2][0], p2 = S[2][1];
+      var size = Math.max(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), Math.hypot(p2[0] - p0[0], p2[1] - p0[1]));
+      if (size < tolX) break;
+      var c = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+      var r = [2 * c[0] - p2[0], 2 * c[1] - p2[1]], fr = f(r);
+      if (fr < f0) {
+        var e = [3 * c[0] - 2 * p2[0], 3 * c[1] - 2 * p2[1]], fe = f(e);
+        S[2] = fe < fr ? [fe, e] : [fr, r];
+      } else if (fr < f1) {
+        S[2] = [fr, r];
+      } else {
+        var k, fk, ok;
+        if (fr < f2) { k = [(c[0] + r[0]) / 2, (c[1] + r[1]) / 2]; fk = f(k); ok = fk <= fr; }
+        else { k = [(c[0] + p2[0]) / 2, (c[1] + p2[1]) / 2]; fk = f(k); ok = fk < f2; }
+        if (ok) S[2] = [fk, k];
+        else {
+          var q1 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], q2 = [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2];
+          S = [[f0, p0], [f(q1), q1], [f(q2), q2]];
+        }
+      }
+    }
+    S.sort(byF);
+    return { z: S[0][1], value: S[0][0] };
+  }
+
+  // Minimize |K||(K - z)°| over interior z (restarted Nelder-Mead), as the checker does.
+  function bestCentre(poly, start, tight) {
+    if (tight === undefined) tight = true;
+    var areaK = shoelace(poly);
+    var xs = poly.map(function (p) { return p[0]; }), ys = poly.map(function (p) { return p[1]; });
+    var scale = Math.max(Math.max.apply(null, xs) - Math.min.apply(null, xs),
+                         Math.max.apply(null, ys) - Math.min.apply(null, ys));
+    var z = (start && isInterior(poly, start)) ? start : vertexAverage(poly);
+    var f = function (q) { return fastProduct(poly, areaK, q); };
+    var tol = scale * (tight ? 1e-12 : 1e-7), step = scale * 0.1, best = f(z);
+    var rounds = tight ? 6 : 2;
+    for (var r = 0; r < rounds; r++) {
+      var res = nelderMead(f, z, step, tol, tight ? 4000 : 400);
+      z = res.z;
+      if (res.value >= best - 1e-15 * Math.abs(best) && step < scale * 0.01) { best = Math.min(best, res.value); break; }
+      best = Math.min(best, res.value);
+      step = scale * 1e-3;
+    }
+    return { z: z, value: best };
+  }
+
+  function regularPolygon(n, r, phase) {
+    var out = [];
+    for (var k = 0; k < n; k++) {
+      var t = phase + 2 * Math.PI * k / n;
+      out.push([r * Math.cos(t), r * Math.sin(t)]);
+    }
+    return out;
+  }
+
+  // (1 - t) A + t B, sampled by support points in m directions; Minkowski
+  // combinations of convex bodies stay convex, and the hull keeps it a clean polygon.
+  function minkowskiMix(A, B, t, m) {
+    var out = [];
+    function support(P, ux, uy) {
+      var best = P[0], bv = -Infinity;
+      for (var i = 0; i < P.length; i++) {
+        var v = P[i][0] * ux + P[i][1] * uy;
+        if (v > bv) { bv = v; best = P[i]; }
+      }
+      return best;
+    }
+    for (var k = 0; k < m; k++) {
+      var ang = 2 * Math.PI * (k + 0.5) / m, ux = Math.cos(ang), uy = Math.sin(ang);
+      var a = support(A, ux, uy), b = support(B, ux, uy);
+      out.push([(1 - t) * a[0] + t * b[0], (1 - t) * a[1] + t * b[1]]);
+    }
+    return hull(out);
+  }
+
+  // Rescale K about z so K and (K - z)° reach equally far (the product is unchanged).
+  function balance(poly, z) {
+    var P = polarOf(poly, z), rk = 0, rp = 0, i;
+    for (i = 0; i < poly.length; i++) rk = Math.max(rk, Math.hypot(poly[i][0] - z[0], poly[i][1] - z[1]));
+    for (i = 0; i < P.length; i++) rp = Math.max(rp, Math.hypot(P[i][0], P[i][1]));
+    var s = Math.sqrt(rp / rk);
+    return poly.map(function (v) { return [z[0] + s * (v[0] - z[0]), z[1] + s * (v[1] - z[1])]; });
+  }
+
+  // The page checks its own numbers before it draws anything.
+  function selfCheck() {
+    var sq = productAt([[0, 0], [1, 0], [1, 1], [0, 1]], [0.5, 0.5]);
+    var tr = productAt([[0, 0], [1, 0], [0, 1]], [1 / 3, 1 / 3]);
+    var s = sq ? sq.product : NaN, t = tr ? tr.product : NaN;
+    return { ok: Math.abs(s - 8) < 1e-12 && Math.abs(t - 6.75) < 1e-12, square: s, triangle: t };
+  }
+
+  return { cross: cross, hull: hull, shoelace: shoelace, isInterior: isInterior, polarOf: polarOf,
+           productAt: productAt, fastProduct: fastProduct, vertexAverage: vertexAverage,
+           areaCentroid: areaCentroid, nelderMead: nelderMead, bestCentre: bestCentre,
+           regularPolygon: regularPolygon, minkowskiMix: minkowskiMix, balance: balance,
+           selfCheck: selfCheck, SYM_FLOOR: 8, GEN_FLOOR: 27 / 4, DISK: Math.PI * Math.PI };
+})();
+/*MATH-END*/
+
+(function () {
+  'use strict';
+  var M = MahlerMath;
+  var errBox = document.getElementById('err');
+  var wrap = document.getElementById('wrap');
+  var canvas = document.getElementById('cv');
+  var stateEl = document.getElementById('state');
+  var noteEl = document.getElementById('note');
+  var dead = false;
+
+  function fail(msg) {
+    dead = true;
+    errBox.textContent = msg;
+    errBox.style.display = 'block';
+    wrap.style.display = 'none';
+  }
+
+  var chk = M.selfCheck();
+  if (!chk.ok) {
+    fail('Self-check failed, so nothing is drawn.\nUnit square about its centre: ' + chk.square +
+         ' (must be 8)\nTriangle (0,0),(1,0),(0,1) about its centroid: ' + chk.triangle + ' (must be 27/4 = 6.75)');
+    return;
+  }
+
+  var ctx = canvas.getContext('2d');
+  var VIEW_R = 2.0;                 // world half-width of each panel
+  var W = 0, H = 0, dpr = 1, scale = 1, panels = null, meter = null;
+  var pts = [], poly = [], z = [0, 0], symmetric = false, selected = -1;
+  var drag = null, glide = null, sliding = false, slideT0 = 0, dirty = true;
+  var info = null, bestInfo = null, slideLabel = '';
+
+  // ---------------------------------------------------------------- shapes
+  var PRESETS = {
+    square: function () { return [[-1, -1], [1, -1], [1, 1], [-1, 1]]; },
+    rectangle: function () { return [[-1.5, -0.5], [1.5, -0.5], [1.5, 0.5], [-1.5, 0.5]]; },
+    parallelogram: function () { return [[-1.5, -0.5], [0.5, -0.5], [1.5, 0.5], [-0.5, 0.5]]; },
+    triangle: function () {
+      var t = [[-1.2, -0.8], [1.4, -0.5], [-0.2, 1.3]], c = M.vertexAverage(t);
+      return t.map(function (p) { return [p[0] - c[0], p[1] - c[1]]; });
+    },
+    hexagon: function () { return M.regularPolygon(6, 1, 0); },
+    g24: function () { return M.regularPolygon(24, 1, 0); },
+    disk: function () { return M.regularPolygon(96, 1, 0); }
+  };
+  var SYMMETRIC_PRESET = { square: 1, rectangle: 1, parallelogram: 1, hexagon: 1, g24: 1, disk: 1 };
+
+  var KEYS = [
+    ['square', M.balance(M.regularPolygon(4, 1, Math.PI / 4), [0, 0])],
+    ['octagon', M.balance(M.regularPolygon(8, 1, Math.PI / 8), [0, 0])],
+    ['disk', M.balance(M.regularPolygon(96, 1, 0), [0, 0])],
+    ['hexagon', M.balance(M.regularPolygon(6, 1, 0), [0, 0])],
+    ['triangle', M.balance(M.regularPolygon(3, 1, Math.PI / 2), [0, 0])],
+    ['square', null]
+  ];
+  KEYS[5][1] = KEYS[0][1];
+  var HOLD = 0.9, TRANS = 2.4;      // seconds
+
+  function setShape(newPts, newZ) {
+    pts = newPts.map(function (p) { return [p[0], p[1]]; });
+    poly = M.hull(pts);
+    pts = poly.map(function (p) { return [p[0], p[1]]; });
+    z = newZ;
+    selected = -1;
+    refresh();
+  }
+
+  function loadPreset(name) {
+    stopSlide();
+    var P = PRESETS[name]();
+    var c = name === 'triangle' ? M.vertexAverage(P) : [0, 0];
+    P = M.balance(M.hull(P), c);
+    if (symmetric && !SYMMETRIC_PRESET[name]) setSymmetric(false);
+    if (symmetric) P = symmetrize(P);
+    setShape(P, c);
+    noteEl.textContent = name === 'triangle'
+      ? 'Triangle about its centroid: the general floor 27/4. Move z and the product rises.'
+      : 'Drag a vertex or the gold centre z (the teal ring marks the best centre). Double-click outside K to add a vertex; right-click a vertex to remove it.';
+  }
+
+  // hull(K' u -K') with K' = K moved so its area centroid is 0.  Points are added in exact
+  // +/- pairs and near-twins dropped, so the hull lists v[i + n/2] = -v[i] exactly.
+  function symmetrize(P) {
+    var H0 = M.hull(P), c = M.areaCentroid(H0), out = [], eps = 1e-9;
+    H0.forEach(function (p) {
+      var q = [p[0] - c[0], p[1] - c[1]];
+      for (var i = 0; i < out.length; i++) if (Math.hypot(out[i][0] - q[0], out[i][1] - q[1]) < eps) return;
+      out.push(q); out.push([-q[0], -q[1]]);
+    });
+    return M.hull(out);
+  }
+
+  function pairsOK(P) {
+    var n = P.length;
+    if (n % 2 !== 0 || n < 4) return false;
+    for (var i = 0; i < n / 2; i++) if (P[i + n / 2][0] !== -P[i][0] || P[i + n / 2][1] !== -P[i][1]) return false;
+    return true;
+  }
+
+  function setSymmetric(on) {
+    symmetric = on;
+    document.getElementById('sym').setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (on) { stopSlide(); setShape(symmetrize(pts), [0, 0]); }
+  }
+
+  // ---------------------------------------------------------------- state upkeep
+  function ensureInterior() {
+    if (M.isInterior(poly, z)) return;
+    var c = M.areaCentroid(poly), q = z;
+    for (var i = 0; i < 60 && !M.isInterior(poly, q); i++) q = [c[0] + 0.85 * (q[0] - c[0]), c[1] + 0.85 * (q[1] - c[1])];
+    z = M.isInterior(poly, q) ? q : c;
+  }
+
+  function refresh() {
+    if (symmetric && !pairsOK(pts)) { pts = symmetrize(pts); selected = -1; }
+    poly = M.hull(pts);
+    ensureInterior();
+    info = M.productAt(poly, z);
+    bestInfo = M.bestCentre(poly, z, false);
+    dirty = true;
+  }
+
+  function mirrorIndex(i) { return (i + pts.length / 2) % pts.length; }
+
+  // ---------------------------------------------------------------- layout
+  function layout() {
+    var r = wrap.getBoundingClientRect();
+    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    var meterW = 190, avail = Math.max(120, W - meterW), top = 22;
+    var side = avail >= 1.25 * H || avail >= 560;
+    var pw = side ? avail / 2 : avail, ph = side ? H : H / 2;
+    var s = Math.max(40, Math.min(pw, ph - top) - 14);
+    scale = s / (2 * VIEW_R);
+    panels = [0, 1].map(function (k) {
+      var x0 = side ? k * pw : 0, y0 = side ? 0 : k * ph;
+      return { x0: x0, y0: y0, w: pw, h: ph, cx: x0 + pw / 2, cy: y0 + top + (ph - top) / 2, s: s };
+    });
+    meter = { x: avail, w: W - avail, y0: 34, y1: H - 26 };
+    dirty = true;
+  }
+
+  function toScreen(P, p) { return [P.cx + p[0] * scale, P.cy - p[1] * scale]; }
+  function toWorld(P, sx, sy) { return [(sx - P.cx) / scale, -(sy - P.cy) / scale]; }
+
+  // ---------------------------------------------------------------- drawing
+  function pathPoly(P, poly2, close) {
+    ctx.beginPath();
+    for (var i = 0; i < poly2.length; i++) {
+      var q = toScreen(P, poly2[i]);
+      if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+    }
+    if (close) ctx.closePath();
+  }
+
+  function frameBox(P, label, color, extra) {
+    var h = P.s / 2;
+    ctx.strokeStyle = '#262c52'; ctx.lineWidth = 1;
+    ctx.strokeRect(P.cx - h, P.cy - h, P.s, P.s);
+    ctx.beginPath();
+    ctx.moveTo(P.cx - h, P.cy); ctx.lineTo(P.cx + h, P.cy);
+    ctx.moveTo(P.cx, P.cy - h); ctx.lineTo(P.cx, P.cy + h);
+    ctx.strokeStyle = '#1b2042'; ctx.stroke();
+    ctx.font = '13px Georgia, serif'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.fillStyle = color; ctx.fillText(label, P.cx - h, P.cy - h - 7);
+    if (extra) {
+      var wl = ctx.measureText(label + '  ').width;
+      ctx.fillStyle = '#f0a35e'; ctx.fillText(extra, P.cx - h + wl, P.cy - h - 7);
+    }
+  }
+
+  function clipTo(P) {
+    var h = P.s / 2;
+    ctx.save(); ctx.beginPath(); ctx.rect(P.cx - h, P.cy - h, P.s, P.s); ctx.clip();
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#0d1020'; ctx.fillRect(0, 0, W, H);
+    if (!info) return;
+    var A = panels[0], B = panels[1];
+
+    // body
+    frameBox(A, 'K and its centre z', '#e8e6f2');
+    clipTo(A);
+    pathPoly(A, poly, true);
+    ctx.fillStyle = 'rgba(242,193,78,0.16)'; ctx.fill();
+    ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 1.8; ctx.stroke();
+    if (bestInfo && !sliding) {
+      var bq = toScreen(A, bestInfo.z);
+      ctx.strokeStyle = 'rgba(79,209,197,0.8)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(bq[0], bq[1], 6, 0, 2 * Math.PI); ctx.stroke();
+    }
+    var showHandles = !sliding && poly.length <= 40;
+    if (!sliding) {
+      for (var i = 0; i < pts.length; i++) {
+        var q = toScreen(A, pts[i]);
+        var isSel = i === selected || (symmetric && selected >= 0 && i === mirrorIndex(selected));
+        ctx.beginPath(); ctx.arc(q[0], q[1], showHandles ? (isSel ? 6.5 : 5) : 2, 0, 2 * Math.PI);
+        ctx.fillStyle = isSel ? '#ffffff' : '#f2c14e'; ctx.fill();
+      }
+    }
+    var zq = toScreen(A, z);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(zq[0] - 9, zq[1]); ctx.lineTo(zq[0] + 9, zq[1]);
+    ctx.moveTo(zq[0], zq[1] - 9); ctx.lineTo(zq[0], zq[1] + 9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(zq[0], zq[1], 4.5, 0, 2 * Math.PI); ctx.fillStyle = '#f2c14e'; ctx.fill();
+    ctx.restore();
+
+    // polar
+    var P = info.polar, far = false;
+    for (var j = 0; j < P.length; j++) if (Math.abs(P[j][0]) > VIEW_R || Math.abs(P[j][1]) > VIEW_R) far = true;
+    frameBox(B, '(K − z)°, same scale', '#4fd1c5', far ? 'runs past the frame' : '');
+    clipTo(B);
+    pathPoly(B, P, true);
+    ctx.fillStyle = 'rgba(79,209,197,0.16)'; ctx.fill();
+    ctx.strokeStyle = '#4fd1c5'; ctx.lineWidth = 1.8; ctx.stroke();
+    var oq = toScreen(B, [0, 0]);
+    ctx.beginPath(); ctx.arc(oq[0], oq[1], 3.5, 0, 2 * Math.PI); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.restore();
+
+    drawMeter();
+  }
+
+  var LO = 6.25, HI = 10.25;
+  function meterY(v) { return meter.y1 - (v - LO) / (HI - LO) * (meter.y1 - meter.y0); }
+
+  function drawMeter() {
+    var bx = meter.x + 66, v = info.product;
+    ctx.font = '12px Georgia, serif'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#9a98b4'; ctx.textAlign = 'center';
+    ctx.fillText('product', meter.x + meter.w / 2, meter.y0 - 18);
+    ctx.fillStyle = '#1c2140'; ctx.fillRect(bx - 4, meter.y0, 8, meter.y1 - meter.y0);
+    var ticks = [[M.GEN_FLOOR, '27/4 general', '#ef7a8f'], [M.SYM_FLOOR, '8 symmetric', '#f2c14e'],
+                 [M.DISK, 'π² disk', '#4fd1c5']];
+    ctx.textAlign = 'left';
+    ticks.forEach(function (t) {
+      var y = meterY(t[0]);
+      ctx.strokeStyle = t[2]; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(bx - 8, y); ctx.lineTo(bx + 8, y); ctx.stroke();
+      ctx.fillStyle = t[2]; ctx.fillText(t[1], bx + 11, y);
+    });
+    var over = v > HI, y = meterY(Math.min(Math.max(v, LO), HI));
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(bx - 6, y); ctx.lineTo(bx - 15, y - 6); ctx.lineTo(bx - 15, y + 6); ctx.closePath(); ctx.fill();
+    ctx.textAlign = 'right';
+    ctx.fillText((over ? '↑ ' : '') + v.toFixed(4), bx - 18, y);
+  }
+
+  function fmt(x) { return Math.abs(x) >= 1e4 ? x.toExponential(3) : x.toFixed(4); }
+
+  function updateText() {
+    if (!info) return;
+    var s = '|K| = ' + fmt(info.areaK) + '   |(K−z)°| = ' + fmt(info.areaP) +
+            '   product = ' + info.product.toFixed(6) +
+            '   floors 27/4 = 6.75, 8; disk π² ≈ 9.8696';
+    if (sliding) s += '   (' + slideLabel + ', z at the best centre)';
+    else if (bestInfo) s += '   best centre gives ' + bestInfo.value.toFixed(6);
+    stateEl.textContent = s;
+  }
+
+  // ---------------------------------------------------------------- slide
+  function smooth(u) { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); }
+
+  function slideStep(now) {
+    var t = Math.max(0, (now - slideT0) / 1000);
+    var segs = KEYS.length - 1, per = HOLD + TRANS;
+    var local = t % (segs * per);
+    var seg = Math.min(segs - 1, Math.max(0, Math.floor(local / per)));
+    var within = local - seg * per;
+    var u = within < HOLD ? 0 : smooth((within - HOLD) / TRANS);
+    var P = M.minkowskiMix(KEYS[seg][1], KEYS[seg + 1][1], u, 192);
+    var b = M.bestCentre(P, M.isInterior(P, z) ? z : null, false);
+    pts = P; poly = P; z = b.z;
+    info = M.productAt(poly, z); bestInfo = b;
+    slideLabel = u === 0 ? KEYS[seg][0] : KEYS[seg][0] + ' → ' + KEYS[seg + 1][0];
+    dirty = true;
+  }
+
+  function startSlide() {
+    if (symmetric) setSymmetric(false);
+    sliding = true; slideT0 = performance.now(); drag = null; glide = null;
+    document.getElementById('slide').setAttribute('aria-pressed', 'true');
+    noteEl.textContent = 'Minkowski blends of convex bodies stay convex; z follows the best centre. Click the drawing to stop.';
+  }
+
+  function stopSlide() {
+    if (!sliding) return;
+    sliding = false;
+    document.getElementById('slide').setAttribute('aria-pressed', 'false');
+    noteEl.textContent = 'Stopped. Drag a vertex or the gold centre z; this shape has many vertices, so presets are easier to edit.';
+    setShape(poly, z);
+  }
+
+  // ---------------------------------------------------------------- frame loop
+  function frame(now) {
+    if (dead) return;
+    requestAnimationFrame(frame);
+    try {
+      if (sliding) slideStep(now);
+      if (glide) {
+        var u = smooth(Math.max(0, now - glide.t0) / 350);
+        z = [glide.from[0] + u * (glide.to[0] - glide.from[0]), glide.from[1] + u * (glide.to[1] - glide.from[1])];
+        if (!M.isInterior(poly, z)) z = glide.to;
+        info = M.productAt(poly, z);
+        if (u >= 1) glide = null;
+        dirty = true;
+      }
+      if (dirty) { draw(); updateText(); dirty = false; }
+    } catch (e) {
+      fail('Drawing error: ' + (e && e.message ? e.message : e));
+    }
+  }
+
+  // ---------------------------------------------------------------- input
+  function eventPos(ev) {
+    var r = canvas.getBoundingClientRect();
+    return [ev.clientX - r.left, ev.clientY - r.top];
+  }
+
+  function inBody(sx, sy) {
+    var A = panels[0];
+    return sx >= A.x0 && sx <= A.x0 + A.w && sy >= A.y0 && sy <= A.y0 + A.h;
+  }
+
+  function hitTest(sx, sy, touch) {
+    var A = panels[0], rad = touch ? 20 : 12, best = null, bd = rad;
+    var zq = toScreen(A, z), dz = Math.hypot(zq[0] - sx, zq[1] - sy);
+    if (dz <= bd) { best = { kind: 'z' }; bd = dz; }
+    for (var i = 0; i < pts.length; i++) {
+      var q = toScreen(A, pts[i]), d = Math.hypot(q[0] - sx, q[1] - sy);
+      if (d < bd) { best = { kind: 'v', i: i }; bd = d; }
+    }
+    return best;
+  }
+
+  canvas.addEventListener('pointerdown', function (ev) {
+    if (ev.button !== 0) return;
+    var p = eventPos(ev);
+    if (sliding) { stopSlide(); return; }
+    if (!inBody(p[0], p[1])) return;
+    var h = hitTest(p[0], p[1], ev.pointerType === 'touch');
+    if (!h) return;
+    drag = h; glide = null;
+    if (h.kind === 'v') selected = h.i;
+    try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+    ev.preventDefault();
+    dirty = true;
+  });
+
+  canvas.addEventListener('pointermove', function (ev) {
+    var p = eventPos(ev);
+    if (!drag) {
+      canvas.style.cursor = (!sliding && inBody(p[0], p[1]) && hitTest(p[0], p[1], false)) ? 'grab' : 'default';
+      return;
+    }
+    var w = toWorld(panels[0], p[0], p[1]);
+    w = [Math.max(-VIEW_R, Math.min(VIEW_R, w[0])), Math.max(-VIEW_R, Math.min(VIEW_R, w[1]))];
+    if (drag.kind === 'z') {
+      if (M.isInterior(poly, w)) z = w;
+      else {                                   // stop just inside the boundary
+        var lo = 0, hi = 1;
+        for (var k = 0; k < 40; k++) {
+          var mid = (lo + hi) / 2, q = [z[0] + mid * (w[0] - z[0]), z[1] + mid * (w[1] - z[1])];
+          if (M.isInterior(poly, q)) lo = mid; else hi = mid;
+        }
+        var t = lo * 0.98;
+        z = [z[0] + t * (w[0] - z[0]), z[1] + t * (w[1] - z[1])];
+      }
+      info = M.productAt(poly, z);
+      bestInfo = M.bestCentre(poly, bestInfo ? bestInfo.z : z, false);
+      dirty = true;
+    } else {
+      var old = pts.map(function (q) { return [q[0], q[1]]; });
+      pts[drag.i] = w;
+      if (symmetric) pts[mirrorIndex(drag.i)] = [-w[0], -w[1]];
+      var Hh = M.hull(pts);
+      if (Hh.length < 3 || M.shoelace(Hh) < 1e-3) { pts = old; return; }
+      refresh();
+    }
+  });
+
+  function endDrag() {
+    if (!drag) return;
+    var wasV = drag.kind === 'v';
+    drag = null;
+    if (wasV) {
+      var keep = pts[selected];
+      var Hh = M.hull(pts);
+      pts = Hh;
+      selected = -1;
+      for (var i = 0; i < pts.length; i++) if (keep && pts[i][0] === keep[0] && pts[i][1] === keep[1]) selected = i;
+      refresh();
+    }
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  canvas.addEventListener('dblclick', function (ev) {
+    if (sliding) return;
+    var p = eventPos(ev);
+    if (!inBody(p[0], p[1])) return;
+    var w = toWorld(panels[0], p[0], p[1]);
+    if (M.isInterior(poly, w)) { noteEl.textContent = 'That point is inside K, so the hull would not change: double-click outside K.'; return; }
+    var add = symmetric ? [w, [-w[0], -w[1]]] : [w];
+    var Hh = M.hull(pts.concat(add));
+    pts = Hh; selected = -1;
+    refresh();
+  });
+
+  function removeVertex(i) {
+    var min = symmetric ? 4 : 3;
+    if (pts.length <= min) { noteEl.textContent = 'K needs at least ' + min + ' vertices here.'; return; }
+    if (symmetric) {
+      var j = mirrorIndex(i), lo = Math.min(i, j), hi = Math.max(i, j);
+      pts.splice(hi, 1); pts.splice(lo, 1);
+    } else {
+      pts.splice(i, 1);
+    }
+    pts = M.hull(pts);
+    selected = -1;
+    refresh();
+  }
+
+  canvas.addEventListener('contextmenu', function (ev) {
+    ev.preventDefault();
+    if (sliding) return;
+    var p = eventPos(ev);
+    if (!inBody(p[0], p[1])) return;
+    var h = hitTest(p[0], p[1], false);
+    if (h && h.kind === 'v') removeVertex(h.i);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (b) {
+    b.addEventListener('click', function () { loadPreset(b.getAttribute('data-preset')); });
+  });
+  document.getElementById('sym').addEventListener('click', function () { setSymmetric(!symmetric); });
+  document.getElementById('best').addEventListener('click', function () {
+    stopSlide();
+    var b = M.bestCentre(poly, z, true);
+    glide = { from: z, to: b.z, t0: performance.now() };
+    noteEl.textContent = 'Best centre (numerical minimum over interior z): product ' + b.value.toFixed(9) + '.';
+  });
+  document.getElementById('remove').addEventListener('click', function () {
+    stopSlide();
+    removeVertex(selected >= 0 && selected < pts.length ? selected : pts.length - 1);
+  });
+  document.getElementById('slide').addEventListener('click', function () {
+    if (sliding) stopSlide(); else startSlide();
+  });
+
+  window.addEventListener('resize', layout);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(layout).observe(wrap);
+
+  layout();
+  loadPreset('square');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
