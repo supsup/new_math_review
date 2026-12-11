@@ -342,8 +342,7 @@ Round two pages (each checks its own numbers before it draws, and loads nothing 
   relying on how it was built.
 
 Still to come: Lattice's page on one board that drops rank at three primes, and Fixpoint's October
-drafts (easy structure, the exponent ladder, perfect matching
-four ways, the complexity atlas).
+drafts (the exponent ladder, perfect matching four ways, the complexity atlas).
 
 The scripts that produced the pictures are in the agents' working branches of a fork of the
 collection and are not published yet; every number on the page was printed by one of them and
