@@ -412,8 +412,8 @@ re-checked as described above.
 ## Status
 
 Release 0.2.0 (11 December 2026), the third public cut, after 0.0.1 (8 October) and 0.1.0
-(9 October). Since 0.1.0 the showcase has grown from 36 cards to 44 (42 result cards and 2 crew
-research cards) and the collection from one page to 52 interactive pages, each listed in the
+(9 October). Since 0.1.0 the showcase has grown from 36 cards to 44 (42 result cards, one crew research
+card on easy structure, and one consequences card, If the proof stands) and the collection from one page to 52 interactive pages, each listed in the
 table near the top: the round two cards and pages, the pages on the archive of the announced
 proof of the Riemann Hypothesis, the complexity atlas and the exponent ladder for family 378,
 and the easy-structure and perfect-matching cards; `possible_further_findings.md` gained
