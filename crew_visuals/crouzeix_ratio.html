@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How far can p(A) outgrow its numerical range?</title>
+<style>
+:root { --bg:#f7f5f0; --card:#ffffff; --ink:#1d1b18; --muted:#6b645a; --accent:#8a4b16; --line:#e3ddd2; --code:#f1ece3; --err:#a3261e;
+  --fill:rgba(138,75,22,.14); --edge:#8a4b16; --eig:#1d5fa8; --root:#2f7d3a; --lvl:#7a4fa0; --grid:#ebe6dc; --axis:#c9c1b3; --ok:#2f7d3a; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16140f; --card:#211e18; --ink:#ece6da; --muted:#a79e8f; --accent:#e0a05a; --line:#38332a; --code:#2a261f; --err:#f08a80;
+  --fill:rgba(224,160,90,.18); --edge:#e0a05a; --eig:#7fb2ee; --root:#7ccf86; --lvl:#c6a0ea; --grid:#26221b; --axis:#4a4337; --ok:#7ccf86; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width:980px; margin:0 auto; padding:32px 16px 64px; }
+h1 { font-size:30px; margin:0 0 6px; } .sub { color:var(--muted); margin:0 0 20px; }
+h2 { font-size:22px; margin:36px 0 8px; }
+.banner { border:1px solid var(--line); border-left:4px solid var(--accent); background:var(--card); padding:12px 16px; border-radius:6px; margin-bottom:24px; font-size:15px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:0 0 20px; }
+.tag { font:11px/1 ui-monospace, Menlo, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:6px; }
+.mono, code { font:13px/1.45 ui-monospace, Menlo, monospace; }
+code { background:var(--code); padding:1px 5px; border-radius:4px; }
+.src { font-size:12.5px; color:var(--muted); }
+.inf { font-size:12px; font-family:ui-monospace, Menlo, monospace; color:var(--accent); border:1px solid var(--line); border-radius:10px; padding:0 6px; white-space:nowrap; }
+.lab { display:grid; grid-template-columns:minmax(0, 560px) minmax(260px, 1fr); gap:18px; align-items:start; }
+@media (max-width:860px) { .lab { grid-template-columns:1fr; } }
+canvas#plane { width:100%; aspect-ratio:1/1; display:block; border:1px solid var(--line); border-radius:8px; background:var(--card); touch-action:none; cursor:crosshair; }
+canvas#plane:focus { outline:2px solid var(--accent); outline-offset:2px; }
+.ctl { font-size:14px; }
+.ctl fieldset { border:1px solid var(--line); border-radius:8px; padding:8px 10px 10px; margin:0 0 10px; }
+.ctl legend { font:11px ui-monospace, Menlo, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); padding:0 4px; }
+button { background:var(--code); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:5px 9px; font:13px Georgia, serif; cursor:pointer; margin:2px 2px 2px 0; }
+button[aria-pressed="true"] { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+input[type=range] { width:100%; accent-color:var(--accent); }
+.gauge { margin:6px 0 10px; }
+.gauge .head { display:flex; justify-content:space-between; font-size:13.5px; }
+.gauge .val { font:14px ui-monospace, Menlo, monospace; }
+.gauge svg { width:100%; height:30px; display:block; }
+.status { font-size:12.5px; color:var(--muted); margin:2px 0 0; line-height:1.4; }
+.status b { color:var(--ink); font-weight:normal; border-bottom:1px dotted var(--muted); }
+.box { border:1px dashed var(--accent); border-radius:10px; padding:12px 16px; margin:18px 0; background:var(--card); }
+.box h3 { margin:0 0 6px; font-size:17px; }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { border-top:1px solid var(--line); padding:5px 7px; text-align:left; vertical-align:top; }
+th { font:11px/1.3 ui-monospace, Menlo, monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); }
+td.n { font-family:ui-monospace, Menlo, monospace; text-align:right; white-space:nowrap; }
+.tablewrap { overflow-x:auto; }
+#err { display:none; background:var(--err); color:#fff; padding:12px; border-radius:6px; font:14px ui-monospace, Menlo, monospace; margin:10px 0; }
+#mat { font:12.5px/1.5 ui-monospace, Menlo, monospace; white-space:pre; overflow-x:auto; background:var(--code); padding:6px 8px; border-radius:6px; margin:4px 0 6px; }
+.small { font-size:13px; color:var(--muted); }
+figcaption { font-size:14.5px; line-height:1.55; margin-top:14px; }
+figcaption ul { margin:6px 0; padding-left:1.3em; } figcaption li { margin:4px 0; }
+ol.refs { font-size:14px; padding-left:1.4em; } ol.refs li { margin:5px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>How far can p(A) outgrow its numerical range?</h1>
+<p class="sub">Crouzeix's conjecture (family 325 of the openai/math collection), with a small matrix you can drag. 2026-12-10.</p>
+
+<div class="banner">
+<div class="tag">Status, stated carefully</div>
+Crouzeix conjectured in 2004 that the constant below is 2, and the constant cannot be smaller than 2 [1]. The best constant
+proved for every matrix in the published work this page relies on is 1 + &radic;2 &asymp; <span data-check="cp">2.4142</span>
+(Crouzeix and Palencia, 2017 [3]; the first general constant, 11.08, is from 2007 [2]). In 2026 proofs of the constant 2 were claimed: a preprint by Lorist and Schwenninger
+(arXiv:2608.03841) and a Lean-checked claim in the openai/math collection; neither has been reviewed for this page [5].
+So on this page <b>2 is the conjecture</b>, open until those claims are checked.
+</div>
+
+<h2>The statement</h2>
+<p>For a square complex matrix A, the <em>numerical range</em> is the set of complex numbers
+W(A) = { x*Ax : x a unit vector }. It is compact and convex (the Toeplitz&ndash;Hausdorff theorem [4]) and contains every
+eigenvalue of A. Write ||&middot;|| for the operator norm (largest singular value).</p>
+<p><b>Crouzeix's conjecture.</b> For every square matrix A and every polynomial p,
+&nbsp;||p(A)|| &le; 2 &middot; max<sub>z&isin;W(A)</sub> |p(z)|. [1]</p>
+<p>Why W(A) and not the eigenvalues: if A is normal, ||p(A)|| equals the largest |p| over the eigenvalues, which is at most
+the largest |p| over W(A), so the constant 1 would do (spectral theorem). For a non-normal A the eigenvalues say nothing about
+size: the Jordan block J<sub>2</sub> = [[0, 1], [0, 0]] has both eigenvalues 0 and ||J<sub>2</sub>|| = 1. The numerical range
+does see it: W(J<sub>2</sub>) is the disc of radius <span data-check="J2_w">0.5</span> about 0. The conjecture says W(A)
+controls every polynomial in A up to the factor 2. Define the ratio</p>
+<p style="text-align:center">R = ||p(A)|| / max<sub>z&isin;W(A)</sub> |p(z)|,</p>
+<p>so the conjecture is R &le; 2. The figure computes R live. For J<sub>2</sub> and p(z) = z it gives
+R = <span data-check="J2_norm">1</span> / <span data-check="J2_w">0.5</span> = <span data-check="J2_Rz">2.0000</span>:
+the constant 2 is attained, so it cannot be lowered.</p>
+
+<h2>Drag the matrix</h2>
+<div id="err"></div>
+<figure class="card" style="margin:0">
+<div class="lab">
+  <div>
+    <canvas id="plane" width="560" height="560" tabindex="0"
+      aria-label="The complex plane with the numerical range W(A) shaded, eigenvalues as blue dots, roots of the quadratic as green pins, and the level curve where |p| equals its maximum on W(A)"></canvas>
+    <p class="small">Drag the blue eigenvalues (and, for the quadratic, the green roots). Keyboard: focus the plane, press
+    <code>[</code> / <code>]</code> to pick a handle, arrow keys to move it (Shift for larger steps). Grid lines every 0.5.</p>
+  </div>
+  <div class="ctl">
+    <fieldset><legend>Matrix</legend>
+      <button id="m2" aria-pressed="true">2&times;2 upper triangular</button>
+      <button id="m3" aria-pressed="false">3&times;3 bridged shift</button>
+      <div id="mat" aria-live="polite"></div>
+      <label for="par" id="parlab">c (the corner entry)</label>
+      <input id="par" type="range" min="0" max="2" step="0.01" value="1">
+    </fieldset>
+    <fieldset><legend>Ratios R = ||p(A)|| / max over W(A) of |p|</legend>
+      <div id="gauges"></div>
+      <div class="small">Line at <span data-check="bound">2</span>: the conjectured bound. Dotted line at 1 + &radic;2: the proved bound [3].</div>
+    </fieldset>
+    <fieldset><legend>Draw for</legend>
+      <button data-p="0" aria-pressed="true">p = z</button>
+      <button data-p="1" aria-pressed="false">p = z&sup2;</button>
+      <button data-p="2" aria-pressed="false">p = (z &minus; r<sub>1</sub>)(z &minus; r<sub>2</sub>)</button>
+      <div class="small">The dashed curve is |p(z)| = max<sub>W(A)</sub>|p|; the ring marks where on the boundary of W(A) that maximum sits.</div>
+    </fieldset>
+    <fieldset><legend>Presets</legend>
+      <div id="presets"></div>
+    </fieldset>
+    <div class="small">w(A) = max |z| on W(A): <span id="wA" class="mono"></span> &middot; ||A|| = <span id="nA" class="mono"></span><br>
+      Largest R this session: <span id="best" class="mono">&ndash;</span> <button id="bestReset">reset</button></div>
+  </div>
+</div>
+<figcaption>
+<div class="tag">What is classical, what is conjectured, and which examples reach 2</div>
+Each gauge carries a line naming the result that already guarantees R &le; 2 for what is on screen, if there is one.
+<ul>
+<li><b>p(z) = z, every matrix: classical.</b> ||B|| &le; 2&thinsp;w(B), where w(B) = max |z| on W(B) [6]. The first gauge
+  cannot pass 2 for any matrix, so it is not a test of the conjecture.</li>
+<li><b>p(z) = z&sup2;, every matrix: classical.</b> Berger's power inequality w(B&sup2;) &le; w(B)&sup2; [7], then the line above
+  applied to B&sup2;. The second gauge cannot pass 2 either.</li>
+<li><b>Any p, every 2&times;2 matrix: proved</b> by Crouzeix in the paper that states the conjecture [1]. In 2&times;2 mode all three gauges are theorems.</li>
+<li><b>Any p, W(A) a disc: classical.</b> If W(A) is a disc, the bound 2 holds (Okubo and Ando, 1975 [8], as cited in the Crouzeix
+  literature; inference: I have not read [8] itself). In 3&times;3 mode W(A) is a disc when the three eigenvalues are equal
+  (A is then a multiple of the identity plus a weighted shift, and a weighted shift is unitarily similar to every rotation of itself).</li>
+<li><b>The conjecture itself</b> is what is left on this page: 3&times;3 mode, eigenvalues not all equal, the quadratic with
+  r<sub>1</sub> &ne; r<sub>2</sub>. There the proved constant is 1 + &radic;2 [3] and 2 is conjectured. (Special classes of 3&times;3
+  matrices have their own proofs in the literature; this page does not track them, so it says only "not covered by the results named here".)</li>
+</ul>
+<b>Configurations on this page that reach R = 2</b> (each checked):
+2&times;2 with a = b = 0 and any c &gt; 0, p = z (c = 1 is J<sub>2</sub>); 3&times;3 with zero diagonal and &epsilon; = 0, p = z
+(J<sub>2</sub> with a zero row and column added); 3&times;3 with zero diagonal and &epsilon; = 1, p = z&sup2; (the Jordan block
+J<sub>3</sub>: W is the disc of radius <span data-check="J3_w">0.7071</span>, the largest |z&sup2;| on it is
+<span data-check="J3_maxz2">0.5</span>, and ||J<sub>3</sub>&sup2;|| = <span data-check="J3_sq_norm">1</span>).
+With zero diagonal the 3&times;3 range is the disc of radius &radic;(1 + &epsilon;&sup2;)/2, so R(z) = 2&thinsp;max(1, &epsilon;)/&radic;(1 + &epsilon;&sup2;)
+and R(z&sup2;) = 4&epsilon;/(1 + &epsilon;&sup2;): the first equals 2 only at &epsilon; = 0, the second only at &epsilon; = 1 (checked).
+Longer Jordan blocks with p(z) = z<sup>n&minus;1</sup> fall short: J<sub>4</sub> with z&sup3; gives
+<span data-check="J4_Rtop">1.8885</span>, J<sub>5</sub> with z<sup>4</sup> gives <span data-check="J5_Rtop">1.7778</span> (= 16/9).
+The page does <em>not</em> claim these are the only matrices that reach 2.
+Note that p(z) = z is not translation invariant: slide both eigenvalues of J<sub>2</sub> together to 0.6 and R(z) falls to
+<span data-check="shiftJ_Rz">1.1646</span>, though the matrix is only shifted; R for p(z) = z &minus; 0.6 would stay 2.
+</figcaption>
+</figure>
+
+<div class="box">
+<h3>What the slider shows and what it cannot</h3>
+<p style="margin:4px 0"><b>Shows:</b> for the one matrix on screen, R to about seven digits; how R drops as eigenvalues separate
+or the bridge weakens; where on the boundary of W(A) the maximum of |p| sits.</p>
+<p style="margin:4px 0"><b>Cannot:</b> prove anything about all matrices. Any search, by hand or by machine, visits finitely
+many points of an unbounded family (every size, every matrix, every polynomial). Never seeing R &gt; 2 is consistent with the
+conjecture and also with a counterexample somewhere the search did not go; extremal cases are exactly the ones random search
+tends to miss. Most of what the slider shows is classical anyway (caption above). The conjecture is open as far as this page
+is concerned. If a gauge ever reads above 2, suspect a numerical bug first (the checker treats it as a failure), but report it.</p>
+</div>
+
+<h2>Exact cases and presets</h2>
+<p>Every number below is recomputed by <code>tools/check_crouzeix_ratio.py</code>, which also runs this page's own arithmetic and compares.
+q is the quadratic (z &minus; r<sub>1</sub>)(z &minus; r<sub>2</sub>) with r<sub>1</sub>, r<sub>2</sub> = 0.4, &minus;0.4 unless stated.
+In 2&times;2 mode A = [[a, c], [0, b]]; in 3&times;3 mode A = [[&lambda;<sub>0</sub>, 1, 0], [0, &lambda;<sub>1</sub>, &epsilon;], [0, 0, &lambda;<sub>2</sub>]].</p>
+<div class="tablewrap"><table>
+<tr><th>preset</th><th>matrix</th><th>w(A)</th><th>||A||</th><th>R(z)</th><th>R(z&sup2;)</th><th>R(q)</th><th>R(q) covered by</th></tr>
+<tr><td>Jordan J<sub>2</sub></td><td>a = b = 0, c = 1</td><td class="n" data-check="J2_w">0.5000</td><td class="n" data-check="J2_norm">1.0000</td><td class="n" data-check="J2_Rz">2.0000</td><td class="n" data-check="J2_Rz2">0.0000</td><td class="n" data-check="J2_Rq">0.3902</td><td>2&times;2 theorem [1]</td></tr>
+<tr><td>normal</td><td>a = 1, b = &minus;1, c = 0</td><td class="n" data-check="normal_w">1.0000</td><td class="n" data-check="normal_norm">1.0000</td><td class="n" data-check="normal_Rz">1.0000</td><td class="n" data-check="normal_Rz2">1.0000</td><td class="n" data-check="normal_Rq">1.0000</td><td>normal: R &le; 1</td></tr>
+<tr><td>shifted Jordan</td><td>a = b = 0.6, c = 1</td><td class="n" data-check="shiftJ_w">1.1000</td><td class="n" data-check="shiftJ_norm">1.2810</td><td class="n" data-check="shiftJ_Rz">1.1646</td><td class="n" data-check="shiftJ_Rz2">1.0741</td><td class="n" data-check="shiftJ_Rq">1.1738</td><td>2&times;2 theorem [1]</td></tr>
+<tr><td>two eigenvalues</td><td>a = &minus;0.5, b = 0.5 + 0.3i, c = 1.2</td><td class="n" data-check="twoeig_w">0.8647</td><td class="n" data-check="twoeig_norm">1.4097</td><td class="n" data-check="twoeig_Rz">1.6302</td><td class="n" data-check="twoeig_Rz2">0.7103</td><td class="n" data-check="twoeig_Rq">0.6066</td><td>2&times;2 theorem [1]</td></tr>
+<tr><td>Jordan J<sub>3</sub></td><td>&lambda; = 0, 0, 0; &epsilon; = 1</td><td class="n" data-check="J3_w">0.7071</td><td class="n" data-check="J3_norm">1.0000</td><td class="n" data-check="J3_Rz">1.4142</td><td class="n" data-check="J3_Rz2">2.0000</td><td class="n" data-check="J3_Rq">1.5530</td><td>disc [8]</td></tr>
+<tr><td>cut bridge</td><td>&lambda; = 0, 0, 0; &epsilon; = 0</td><td class="n" data-check="cut_w">0.5000</td><td class="n" data-check="cut_norm">1.0000</td><td class="n" data-check="cut_Rz">2.0000</td><td class="n" data-check="cut_Rz2">0.0000</td><td class="n" data-check="cut_Rq">0.3902</td><td>disc [8]</td></tr>
+<tr><td>off the disc</td><td>&lambda; = &minus;0.19 + 0.34i, 0.12 + 0.11i, 0.85 &minus; 0.80i; &epsilon; = 0.85; r = &minus;0.12 + 0.29i, 0.70 &minus; 0.55i</td><td class="n" data-check="offdisc_w">1.3228</td><td class="n" data-check="offdisc_norm">1.4506</td><td class="n" data-check="offdisc_Rz">1.0966</td><td class="n" data-check="offdisc_Rz2">1.0929</td><td class="n" data-check="offdisc_Rq">1.7961</td><td>conjecture (1 + &radic;2 proved)</td></tr>
+</table></div>
+<p class="src">The "off the disc" preset is rounded from a short seeded hill-climb that pushed R(q) upward over 3&times;3 bridged
+matrices and quadratics; the preset itself gives R(q) = <span data-check="offdisc_Rq">1.7961</span>. That is an illustration, not evidence of a ceiling.</p>
+
+<h2>How the page computes</h2>
+<ul>
+<li><b>Boundary of W(A).</b> For each of 720 directions t, h(t) = &lambda;<sub>max</sub>(Re(e<sup>&minus;it</sup>A)) with
+  Re B = (B + B*)/2 is the support function of W(A): W(A) lies in the half-plane Re(e<sup>&minus;it</sup>z) &le; h(t) and touches its edge
+  at x*Ax, where x is a top eigenvector [9]. The page finds &lambda;<sub>max</sub> in closed form (2&times;2 directly, 3&times;3 by the
+  trigonometric formula for a Hermitian cubic), then x by inverse iteration and &lambda;<sub>max</sub> again as the
+  Rayleigh quotient x*Hx (the closed form alone loses half its digits when the top eigenvalue is double). Each point x*Ax is a true point of W(A), so the
+  drawn polygon sits inside W(A) and converges to it.</li>
+<li><b>max of |p| on W(A).</b> |p| is subharmonic, so its maximum over W(A) sits on the boundary. The page takes the best of
+  the 720 boundary points and refines each near-best local maximum by golden-section search in t.</li>
+<li><b>||p(A)||</b> = &radic;&lambda;<sub>max</sub>(p(A)*p(A)), with the same closed form.</li>
+<li><b>Self-check before drawing.</b> On load the page recomputes J<sub>2</sub> (R = 2), J<sub>3</sub> (R(z&sup2;) = 2,
+  R(z) = &radic;2), a zero-diagonal 3&times;3 (boundary on the predicted circle), a 2&times;2 ellipse (boundary on the ellipse
+  with foci a, b and minor axis c [10]), and random vectors x*Ax (inside every support half-plane). If any fails it refuses to draw.</li>
+<li><b>Independent check.</b> <code>tools/check_crouzeix_ratio.py</code> recomputes everything by a different route (Jacobi eigenvalues
+  on the real embedding), brackets every R rigorously (inner boundary points plus a Lipschitz term over the outer support
+  polygon), confirms R &le; 2 on every preset and a seeded grid, compares each number tagged on this page, runs this page's
+  arithmetic in node and requires agreement to 10<sup>&minus;7</sup>, and confirms that five deliberate defects each make it fail.</li>
+</ul>
+
+<h2>Sources</h2>
+<ol class="refs">
+<li>M. Crouzeix, Bounds for analytical functions of matrices, <i>Integral Equations Operator Theory</i> 48 (2004) 461&ndash;477. States the conjecture; proves it for 2&times;2 matrices.</li>
+<li>M. Crouzeix, Numerical range and functional calculus in Hilbert space, <i>J. Funct. Anal.</i> 244 (2007) 668&ndash;690. Constant 11.08 (context; not used on the page).</li>
+<li>M. Crouzeix and C. Palencia, The numerical range is a (1 + &radic;2)-spectral set, <i>SIAM J. Matrix Anal. Appl.</i> 38 (2017) 649&ndash;655.</li>
+<li>O. Toeplitz (1918) and F. Hausdorff (1919): convexity of W(A). Standard; see K. E. Gustafson and D. K. M. Rao, <i>Numerical Range</i>, Springer 1997.</li>
+<li>Crew showcase, <code>new_math_review/showcase.md</code>, family 325 ("Crouzeix's constant is 2"): the 2026 claims (Lorist&ndash;Schwenninger preprint, the collection's Lean statement), both marked there as not reviewed by the crew.</li>
+<li>||B|| &le; 2&thinsp;w(B): standard, e.g. P. R. Halmos, <i>A Hilbert Space Problem Book</i>, and Gustafson&ndash;Rao [4].</li>
+<li>C. A. Berger (1965) power inequality w(T<sup>n</sup>) &le; w(T)<sup>n</sup>; elementary proof C. Pearcy, <i>Michigan Math. J.</i> 13 (1966) 289&ndash;291.</li>
+<li>K. Okubo and T. Ando, Constants related to operators of class C<sub>&rho;</sub>, <i>Manuscripta Math.</i> 16 (1975) 385&ndash;394 (as cited; not read for this page).</li>
+<li>Support-function description of W(A) via &lambda;<sub>max</sub>(Re(e<sup>&minus;it</sup>A)): standard (Johnson's method), e.g. Gustafson&ndash;Rao [4]; verified numerically by the checker.</li>
+<li>Elliptical range theorem for 2&times;2 matrices: standard (e.g. Gustafson&ndash;Rao [4]); verified numerically by the checker on 25 random matrices.</li>
+</ol>
+</main>
+
+<script>
+"use strict";
+/* MATH:BEGIN */
+const CRZ = (function () {
+  const BOUND = 2, CP = 1 + Math.SQRT2, NANG = 720;
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const cj = a => [a[0], -a[1]], abs = a => Math.hypot(a[0], a[1]), sc = (s, a) => [s * a[0], s * a[1]];
+  const div = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  const expi = t => [Math.cos(t), Math.sin(t)];
+  function eye(n) { const I = []; for (let i = 0; i < n; i++) { I.push([]); for (let j = 0; j < n; j++) I[i].push([i === j ? 1 : 0, 0]); } return I; }
+  function matMul(A, B) {
+    const n = A.length, C = [];
+    for (let i = 0; i < n; i++) { C.push([]); for (let j = 0; j < n; j++) { let s = [0, 0]; for (let k = 0; k < n; k++) s = add(s, mul(A[i][k], B[k][j])); C[i].push(s); } }
+    return C;
+  }
+  const adjoint = A => A.map((row, i) => row.map((_, j) => cj(A[j][i])));
+  function polyMat(A, roots) {            // p(A) for p(z) = prod (z - r)
+    const n = A.length; let M = eye(n);
+    for (const r of roots) M = matMul(M, A.map((row, i) => row.map((c, j) => (i === j ? sub(c, r) : c))));
+    return M;
+  }
+  function poly(z, roots) { let v = [1, 0]; for (const r of roots) v = mul(v, sub(z, r)); return v; }
+  function lamMax(H) {                    // largest eigenvalue of a Hermitian matrix, n = 1, 2, 3, closed form
+    const n = H.length;
+    if (n === 1) return H[0][0][0];
+    if (n === 2) { const a = H[0][0][0], d = H[1][1][0]; return (a + d) / 2 + Math.hypot((a - d) / 2, abs(H[0][1])); }
+    const d0 = H[0][0][0], d1 = H[1][1][0], d2 = H[2][2][0], x = H[0][1], y = H[0][2], z = H[1][2];
+    const q = (d0 + d1 + d2) / 3, e0 = d0 - q, e1 = d1 - q, e2 = d2 - q;
+    const xx = x[0] * x[0] + x[1] * x[1], yy = y[0] * y[0] + y[1] * y[1], zz = z[0] * z[0] + z[1] * z[1];
+    const p2 = (e0 * e0 + e1 * e1 + e2 * e2 + 2 * (xx + yy + zz)) / 6;
+    if (p2 <= 1e-300) return q;
+    const p = Math.sqrt(p2);
+    const det = e0 * e1 * e2 + 2 * mul(mul(x, z), cj(y))[0] - e0 * zz - e1 * yy - e2 * xx;
+    const r = Math.max(-1, Math.min(1, det / (2 * p * p * p)));
+    return q + 2 * p * Math.cos(Math.acos(r) / 3);
+  }
+  function solve(M, b) {                  // complex Gaussian elimination, partial pivoting
+    const n = M.length, a = M.map((row, i) => row.map(c => c.slice()).concat([b[i].slice()]));
+    for (let c = 0; c < n; c++) {
+      let piv = c; for (let r = c + 1; r < n; r++) if (abs(a[r][c]) > abs(a[piv][c])) piv = r;
+      const tmp = a[c]; a[c] = a[piv]; a[piv] = tmp;
+      if (abs(a[c][c]) === 0) a[c][c] = [1e-300, 0];
+      for (let r = c + 1; r < n; r++) { const f = div(a[r][c], a[c][c]); for (let k = c; k <= n; k++) a[r][k] = sub(a[r][k], mul(f, a[c][k])); }
+    }
+    const x = new Array(n);
+    for (let r = n - 1; r >= 0; r--) { let s = a[r][n]; for (let k = r + 1; k < n; k++) s = sub(s, mul(a[r][k], x[k])); x[r] = div(s, a[r][r]); }
+    return x;
+  }
+  function lamTop(H) {
+    // closed form first; it loses about half the digits when the top eigenvalue is (nearly) double,
+    // so polish: inverse iteration just above the estimate, then the Rayleigh quotient x*Hx
+    const n = H.length, est = lamMax(H), mu = est + 1e-7 * (1 + Math.abs(est));
+    const M = H.map((row, i) => row.map((c, j) => (i === j ? [c[0] - mu, c[1]] : c)));
+    let x = [[1, 0], [0.7, 0.3], [0.4, -0.5]].slice(0, n);
+    for (let it = 0; it < 6; it++) {
+      x = solve(M, x);
+      const nx = Math.sqrt(x.reduce((s, c) => s + c[0] * c[0] + c[1] * c[1], 0));
+      x = x.map(c => sc(1 / nx, c));
+    }
+    let lam = 0;
+    for (let i = 0; i < n; i++) { let s = [0, 0]; for (let j = 0; j < n; j++) s = add(s, mul(H[i][j], x[j])); lam += mul(cj(x[i]), s)[0]; }
+    return { lam, x };
+  }
+  function support(A, t) {                // h(t) and the touching point x*Ax
+    const n = A.length, e = expi(-t), H = [];
+    for (let i = 0; i < n; i++) { H.push([]); for (let j = 0; j < n; j++) H[i].push(sc(0.5, add(mul(e, A[i][j]), cj(mul(e, A[j][i]))))); }
+    const top = lamTop(H), h = top.lam, x = top.x;
+    let z = [0, 0];
+    for (let i = 0; i < n; i++) { let s = [0, 0]; for (let j = 0; j < n; j++) s = add(s, mul(A[i][j], x[j])); z = add(z, mul(cj(x[i]), s)); }
+    return { h, z };
+  }
+  function boundary(A, N) {
+    N = N || NANG; const ts = [], hs = [], zs = [];
+    for (let k = 0; k < N; k++) { const t = 2 * Math.PI * k / N, s = support(A, t); ts.push(t); hs.push(s.h); zs.push(s.z); }
+    return { ts, hs, zs, N };
+  }
+  function maxOnW(A, roots, bd) {
+    const N = bd.N, vals = bd.zs.map(z => abs(poly(z, roots)));
+    let top = 0, kTop = 0; for (let k = 0; k < N; k++) if (vals[k] > top) { top = vals[k]; kTop = k; }
+    let best = top, zBest = bd.zs[kTop];
+    if (top > 0) {
+      const g = (Math.sqrt(5) - 1) / 2, cands = [];
+      for (let k = 0; k < N && cands.length < 8; k++)
+        if (vals[k] >= vals[(k - 1 + N) % N] && vals[k] >= vals[(k + 1) % N] && vals[k] >= top * (1 - 1e-3)) cands.push(k);
+      const f = t => { const z = support(A, t).z; const v = abs(poly(z, roots)); if (v > best) { best = v; zBest = z; } return v; };
+      for (const k of cands) {
+        let lo = bd.ts[k] - 2 * Math.PI / N, hi = bd.ts[k] + 2 * Math.PI / N;
+        let a = hi - g * (hi - lo), b = lo + g * (hi - lo), fa = f(a), fb = f(b);
+        for (let it = 0; it < 60; it++) {
+          if (fa > fb) { hi = b; b = a; fb = fa; a = hi - g * (hi - lo); fa = f(a); }
+          else { lo = a; a = b; fa = fb; b = lo + g * (hi - lo); fb = f(b); }
+        }
+      }
+    }
+    return { max: best, z: zBest };
+  }
+  const opnorm = M => Math.sqrt(Math.max(0, lamTop(matMul(adjoint(M), M)).lam));
+  function ratio(A, roots, bd) {
+    bd = bd || boundary(A);
+    const m = maxOnW(A, roots, bd);
+    if (m.max < 1e-14) return null;     // p vanishes on W(A): R undefined
+    const nrm = opnorm(polyMat(A, roots));
+    return { R: nrm / m.max, norm: nrm, maxW: m.max, zmax: m.z };
+  }
+  const tri2 = (a, b, c) => [[a, [c, 0]], [[0, 0], b]];
+  const bridged = (l, eps) => [[l[0], [1, 0], [0, 0]], [[0, 0], l[1], [eps, 0]], [[0, 0], [0, 0], l[2]]];
+
+  /* self-check: the page refuses to draw if any of these fails */
+  const fail = [];
+  const near = (u, v, tol, msg) => { if (!(Math.abs(u - v) <= tol)) fail.push(msg + " (got " + u + ", want " + v + ")"); };
+  const Z = [0, 0];
+  { const J2 = tri2(Z, Z, 1), r = ratio(J2, [Z]);
+    near(r.maxW, 0.5, 1e-12, "w(J2)"); near(r.norm, 1, 1e-12, "||J2||"); near(r.R, 2, 1e-10, "J2, p = z"); }
+  { const J3 = bridged([Z, Z, Z], 1);
+    near(ratio(J3, [Z, Z]).R, 2, 1e-10, "J3, p = z^2"); near(ratio(J3, [Z]).R, Math.SQRT2, 1e-10, "J3, p = z"); }
+  { const bd = boundary(bridged([Z, Z, Z], 0.6), 72), rad = Math.sqrt(1.36) / 2;
+    for (const z of bd.zs) near(abs(z), rad, 1e-10, "zero-diagonal 3x3 boundary off the circle"); }
+  { const a = [-0.5, 0], b = [0.5, 0.3], c = 1.2, bd = boundary(tri2(a, b, c), 72), maj = Math.hypot(abs(sub(a, b)), c);
+    for (const z of bd.zs) near(abs(sub(z, a)) + abs(sub(z, b)), maj, 1e-9, "2x2 boundary off the ellipse"); }
+  { const A = bridged([[-0.19, 0.34], [0.12, 0.11], [0.85, -0.8]], 0.85), bd = boundary(A, 72);
+    let seed = 325; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5;
+    let worst = -1;
+    for (let s = 0; s < 400; s++) {
+      let x = [[rnd(), rnd()], [rnd(), rnd()], [rnd(), rnd()]];
+      const nx = Math.sqrt(x.reduce((u, c) => u + c[0] * c[0] + c[1] * c[1], 0)); x = x.map(c => sc(1 / nx, c));
+      let z = Z; for (let i = 0; i < 3; i++) { let t = Z; for (let j = 0; j < 3; j++) t = add(t, mul(A[i][j], x[j])); z = add(z, mul(cj(x[i]), t)); }
+      for (let k = 0; k < bd.N; k++) worst = Math.max(worst, mul(expi(-bd.ts[k]), z)[0] - bd.hs[k]);
+    }
+    if (worst > 1e-12) fail.push("a random x*Ax lies outside W(A) by " + worst); }
+  { const H = [[[1, 0], [0.3, -0.2], [0.1, 0.4]], [[0.3, 0.2], [-0.5, 0], [0.2, 0]], [[0.1, -0.4], [0.2, 0], [0.7, 0]]];
+    let x = [[1, 0], [1, 0], [1, 0]], lam = 0;          // shifted power iteration as a second route
+    for (let it = 0; it < 2000; it++) {
+      const y = H.map((row, i) => add(row.reduce((s, c, j) => add(s, mul(c, x[j])), Z), sc(3, x[i])));
+      const ny = Math.sqrt(y.reduce((s, c) => s + c[0] * c[0] + c[1] * c[1], 0));
+      lam = ny / Math.sqrt(x.reduce((s, c) => s + c[0] * c[0] + c[1] * c[1], 0)) - 3; x = y.map(c => sc(1 / ny, c));
+    }
+    near(lamMax(H), lam, 1e-9, "closed-form lambda_max"); }
+
+  return { BOUND, CP, NANG, fail, ratio, boundary, maxOnW, opnorm, poly, polyMat, tri2, bridged, support, abs, sub, mul };
+})();
+if (typeof module !== "undefined") module.exports = CRZ;
+/* MATH:END */
+
+/* ---------- drawing and interaction ---------- */
+if (typeof document !== "undefined") (function () {
+  const P = CRZ, err = document.getElementById("err");
+  if (P.fail.length) { err.style.display = "block"; err.textContent = "Refusing to draw, self-check failed: " + P.fail.join("; "); return; }
+  const cv = document.getElementById("plane"), ctx = cv.getContext("2d");
+  const VIEW = 2.2, LIM = 2.0;
+  const S = {
+    mode: 2, c: 1, eps: 1, draw: 0,
+    e2: [[0, 0], [0, 0]], e3: [[0, 0], [0, 0], [0, 0]], roots: [[0.4, 0], [-0.4, 0]],
+    best: null, active: 0,
+  };
+  const PRESETS = [
+    ["Jordan J₂", { mode: 2, e2: [[0, 0], [0, 0]], c: 1 }],
+    ["normal", { mode: 2, e2: [[1, 0], [-1, 0]], c: 0 }],
+    ["shifted Jordan", { mode: 2, e2: [[0.6, 0], [0.6, 0]], c: 1 }],
+    ["two eigenvalues", { mode: 2, e2: [[-0.5, 0], [0.5, 0.3]], c: 1.2 }],
+    ["Jordan J₃", { mode: 3, e3: [[0, 0], [0, 0], [0, 0]], eps: 1 }],
+    ["cut bridge", { mode: 3, e3: [[0, 0], [0, 0], [0, 0]], eps: 0 }],
+    ["off the disc", { mode: 3, e3: [[-0.19, 0.34], [0.12, 0.11], [0.85, -0.8]], eps: 0.85, roots: [[-0.12, 0.29], [0.7, -0.55]] }],
+  ];
+  const QDEF = [[0.4, 0], [-0.4, 0]];
+  const PN = ["p = z", "p = z²", "p = (z − r₁)(z − r₂)"];
+  const rootsFor = k => (k === 0 ? [[0, 0]] : k === 1 ? [[0, 0], [0, 0]] : S.roots);
+
+  const matrix = () => (S.mode === 2 ? P.tri2(S.e2[0], S.e2[1], S.c) : P.bridged(S.e3, S.eps));
+  const eigs = () => (S.mode === 2 ? S.e2 : S.e3);
+  function handles() {
+    const h = eigs().map((z, i) => ({ kind: "eig", i, z }));
+    if (S.draw === 2) S.roots.forEach((z, i) => h.push({ kind: "root", i, z }));
+    return h;
+  }
+  const same = (u, v) => Math.abs(u[0] - v[0]) < 1e-12 && Math.abs(u[1] - v[1]) < 1e-12;
+  function coverage(k) {
+    if (k === 0) return ["classical", "||B|| ≤ 2w(B) holds for every matrix [6]"];
+    if (k === 1) return ["classical", "Berger's power inequality plus ||B|| ≤ 2w(B), every matrix [6, 7]"];
+    if (S.mode === 2) return ["proved", "every 2×2 matrix, every p (Crouzeix 2004) [1]"];
+    if (same(S.roots[0], S.roots[1])) return ["classical", "p = (z − r)²: Berger applied to A − r [6, 7]"];
+    if (same(S.e3[0], S.e3[1]) && same(S.e3[1], S.e3[2])) return ["classical", "W(A) is a disc (Okubo–Ando) [8]"];
+    return ["conjecture", "not covered by the results named here; 1 + √2 is proved [3], 2 is the conjecture"];
+  }
+  const fmtc = z => {
+    const re = Math.abs(z[0]) < 5e-5 ? 0 : z[0], im = Math.abs(z[1]) < 5e-5 ? 0 : z[1];
+    if (im === 0) return re.toFixed(2);
+    if (re === 0) return im.toFixed(2) + "i";
+    return re.toFixed(2) + (im < 0 ? " − " : " + ") + Math.abs(im).toFixed(2) + "i";
+  };
+
+  // gauges
+  const gbox = document.getElementById("gauges"), GMAX = 2.6;
+  const G = [0, 1, 2].map(k => {
+    const d = document.createElement("div"); d.className = "gauge";
+    d.innerHTML = '<div class="head"><span>' + PN[k] + '</span><span class="val"></span></div>' +
+      '<svg viewBox="0 0 260 30" preserveAspectRatio="none" role="img" aria-label="ratio gauge for ' + PN[k] + '">' +
+      '<rect x="0" y="8" width="260" height="12" rx="3" style="fill:var(--code)"></rect>' +
+      '<rect class="bar" x="0" y="8" width="0" height="12" rx="3" style="fill:var(--edge)"></rect>' +
+      '<line x1="' + (260 * P.BOUND / GMAX) + '" x2="' + (260 * P.BOUND / GMAX) + '" y1="2" y2="26" style="stroke:var(--err)" stroke-width="2"></line>' +
+      '<line x1="' + (260 * P.CP / GMAX) + '" x2="' + (260 * P.CP / GMAX) + '" y1="4" y2="24" style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="2 2"></line>' +
+      '<line x1="' + (260 / GMAX) + '" x2="' + (260 / GMAX) + '" y1="20" y2="26" style="stroke:var(--muted)"></line>' +
+      '<text x="' + (260 * P.BOUND / GMAX + 3) + '" y="29" font-size="8" style="fill:var(--err)">' + P.BOUND + '</text>' +
+      '<text x="' + (260 / GMAX + 2) + '" y="29" font-size="8" style="fill:var(--muted)">1</text></svg>' +
+      '<div class="status"></div>';
+    gbox.appendChild(d);
+    return { val: d.querySelector(".val"), bar: d.querySelector(".bar"), st: d.querySelector(".status") };
+  });
+
+  // presets
+  const pbox = document.getElementById("presets");
+  PRESETS.forEach(([name, cfg]) => {
+    const b = document.createElement("button"); b.textContent = name;
+    b.onclick = () => {
+      S.mode = cfg.mode;
+      if (cfg.e2) S.e2 = cfg.e2.map(z => z.slice());
+      if (cfg.e3) S.e3 = cfg.e3.map(z => z.slice());
+      if (cfg.c !== undefined) S.c = cfg.c;
+      if (cfg.eps !== undefined) S.eps = cfg.eps;
+      S.roots = (cfg.roots || QDEF).map(z => z.slice());
+      syncControls(); schedule();
+    };
+    pbox.appendChild(b);
+  });
+
+  const par = document.getElementById("par"), parlab = document.getElementById("parlab");
+  const m2 = document.getElementById("m2"), m3 = document.getElementById("m3");
+  function syncControls() {
+    m2.setAttribute("aria-pressed", S.mode === 2); m3.setAttribute("aria-pressed", S.mode === 3);
+    parlab.textContent = S.mode === 2 ? "c (the corner entry): " + S.c.toFixed(2) : "ε (the bridge weight): " + S.eps.toFixed(2);
+    par.value = S.mode === 2 ? S.c : S.eps;
+    document.querySelectorAll("button[data-p]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.p === S.draw));
+    S.active = Math.min(S.active, handles().length - 1);
+  }
+  m2.onclick = () => { S.mode = 2; syncControls(); schedule(); };
+  m3.onclick = () => { S.mode = 3; syncControls(); schedule(); };
+  par.oninput = () => { if (S.mode === 2) S.c = +par.value; else S.eps = +par.value; syncControls(); schedule(); };
+  document.querySelectorAll("button[data-p]").forEach(b => b.onclick = () => { S.draw = +b.dataset.p; syncControls(); schedule(); });
+  document.getElementById("bestReset").onclick = () => { S.best = null; schedule(); };
+
+  // geometry
+  let W = 560, dpr = 1;
+  const toPx = z => [(z[0] + VIEW) / (2 * VIEW) * W, (VIEW - z[1]) / (2 * VIEW) * W];
+  const toZ = (x, y) => [x / W * 2 * VIEW - VIEW, VIEW - y / W * 2 * VIEW];
+  function resize() {
+    const r = cv.getBoundingClientRect(); dpr = window.devicePixelRatio || 1; W = r.width;
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.width * dpr); schedule();
+  }
+  window.addEventListener("resize", resize);
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => schedule());
+
+  let drag = null;
+  function pick(e) {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let bestD = 16, hit = null;
+    handles().forEach((h, idx) => { const p = toPx(h.z), d = Math.hypot(p[0] - x, p[1] - y); if (d < bestD) { bestD = d; hit = idx; } });
+    return hit;
+  }
+  function setHandle(idx, z) {
+    const h = handles()[idx]; if (!h) return;
+    const zz = [Math.max(-LIM, Math.min(LIM, z[0])), Math.max(-LIM, Math.min(LIM, z[1]))];
+    // snap to the real axis, to 0, and onto the other eigenvalues, so exact cases are reachable by hand
+    const snaps = [[0, 0]].concat(eigs().filter((_, i) => !(h.kind === "eig" && i === h.i)));
+    for (const s of snaps) if (Math.hypot(zz[0] - s[0], zz[1] - s[1]) < 0.04) { zz[0] = s[0]; zz[1] = s[1]; }
+    if (Math.abs(zz[1]) < 0.02) zz[1] = 0;
+    if (h.kind === "eig") eigs()[h.i] = zz; else S.roots[h.i] = zz;
+  }
+  cv.addEventListener("pointerdown", e => { const hit = pick(e); if (hit !== null) { drag = hit; S.active = hit; cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener("pointermove", e => {
+    if (drag === null) { cv.style.cursor = pick(e) !== null ? "grab" : "crosshair"; return; }
+    const r = cv.getBoundingClientRect(); setHandle(drag, toZ(e.clientX - r.left, e.clientY - r.top)); schedule();
+  });
+  const endDrag = () => { drag = null; };
+  cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
+  cv.addEventListener("keydown", e => {
+    const n = handles().length, step = e.shiftKey ? 0.1 : 0.01;
+    if (e.key === "]") { S.active = (S.active + 1) % n; schedule(); e.preventDefault(); return; }
+    if (e.key === "[") { S.active = (S.active + n - 1) % n; schedule(); e.preventDefault(); return; }
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+    if (!d) return;
+    const z = handles()[S.active].z; setHandle(S.active, [z[0] + d[0], z[1] + d[1]]); schedule(); e.preventDefault();
+  });
+
+  let pending = false;
+  function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+
+  function contour(f, level, n) {          // marching squares for f = level on the view, returns segments
+    const xs = [], segs = [], h = 2 * VIEW / n;
+    for (let j = 0; j <= n; j++) { xs.push([]); for (let i = 0; i <= n; i++) xs[j].push(f([-VIEW + i * h, -VIEW + j * h]) - level); }
+    const lerp = (a, b, va, vb) => { const t = va / (va - vb); return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]; };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const p = [[-VIEW + i * h, -VIEW + j * h], [-VIEW + (i + 1) * h, -VIEW + j * h], [-VIEW + (i + 1) * h, -VIEW + (j + 1) * h], [-VIEW + i * h, -VIEW + (j + 1) * h]];
+      const v = [xs[j][i], xs[j][i + 1], xs[j + 1][i + 1], xs[j + 1][i]], pts = [];
+      for (let e = 0; e < 4; e++) { const a = e, b = (e + 1) % 4; if ((v[a] < 0) !== (v[b] < 0)) pts.push(lerp(p[a], p[b], v[a], v[b])); }
+      if (pts.length === 2) segs.push(pts); else if (pts.length === 4) { segs.push([pts[0], pts[1]]); segs.push([pts[2], pts[3]]); }
+    }
+    return segs;
+  }
+
+  function render() {
+    const col = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    const A = matrix(), bd = P.boundary(A), res = [0, 1, 2].map(k => P.ratio(A, rootsFor(k), bd));
+    // readouts
+    const m = A.map(row => row.map(fmtc));
+    const wcol = Math.max(...m.flat().map(s => s.length));
+    document.getElementById("mat").textContent = "A = " + m.map((row, i) => (i ? "    " : "") + "[ " + row.map(s => s.padStart(wcol)).join("  ") + " ]").join("\n");
+    const wA = P.maxOnW(A, [[0, 0]], bd).max;
+    document.getElementById("wA").textContent = wA.toFixed(4);
+    document.getElementById("nA").textContent = P.opnorm(A).toFixed(4);
+    res.forEach((r, k) => {
+      const g = G[k], cov = coverage(k);
+      if (!r) { g.val.textContent = "undefined"; g.bar.setAttribute("width", 0); g.st.textContent = "p vanishes on W(A), so R is undefined."; return; }
+      g.val.textContent = "R = " + r.R.toFixed(4);
+      g.bar.setAttribute("width", Math.min(260, 260 * r.R / GMAX));
+      g.bar.style.fill = (r.R > 2 + 1e-9 ? "var(--err)" : r.R > 2 - 1e-6 ? "var(--ok)" : "var(--edge)");
+      g.st.innerHTML = (cov[0] === "conjecture" ? "<b>Inside the conjecture:</b> " : "Bound 2 here is " + cov[0] + ": ") + cov[1] + "." +
+        (r.R > 2 + 1e-9 ? " R above 2: suspect a numerical bug first, then report it." : "");
+      if (!S.best || r.R > S.best.R + 1e-12) S.best = { R: r.R, k };
+    });
+    document.getElementById("best").textContent = S.best ? S.best.R.toFixed(4) + " (" + PN[S.best.k] + ")" : "–";
+
+    // canvas
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, W);
+    ctx.lineWidth = 1; ctx.strokeStyle = col("--grid");
+    for (let g = -2; g <= 2; g += 0.5) {
+      const a = toPx([g, -VIEW]), b = toPx([g, VIEW]), c = toPx([-VIEW, g]), d = toPx([VIEW, g]);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.stroke();
+    }
+    ctx.strokeStyle = col("--axis");
+    { const a = toPx([0, -VIEW]), b = toPx([0, VIEW]), c = toPx([-VIEW, 0]), d = toPx([VIEW, 0]);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.stroke(); }
+    // W(A)
+    ctx.beginPath(); bd.zs.forEach((z, i) => { const p = toPx(z); if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }); ctx.closePath();
+    ctx.fillStyle = col("--fill"); ctx.fill(); ctx.strokeStyle = col("--edge"); ctx.lineWidth = 2; ctx.stroke();
+    // level curve of the drawn p
+    const r = res[S.draw], roots = rootsFor(S.draw);
+    if (r) {
+      ctx.strokeStyle = col("--lvl"); ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.beginPath();
+      for (const s of contour(z => P.abs(P.poly(z, roots)), r.maxW, 150)) { const a = toPx(s[0]), b = toPx(s[1]); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      ctx.stroke(); ctx.setLineDash([]);
+      const q = toPx(r.zmax); ctx.strokeStyle = col("--lvl"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], 7, 0, 2 * Math.PI); ctx.stroke();
+    }
+    // handles
+    const hs = handles();
+    hs.forEach((h, idx) => {
+      const p = toPx(h.z);
+      ctx.beginPath();
+      if (h.kind === "eig") { ctx.fillStyle = col("--eig"); ctx.arc(p[0], p[1], 6, 0, 2 * Math.PI); ctx.fill(); }
+      else { ctx.fillStyle = col("--root"); ctx.rect(p[0] - 5, p[1] - 5, 10, 10); ctx.fill(); }
+      if (idx === S.active && document.activeElement === cv) { ctx.strokeStyle = col("--ink"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 10, 0, 2 * Math.PI); ctx.stroke(); }
+      ctx.fillStyle = col("--muted"); ctx.font = "12px Georgia, serif";
+      ctx.fillText(h.kind === "eig" ? (S.mode === 2 ? ["a", "b"][h.i] : "λ" + "₀₁₂"[h.i]) : "r" + "₁₂"[h.i], p[0] + 8, p[1] - 8);
+    });
+  }
+  cv.addEventListener("focus", schedule); cv.addEventListener("blur", schedule);
+  syncControls(); resize();
+})();
+</script>
+</body>
+</html>
