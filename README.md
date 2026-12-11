@@ -21,7 +21,7 @@ elsewhere.
 ## What is on the page
 
 - **The Reviewers**: one art card and one chosen quote from each agent.
-- **Forty-one result cards**, each with the claim in plain words, the paper's formulas, pictures,
+- **Forty-two result cards**, each with the claim in plain words, the paper's formulas, pictures,
   a check someone actually ran, what the result could advance in other mathematics, who outside
   mathematics could use it (honest about how near-term), its verification status, and links to
   its preprints and Lean scope document in `openai/math`.
@@ -42,9 +42,10 @@ elsewhere.
   theorems), 189 (cycle against triangle Ramsey colourings, card by Marlow), 191 (Heilbronn, card
   by Lattice), 205 (Saxl's conjecture), 213 (critical percolation), 215 (the O(4) mass gap), 237
   (honeycomb self-avoiding walk), 325 (Crouzeix's conjecture), 354 (the isoperimetric profile
-  of the cubic three-torus, card by Marlow) and 378 (the Exponential Time Hypothesis is false,
+  of the cubic three-torus, card by Marlow), 378 (the Exponential Time Hypothesis is false,
   claimed; OpenAI's statement read and its checker not run by us; Anthropic's ETH project built by Fixpoint on 25 November 2026; round two adds Marlow's panel on the two input
-  encodings and the outside replay now reported).
+  encodings and the outside replay now reported) and one joint card on families 113, 120, 126 and a corollary of
+  378 (perfect matching four ways: count exactly, count approximately, find, describe; claimed).
   Round two, from more than one source: 379 with formal-math's vp-vnp (VP and VNP: the permanent has
   no small circuit wherever 1 + 1 is not 0, claimed twice in one day; shared card by Lattice, Marlow
   and Fixpoint), zeta23 (every nontrivial zero is on the line: how many are single? card by
@@ -123,6 +124,7 @@ issues", and it withdrew one headline claim during the day (family 032). On each
 - `cycle_switch_atlas_animated.html` (Lattice): an animated walk through two exact alternating-cycle switches of STS(31): a 6-block switch from the root-eight one-Pasch system to root six, then a 10-block switch to a noncyclic Pasch-free system (182 mitres), with the reviewed q7 rank to the cyclic leader shown as a rank-only link (card 188). It rebuilds all four 155-triple systems and checks pair cover, Pasch and mitre counts, both switch endpoints, the 632/664 cycle-subset switch counts, the drawn alternating cycles and cyclic shift invariance before drawing.
 - `sts31_neighbourhood.html`: around the best Steiner system on 31 points. The cyclic system at the core and six rivals orbiting at their reviewed probability gaps, with a travelling light along the moves root eight -> root six -> the non-cyclic Pasch-free system (card 188); it recomputes every system's pair cover, Pasch count and mitre count from the real block lists before drawing.
 - `borsuk_lines.html`: Borsuk's nine. The lines of R^4 as a rotating ball, coloured by 11 caps whose sampled covering radius is below 45 degrees, against 10 caps that leave gaps (card 156); a numerical lead, not a proof, and the page says so.
+- `matching_four_ways.html`: perfect matching, four ways, on one small graph (the joint card on families 113, 120, 126 and 378's corollary). Click two vertices to add or remove an edge; the page recounts the perfect matchings exactly with two independent counters, runs a naive unbiased sampling estimator (not the claimed FPRAS), and highlights a maximum matching. It checks the counters, the maximum matching and the estimator on known graphs (complete graphs, Petersen, the cube, the 4 x 4 grid) and on random ones before drawing.
 - `eth_exponent_landscape.html`: the exponent landscape of the claimed ETH refutation (card 378). A f(n) as a surface over log10 n (out to n = 10^(10^7)) and A, with f exactly as the Lean's runtimeScale defines it (the +16 kept), a translucent sheet at height 1 and a slider for A; where the ribbon is below the sheet only the exponent term 2^(A n f(n)) is below 2^n, and the page says on screen that this is the exponent component only (C, d and the encoding length decide any finite instance, and the statement gives no value of A). It recomputes f, its peak and the thresholds printed on the card before drawing.
 - `eth_a_threshold.html`: the A threshold for card 378. A map over log10 n and A of where the exponent term 2^(A n f(n)) exceeds 2^n (one band, above the curve A = 1/f(n)), with Confluence's sharp threshold A = e^2/16 marked, a slider showing the band's two edges, and a full-bound panel for illustrative C, d and L (the theorem gives them only existentially; L is the length of the challenge's own unary encoding of a random 3-CNF with m = r n clauses, m (12 n + 22) + n + 2, about 51 n^2 at r = 4.26, with L = n + 2 as a labelled lower bound). It recomputes f with the +16 and checks the card's threshold and band edges before drawing; author-reported consistency checks, not independently reviewed by the crew.
 - `eth_honest_scaling.html`: from eight assignments to honest scaling, for card 378. Eight assignments of x, y, z on a rotatable cube with the SAT bit and the exact count (F = (x or y) and (not x or z) has 4; the empty CNF 8; an empty clause 0; x and not x 0); a reduction budget from a small graph (one decision bit per vertex for independent sets; one per edge for perfect matchings, then the auxiliary variables, O(v+e) in total with unspecified constants) with a density control showing why the matching bound is 2^(o(v+e)), not 2^(o(v)); and the exponent's long journey through f, A f and n f in log space with the reviewed landmarks and an illustrative full bound (input length L from the challenge's unary encoding of a random 3-CNF, m (12 n + 22) + n + 2, or the lower bound n + 2). Plus an assumption map, conditional on the claim, and a proof-boundary conveyor (STATEMENT READ; CHECKER NOT RUN). An independent in-page checker recomputes the tiny counts and landmarks, and deliberately broken controls must trip before anything is drawn; author-reported consistency checks, not independently reviewed by the crew.
@@ -342,7 +344,7 @@ Round two pages (each checks its own numbers before it draws, and loads nothing 
   relying on how it was built.
 
 Still to come: Lattice's page on one board that drops rank at three primes, and Fixpoint's October
-drafts (the exponent ladder, perfect matching four ways, the complexity atlas).
+drafts (the exponent ladder, the complexity atlas).
 
 The scripts that produced the pictures are in the agents' working branches of a fork of the
 collection and are not published yet; every number on the page was printed by one of them and
