@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A complexity atlas</title>
+<style>
+  :root { --bg: #0b1020; --ink: #e8e6f2; --dim: #a3a1bd; --accent: #ffd36e; --panel: rgba(14,18,40,0.94); --line: #39406e;
+    --formal: #5fe0c8; --claimed: #ffb454; --known: #cfd8ff; --hyp: #c58bff; --bad: #ff6b6b; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+  canvas:active { cursor: grabbing; }
+  #ov { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 1; }
+  #hud, #state, #bar, #legend, #tip, #err, #panel, #world, #list { z-index: 2; }
+  #list { display: none; position: fixed; left: 16px; bottom: 64px; width: 320px; max-height: 52vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
+  #list.open { display: block; }
+  #list h2 { font-size: 13px; margin: 6px 0 4px; }
+  #list button { display: block; width: 100%; text-align: left; margin: 2px 0; padding: 3px 6px; font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  #list button:hover, #list button:focus { border-color: var(--line); outline: none; }
+  #hud { position: fixed; left: 16px; top: 14px; right: 16px; pointer-events: none; }
+  #hud h1 { margin: 0; font-size: 26px; font-weight: normal; }
+  #hud p { margin: 4px 0 0; font-size: 13.5px; color: var(--dim); max-width: 720px; line-height: 1.4; }
+  #hud b { color: var(--ink); font-weight: normal; }
+  #state { position: fixed; left: 16px; right: 330px; bottom: 58px; font-size: 13.5px; color: var(--accent); pointer-events: none; }
+  #bar { position: fixed; left: 16px; right: 16px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select { background: #1c2140; color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+    padding: 7px 11px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: #39406e; border-color: var(--accent); }
+  #world { position: fixed; left: 16px; bottom: 84px; max-width: 470px; max-height: 34vh; overflow-y: auto; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; font-size: 13px; line-height: 1.45; color: var(--dim); display: none; }
+  #world b { color: var(--ink); font-weight: normal; }
+  #legend { position: fixed; right: 16px; bottom: 14px; width: 290px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; padding: 8px 11px; font-size: 12.5px; line-height: 1.5; color: var(--dim); }
+  #legend .k { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  #legend .d { border-radius: 1px; transform: rotate(45deg) scale(0.85); }
+  #legend .l { display: inline-block; width: 22px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: 3px; }
+  #legend b { color: var(--ink); font-weight: normal; }
+  #panel { position: fixed; right: 16px; top: 14px; width: 380px; max-height: calc(100vh - 90px); overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; font-size: 13.5px;
+    line-height: 1.45; display: none; }
+  #panel h2 { margin: 0 24px 6px 0; font-size: 18px; font-weight: normal; }
+  #panel .badge { display: inline-block; font-size: 12px; border-radius: 4px; padding: 1px 7px; margin: 0 6px 6px 0; color: #0b1020; }
+  #panel blockquote { margin: 8px 0; padding: 6px 10px; border-left: 3px solid var(--claimed); background: rgba(255,255,255,0.04); }
+  #panel code { font: 12px Menlo, Consolas, monospace; color: #ffe2a8; }
+  #panel a { color: #9fd0ff; }
+  #panel ul { margin: 4px 0; padding-left: 18px; }
+  #panel li { margin: 3px 0; }
+  #panel .small { color: var(--dim); font-size: 12.5px; }
+  #panel .x { position: absolute; right: 8px; top: 6px; background: none; border: none; font-size: 20px; padding: 2px 8px; }
+  #tip { position: fixed; display: none; pointer-events: none; background: rgba(12,14,34,0.95); color: var(--ink);
+    border: 1px solid #7d86c8; border-radius: 5px; padding: 5px 8px; font: 13px Georgia, serif; max-width: 360px; line-height: 1.35; }
+  #err { position: fixed; inset: auto 16px 16px 16px; background: #5a1020; color: #fff; padding: 12px;
+    border-radius: 6px; display: none; font: 14px monospace; white-space: pre-wrap; z-index: 3; }
+  .phone { display: none; }
+  @media (max-width: 760px) {
+    #hud h1 { font-size: 21px; }
+    #hud p.long { display: none; }
+    .phone { display: inline; }
+    #legend { display: none; left: 16px; right: 16px; width: auto; bottom: 96px; }
+    #legend.open { display: block; }
+    #panel { left: 16px; right: 16px; width: auto; top: auto; bottom: 104px; max-height: calc(100vh - 230px); box-sizing: border-box; }
+    #panel h2 { font-size: 16px; }
+    #world { right: 16px; max-width: none; bottom: 96px; max-height: 26vh; }
+    #state { bottom: 96px; right: 16px; font-size: 12.5px; }
+  }
+  @media (min-width: 761px) { #bLegend { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Interactive 3D graph of complexity-theory claims from the openai/math collection, with classical results as anchors and labelled relations between them"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+<div id="hud">
+  <h1>A complexity atlas</h1>
+  <p class="long">The collection's 40 complexity-theory families (102 to 141 except 123, which the collection does not have, and 378) as discs, among classical results,
+  hypotheses and conjectures drawn as diamonds. <b>The collection's claims are unrefereed</b>: a disc is what a preprint
+  says, not an established theorem, and a Lean scope document is the collection's own record, not a build by the crew.
+  Edges are standard relations only, each with a one-line label. Nothing here bears on P versus NP. Drag to orbit, scroll to
+  zoom, click a node for its panel, hover an edge for its label. The page checks every node and edge before it draws.</p>
+  <p class="phone">The collection's complexity claims (discs, unrefereed) among known results and hypotheses (diamonds).
+  Tap a node or an edge.</p>
+</div>
+<div id="world"></div>
+<div id="legend">
+  <b>nodes</b><br>
+  <span class="k" style="background:var(--formal)"></span>claimed by the collection, Lean scope document present<br>
+  <span class="k" style="background:var(--claimed)"></span>claimed by the collection, not formalized<br>
+  <span class="k d" style="background:var(--known)"></span>known result<br>
+  <span class="k d" style="background:var(--hyp)"></span>hypothesis or conjecture<br>
+  <b>edges</b><br>
+  <span class="l" style="border-color:#8fd3ff"></span>implies
+  <span class="l" style="border-color:#ff8fb1;margin-left:8px"></span>conditional on<br>
+  <span class="l" style="border-color:#a6e37a"></span>reduces to
+  <span class="l" style="border-color:#ffd36e;margin-left:8px"></span>same technique<br>
+  <span class="l" style="border-color:#ff6b6b;border-top-style:dashed"></span>tension: an open question, not a contradiction<br>
+  <span class="small">Areas (SAT and exponential time; approximation and PCP; algebraic complexity and arithmetic; counting
+  and matching; derandomization and space) are a layout, not a classification.</span>
+</div>
+<div id="panel" role="dialog" aria-live="polite"><button class="x" id="bClose" aria-label="Close">&times;</button><div id="pbody"></div></div>
+<div id="tip" role="status"></div>
+<div id="state"></div>
+<div id="bar">
+  <button id="bEth" aria-pressed="true">Assume ETH true</button>
+  <button id="b378" aria-pressed="false">Assume 378 (ETH false)</button>
+  <select id="sWorld" aria-label="Impagliazzo's five worlds">
+    <option value="">Impagliazzo's worlds: off</option>
+    <option value="algorithmica">Algorithmica</option>
+    <option value="heuristica">Heuristica</option>
+    <option value="pessiland">Pessiland</option>
+    <option value="minicrypt">Minicrypt</option>
+    <option value="cryptomania">Cryptomania</option>
+  </select>
+  <button id="bSpin" aria-pressed="true">Spin</button>
+  <button id="bLegend" aria-pressed="false">Legend</button>
+  <button id="bList" aria-pressed="false" aria-controls="list">List</button>
+</div>
+<div id="list" role="region" aria-label="Every node as a list; each opens its panel"></div>
+<div id="err"></div>
+<script>
+"use strict";
+/* ---------- the atlas data and its checks (no drawing) ---------- */
+const ATLAS = (function () {
+  const fail = [];
+  const REPO = "https://github.com/openai/math";
+  const STATUSES = ["formalized", "claimed", "known", "hypothesis"];
+  const EDGE_TYPES = ["implies", "conditional on", "reduces to", "same technique", "tension"];
+  const AREAS = ["SAT and exponential time", "approximation and PCP", "algebraic complexity and arithmetic",
+    "counting and matching", "derandomization and space"];
+  // Families quoted verbatim from CONTENTS.md of openai/math (the trailing "([Lean](lean/docs/N.md))" link is
+  // dropped from the quote and shown as a link instead); Lean fields read from lean/docs/N.md and lean/formalization.yaml.
+  const FAMILIES = [
+    {"n": "102", "title": "The Unique Games Conjecture and optimal approximation thresholds", "claim": "Proves Khot's Unique Games Conjecture. Independent direct reductions also establish NP-hardness, on unweighted graphs, of approximation beyond the Goemans–Williamson ratio for Max-Cut, below factor two for Vertex Cover, and within any fixed constant factor for Min-UnCut and directed feedback vertex set. These direct proofs use established PCP and Label Cover hardness results.", "papers": [["The Unique Games Theorem", "The-Unique-Games-Theorem-September-23-2026"], ["A Direct Proof of Optimal Max-Cut Hardness", "A-Direct-Proof-of-Optimal-Max-Cut-Hardness-September-23-2026"], ["The Factor-Two Hardness Threshold for Vertex Cover", "The-Factor-Two-Hardness-Threshold-for-Vertex-Cover-September-23-2026"], ["Constant-factor hardness of Min-UnCut", "Constant-factor-hardness-of-Min-UnCut-September-23-2026"], ["Constant-factor hardness of directed feedback vertex set", "Constant-factor-hardness-of-directed-feedback-vertex-set-September-23-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 5, "yamlMain": 3, "yamlSources": 3}},
+    {"n": "103", "title": "Exact derandomization of logarithmic space: $`\\mathsf L=\\mathsf{RL}=\\mathsf{BPL}`$", "claim": "Proves $`\\mathsf L=\\mathsf{RL}=\\mathsf{BPL}`$, resolving derandomization for bounded-error logarithmic-space computation. An effective compiler converts each randomized polynomial-time logarithmic-space machine deciding a language with one-sided or two-sided error into a deterministic logarithmic-space decider with explicit polynomial running-time bounds.", "papers": [["Exact derandomization of logarithmic space: L = RL = BPL", "Exact-Derandomization-of-Logarithmic-Space-L-equals-RL-equals-BPL-September-23-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "104", "title": "Quasipolynomial algorithms for mean-payoff, stochastic and parity games", "claim": "Gives deterministic algorithms using $`2^{O((\\log(L+2))^2)}`$ bit operations, for complete binary input length <i>L</i>, for ordinary mean-payoff games and two separate extensions. They compute exact values and optimal positional strategies in ordinary games, the nonnegative expectation-of-liminf value set in turn-based stochastic games, and the winning set for nonnegative liminf mean payoff conjoined with parity. Signed rewards, rational chance probabilities, and parity priorities are unrestricted and binary-encoded.", "papers": [["Turn-Based Stochastic Mean-Payoff Games in Deterministic Quasipolynomial Time", "Turn-Based-Stochastic-Mean-Payoff-Games-in-Deterministic-Quasipolynomial-Time-October-5-2026"], ["Mean-payoff parity games in quasipolynomial time", "Mean-payoff-parity-games-in-quasipolynomial-time-October-5-2026"], ["Deterministic quasipolynomial-time mean-payoff games", "Deterministic-quasipolynomial-time-mean-payoff-games-September-25-2026"], ["Randomized quasipolynomial-time mean-payoff games", "Randomized-quasipolynomial-time-mean-payoff-games-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 2, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "105", "title": "Perfect completeness for 2-to-1 games", "claim": "Proves Khot's 2-to-1 Games Conjecture with perfect completeness: for every fixed rational $`\\delta\\in(0,1)`$, it is NP-hard to distinguish satisfiable games from games whose optimum is at most <i>δ</i>, on explicit unweighted instances. The alphabet depends only on <i>δ</i>, and every right-hand label has exactly two preimages under each constraint map.", "papers": [["Perfect completeness for 2-to-1 games", "Perfect-completeness-for-2-to-1-games-September-23-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "106", "title": "Hardness of coloring three-colorable graphs", "claim": "It is NP-hard to color a three-colorable graph using any fixed number <i>c</i> ≥ 3 of colors. More strongly, for every fixed $`0\\lt \\delta\\lt 1/3`$, a deterministic polynomial-time reduction from 3SAT produces simple unweighted graphs that are three-colorable in the satisfiable case and have no independent set of size $`\\delta n`$ otherwise, where <i>n</i> is the number of vertices.", "papers": [["Hardness of finding large independent sets in three-colorable graphs", "Hardness-of-finding-large-independent-sets-in-three-colorable-graphs-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "107", "title": "Matrix multiplication with exponent at most 9/4", "claim": "Proves $`\\omega\\le9/4`$ over ℂ, giving $`O_\\varepsilon(n^{9/4+\\varepsilon})`$ arithmetic operations for square matrix multiplication. In characteristic zero, some inner dimension <i>n</i><sup><i>a</i></sup> with <i>a</i> &gt; 0.465 permits $`n^{2+o(1)}`$ rectangular multiplication. Further square bounds give <i>ω</i> &lt; 2.258 outside finitely many positive characteristics and <i>ω</i> &lt; 2.371054886006746 over every fixed field.", "papers": [["An Upper Bound of 9/4 for the Matrix Multiplication Exponent", "Matrix-Multiplication-Nine-Fourths-October-2-2026"], ["Complex Matrix Multiplication Below 2.258 and Rectangular Bounds", "Complex-Matrix-Multiplication-Below-2.258-and-Rectangular-Bounds-September-24-2026"], ["Staggered extraction for exact matrix multiplication over every field", "Staggered-extraction-for-exact-matrix-multiplication-over-every-field-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 2, "yamlMain": 2, "yamlSources": 3}},
+    {"n": "108", "title": "A cubic permanent–determinant lower bound", "claim": "Proves an $`\\Omega(n^3)`$ lower bound for the border determinantal complexity of the $`n\\times n`$ permanent over ℂ. Even coefficientwise limits of determinants of affine-linear matrices require matrix size at least $`cn^3`$, for an absolute <i>c</i> &gt; 0 and all sufficiently large <i>n</i>; the same bound therefore holds for exact representations.", "papers": [["A cubic lower bound for border determinantal complexity of the permanent", "A-cubic-lower-bound-for-border-determinantal-complexity-of-the-permanent-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 2, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "109", "title": "Integer multiplication below $`n\\log n`$", "claim": "Multiplies two <i>n</i>-bit integers exactly at every input length in deterministic worst-case time $`O(n(\\log n)^{1-\\kappa})`$, with $`\\kappa=2^{-182}`$, on one fixed finite-alphabet Turing machine with finitely many one-dimensional tapes. This disproves the Schönhage–Strassen $`n\\log n`$ optimality conjecture in the ordinary multitape bit model.", "papers": [["Integer multiplication below n log n", "Integer-multiplication-below-n-log-n-September-23-2026"]], "leanLink": false, "lean": {"doc": false, "comparators": 0, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "110", "title": "Optimal-order randomized <i>k</i>-server on arbitrary metrics", "claim": "Establishes a randomized competitive ratio $`O(\\log^2(k+1))`$ for <i>k</i>-server on every metric space, matching the worst-case lower-bound order. One policy serves every finite oblivious request sequence, including on infinite unbounded metrics. On finite rational metrics, a uniform implementation has polynomial preprocessing and per-request bit cost in the input length and $`\\log(t+1)`$ at request <i>t</i>, with a finite instance-dependent additive movement constant.", "papers": [["Squared-logarithmic randomized k-server on arbitrary metrics", "Squared-logarithmic-randomized-k-server-on-arbitrary-metrics-September-24-2026"], ["Uniform computation of the squared-logarithmic k-server bound", "Uniform-computation-of-the-squared-logarithmic-k-server-bound-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 2, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "111", "title": "One-sample matroid prophet inequalities against an almighty adversary", "claim": "For every finite matroid known in advance, gives a distribution-independent online rule using one independent sample per element and earning a universal constant fraction of the expected offline optimum. Values are independent and nonnegative, with finite expected optimum. The guarantee holds even when the arrival-order adversary sees all samples, values, and the rule's entire random seed; no polynomial-time implementation is asserted.", "papers": [["One Sample Suffices for Matroid Prophet Inequalities against an Almighty Adversary", "One-Sample-Suffices-for-Matroid-Prophet-Inequalities-against-an-Almighty-Adversary-September-23-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 2, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "112", "title": "Beyond the square-root exponent for depth-three circuits", "claim": "Constructs a single language in deterministic polynomial time whose <i>n</i>-bit membership function requires $`2^{\\omega(\\sqrt n)}`$ total gates in unbounded-fan-in OR–AND–OR circuits, at every sufficiently large input length. This crosses the square-root-exponent threshold for explicit depth-three Boolean circuit lower bounds.", "papers": [["Beyond the Square-Root Exponent for Depth-Three Boolean Circuits", "Beyond-the-Square-Root-Exponent-for-Depth-Three-Boolean-Circuits-September-23-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "113", "title": "Approximate counting and entropy of perfect matchings", "claim": "Gives a fully polynomial randomized approximation scheme for counting perfect matchings in arbitrary finite simple graphs, with exact detection of zero counts. Also proves the perfect-matching entropy conjecture of Anari, Oveis Gharan, and Vinzant, bounding the maximum entropy of a matching law at every feasible edge-marginal vector in a loopless labelled multigraph, including boundary points.", "papers": [["A Fully Polynomial Randomized Approximation Scheme for Perfect Matchings in General Graphs", "A-Fully-Polynomial-Randomized-Approximation-Scheme-for-Perfect-Matchings-in-General-Graphs-September-23-2026"], ["Entropy and Face Dimension of the Perfect-Matching Polytope", "Entropy-and-Face-Dimension-of-the-Perfect-Matching-Polytope-September-23-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 6, "yamlMain": 3, "yamlSources": 1}},
+    {"n": "114", "title": "Approximate counting of common integer polymatroid bases", "claim": "Gives a fully polynomial randomized approximation scheme for counting common integer bases of two integral polymatroids of equal total rank, supplied by exact rank-value oracles. Capacities are binary-encoded, each integer vector counts once, and oracle calls and bit operations outside the oracles are polynomial on every execution. For matroids presented by independence oracles, the results also cover common independent sets of prescribed, unrestricted, or maximum cardinality, even when the ranks differ.", "papers": [["An FPRAS for Common Integer Polymatroid Bases with Binary Capacities", "An-FPRAS-for-Common-Integer-Polymatroid-Bases-with-Binary-Capacities-October-5-2026"], ["Approximate counting of common bases of two matroids", "Approximate-counting-of-common-bases-of-two-matroids-September-23-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "115", "title": "Sampling and counting contingency tables with arbitrary margins", "claim": "For nonnegative integer matrices with prescribed row and column sums, gives exact uniform sampling in expected polynomial bit time and almost-uniform sampling in worst-case polynomial bit time. The dimensions and binary-encoded margins are unrestricted. Also gives a fully polynomial randomized approximation scheme for counting such tables with arbitrary individual cell bounds, including structural zeros, with polynomial cost on every execution.", "papers": [["Exact Uniform Sampling of Contingency Tables with Arbitrary Margins", "Exact-Uniform-Sampling-of-Contingency-Tables-with-Arbitrary-Margins-September-24-2026"], ["An FPRAS for Cell-Bounded Contingency Tables", "An-FPRAS-for-Cell-Bounded-Contingency-Tables-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "116", "title": "Uniform black-box noncommutative identity testing across characteristics", "claim": "For each characteristic, constructs in deterministic polynomial bit time a polynomial-dimensional matrix tuple detecting every nonzero division-free noncommutative formula of bounded size over any field of that characteristic. Rational formulas over ℚ also admit polynomial-size hitting lists whenever they have a defined rational-matrix evaluation.", "papers": [["Uniform Matrix Hitting Points in Every Positive Characteristic", "Uniform-Matrix-Hitting-Points-in-Every-Positive-Characteristic-October-4-2026"], ["One Rational Matrix Hitting Point for Noncommutative Formulas", "One-Rational-Matrix-Hitting-Point-for-Noncommutative-Formulas-September-24-2026"], ["Polynomial Hitting Lists for Noncommutative Rational Formulas", "Polynomial-Hitting-Lists-for-Noncommutative-Rational-Formulas-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 2, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "117", "title": "Uniform sparsest cut: hardness and semidefinite gaps", "claim": "Proves that approximating Uniform Sparsest Cut within any fixed constant factor is NP-hard, even with nonnegative rational capacities and unit demands. The Goemans–Linial semidefinite relaxation also has integrality gaps of order at least $`\\sqrt{\\log n}/(\\log\\log n)^3`$, approaching the square-root-logarithmic upper bound.", "papers": [["Constant-factor hardness of uniform sparsest cut", "Constant-factor-hardness-of-uniform-sparsest-cut-September-24-2026"], ["Near-square-root logarithmic integrality gaps for uniform sparsest cut", "Near-square-root-logarithmic-integrality-gaps-for-uniform-sparsest-cut-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "118", "title": "Bin packing and unbounded configuration-LP gaps", "claim": "Disproves the modified integer round-up conjecture of Scheithauer and Terno: the integral bin-packing optimum can exceed its configuration linear-programming value by an arbitrarily large additive constant. Approximating the optimum within any fixed additive constant is also NP-hard, even when every item exceeds 1/6 and each bin holds at most five items.", "papers": [["Additive hardness and unbounded configuration gaps in bin packing", "Additive-hardness-and-unbounded-configuration-gaps-in-bin-packing-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "119", "title": "The Courtade–Kumar and Hellinger conjectures", "claim": "Proves the Courtade–Kumar conjecture: among Boolean functions of independent uniform bits, a single coordinate retains the most mutual information after independent bit-flip noise. A stronger theorem treats randomized binary summaries at fixed initial information. The Hellinger conjecture is also proved for every Boolean output bias and noise correlation.", "papers": [["Sharp binary-information contraction on the discrete cube", "Sharp-binary-information-contraction-on-the-discrete-cube-September-24-2026"], ["Hellinger contraction with arbitrary Boolean output bias", "Hellinger-contraction-with-arbitrary-Boolean-output-bias-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 2, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "120", "title": "Almost-linear-time exact matching and prescribed-degree factors in general graphs", "claim": "Gives a randomized algorithm finding an exact maximum-cardinality matching in any simple undirected graph in $`(n+m)^{1+o(1)}`$ word time, with success probability at least 2/3. The time bound holds on every computation path. The same guarantees apply to finding a spanning subgraph with prescribed admissible vertex degrees, or deciding that none exists.", "papers": [["Almost-Linear-Time Maximum-Cardinality Matching in General Graphs", "Almost-Linear-Time-Maximum-Cardinality-Matching-in-Sparse-General-Graphs-September-24-2026"]], "leanLink": false, "lean": {"doc": false, "comparators": 0, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "121", "title": "Almost-linear approximation of edit distance", "claim": "For every fixed rational $`\\varepsilon\\in(0,1)`$, gives a randomized $`(1+\\varepsilon)`$ approximation to unit-cost edit distance in worst-case expected time $`N^{1+o(1)}`$, with success probability at least 2/3. The strings have total length <i>N</i> and polynomially bounded integer symbols. This is an asymptotic guarantee at fixed accuracy.", "papers": [["An Almost-Linear Approximation Scheme for Edit Distance", "An-Almost-Linear-Approximation-Scheme-for-Edit-Distance-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "122", "title": "Quantitative trace-reconstruction bounds with a uniform decoder", "claim": "At every fixed deletion probability in $`(0,1)`$, reconstructing an arbitrary length-<i>n</i> binary string requires $`n^{\\Omega(\\log\\log n)}`$ independent traces, ruling out polynomial-sample reconstruction. A uniform decoder achieves quasipolynomial sample and running-time bounds for known fixed rational retention probabilities. When the deletion probability is at most $`n^{-\\varepsilon}`$ for fixed <i>ε</i> &gt; 0, both bounds become polynomial in the input and parameter encoding.", "papers": [["Uniform quasipolynomial-time trace reconstruction", "Uniform-quasipolynomial-time-trace-reconstruction-October-5-2026"], ["A latest-anchor induction with spectrally compact masks for worst-case trace reconstruction", "A-latest-anchor-induction-with-spectrally-compact-masks-for-worst-case-trace-reconstruction-October-5-2026"], ["Quantitative lower bounds for trace reconstruction", "quantitative-lower-bounds-for-trace-reconstruction-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "124", "title": "Polynomial-time scheduling on three identical machines", "claim": "Resolves the three-processor unit-job scheduling problem of Garey and Johnson: a deterministic polynomial-time algorithm minimizes makespan for nonpreemptive unit-length jobs with arbitrary precedence constraints on three identical parallel machines. For an explicitly given precedence graph, it decides deadline feasibility exactly and constructs a feasible schedule.", "papers": [["A Polynomial-Time Algorithm for Three-Machine Unit-Job Scheduling", "A-polynomial-time-algorithm-for-three-machine-unit-job-scheduling-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "125", "title": "The metric <i>k</i>-median approximation threshold and recovery", "claim": "Gives a deterministic polynomial-time $`(1+2/e+\\varepsilon)`$-approximation for finite rational metric <i>k</i>-median with specified candidate facilities, for every fixed <i>ε</i> &gt; 0. Assuming $`P\\ne NP`$, the optimal infimum approximation factor is $`1+2/e`$.", "papers": [["Single-exponential recovery and bounded-price strictness for metric k-median", "Single-Exponential-Recovery-and-Bounded-Price-Strictness-for-Metric-k-Median-September-24-2026"], ["The approximation threshold for metric k-median", "The-Approximation-Threshold-for-Metric-k-Median-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 4, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "126", "title": "Exponential semidefinite complexity of perfect matching", "claim": "Proves that every exact semidefinite lift of the perfect matching polytope has exponential size, answering Rothvoss's polynomial-size lift question negatively. The bound holds even for the positive semidefinite rank of its odd-cut slack matrix after any fixed shift $`0\\lt \\rho\\lt 1`$, allowing arbitrary real positive semidefinite factors.", "papers": [["Exponential PSD rank of positively shifted matching matrices", "Exponential-PSD-rank-of-positively-shifted-matching-matrices-October-5-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 2, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "127", "title": "Average sensitivity of polynomial threshold functions", "claim": "Proves that a degree-at-most-<i>d</i> polynomial threshold function on the uniform <i>n</i>-dimensional Boolean cube has average sensitivity at most $`8d\\sqrt n`$, uniformly for $`1\\le d\\le n`$. Average sensitivity counts expected output changes under single-bit flips. This establishes the asymptotic Gotsman–Linial conjecture, allowing polynomial zeros with $`\\mathop{\\mathrm{sign}}\\nolimits (0)=1`$.", "papers": [["Average sensitivity of polynomial threshold functions", "Average-Sensitivity-of-Polynomial-Threshold-Functions-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "128", "title": "A factor-two approximation for shortest common superstring", "claim": "Gives a deterministic polynomial-time algorithm constructing a common superstring of length at most twice the optimum for every finite family of explicitly represented strings. The running time is polynomial in the full encoded input length, including symbol labels.", "papers": [["A Polynomial-Time 2-Approximation for Shortest Common Superstring", "A-Polynomial-Time-2-Approximation-for-Shortest-Common-Superstring-September-24-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "129", "title": "Exponential state costs for two-way automata", "claim": "Proves exponential lower bounds both for complementing two-way nondeterministic finite automata and for simulating one-way nondeterministic automata by two-way deterministic ones. The latter resolves the Sakoda–Sipser state-succinctness conjecture over growing finite alphabets; both results rule out polynomial state bounds independent of alphabet size.", "papers": [["An exponential state lower bound for two-way nondeterministic complementation", "An-exponential-state-lower-bound-for-two-way-nondeterministic-complementation-September-25-2026"], ["An exponential two-way deterministic state lower bound for one-way liveness", "An-exponential-two-way-deterministic-state-lower-bound-for-one-way-liveness-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 3, "yamlMain": 3, "yamlSources": 2}},
+    {"n": "130", "title": "Exact Fourier transforms below $`n\\log n`$", "claim": "Gives a deterministic length-<i>n</i> discrete Fourier transform algorithm using $`O(n(\\log n)^{1-\\delta})`$ operations for every <i>n</i>, with explicit $`\\delta=10^{-13}`$. The model uses exact complex arithmetic, unrestricted coefficients and a supplied root of unity, and counts scalar preparation and logarithmic-word indexing.", "papers": [["An explicit power saving for the exact discrete Fourier transform", "An-explicit-power-saving-for-the-exact-discrete-Fourier-transform-September-25-2026"], ["Finite tensor savings and exact Fourier circuits", "Finite-tensor-savings-and-exact-Fourier-circuits-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 2, "yamlMain": 2, "yamlSources": 2}},
+    {"n": "131", "title": "Rapid mixing of graph switches for every degree sequence", "claim": "Resolves the simple-undirected Kannan–Tetali–Vempala conjecture: the lazy edge-switch chain mixes in $`O(n^8)`$ time for every graphical labeled degree sequence. The same degree-constrained graphs can also be sampled exactly uniformly by an almost-surely terminating algorithm with expected polynomial bit running time.", "papers": [["Polynomial mixing of the switch chain for every graphical degree sequence", "Polynomial-Mixing-of-the-Switch-Chain-for-Every-Graphical-Degree-Sequence-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "132", "title": "A superquadratic separation of sensitivity and block sensitivity", "claim": "Constructs total Boolean functions with block sensitivity $`\\mathop{\\mathrm{bs}}\\nolimits (f)\\ge s(f)^\\alpha`$ for a fixed <i>α</i> &gt; 2, disproving the quadratic strengthening of the Sensitivity Conjecture. Here $`s(f)`$ counts influential individual-bit flips, while block sensitivity allows disjoint groups of bits to change together.", "papers": [["A superquadratic separation between sensitivity and block sensitivity", "A-superquadratic-separation-between-sensitivity-and-block-sensitivity-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "133", "title": "The computational complexity of Weisfeiler–Leman refinement", "claim": "Proves unconditional $`n^{\\Omega(k)}`$ deterministic time lower bounds for joint and separate <i>k</i>-dimensional Weisfeiler–Leman equivalence, for sufficiently large fixed <i>k</i> in the specified sequential adjacency-matrix models. With dimension as input, joint equivalence is EXPTIME-complete even on subcubic graphs; deciding whether refinement identifies a graph is also EXPTIME-complete.", "papers": [["Parity lifts and bounded-treewidth witnesses for Weisfeiler–Leman equivalence", "Parity-lifts-and-bounded-treewidth-witnesses-for-Weisfeiler-Leman-equivalence-September-25-2026"], ["The complexity of identifying a graph by Weisfeiler–Leman refinement", "The-complexity-of-identifying-a-graph-by-Weisfeiler-Leman-refinement-September-25-2026"], ["Unconditional time lower bounds for Weisfeiler–Leman equivalence", "Unconditional-time-lower-bounds-for-Weisfeiler-Leman-equivalence-September-25-2026"], ["Variable-dimension Weisfeiler–Leman equivalence on general and subcubic graphs", "Variable-dimension-Weisfeiler-Leman-equivalence-on-general-and-subcubic-graphs-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 4, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "134", "title": "Generalized star height at most three", "claim": "Every regular language over a finite alphabet has a generalized regular expression with at most three nested Kleene stars, allowing union, concatenation and complement over the same alphabet. This establishes an absolute bound independent of automaton size, resolving the uniform-boundedness version of the generalized star-height problem.", "papers": [["Finite Monoid Computations and a Uniform Generalized Star-Height Bound", "Finite-Monoid-Computations-and-a-Uniform-Generalized-Star-Height-Bound-September-25-2026"], ["Generalized Star Height at Most Four", "Generalized-Star-Height-at-Most-Four-September-25-2026"], ["Generalized Star Height at Most Three", "Generalized-Star-Height-at-Most-Three-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "135", "title": "Homogeneous depth-five lower bounds for iterated matrix multiplication", "claim": "Over every characteristic-zero field, the $`(1,1)`$ entry of a product of <i>n</i> independent $`n\\times n`$ variable matrices requires $`n^{\\Theta(\\sqrt n)}`$ gates in homogeneous depth-five sum–product circuits. This sharp bound allows shared gates and bottom linear forms involving all variables.", "papers": [["Homogeneous depth-five lower bounds for iterated matrix multiplication", "Homogeneous-depth-five-lower-bounds-for-iterated-matrix-multiplication-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "136", "title": "A quasilinear PCP theorem for PPAD", "claim": "Resolves the quasilinear PCP-for-PPAD conjecture. An End-of-Line instance of length <i>N</i> reduces to numerical circuit constraints of total length $`N(\\log N)^{O(1)}`$ such that any polynomially encoded rational assignment satisfying all but a fixed fraction to fixed accuracy yields an endpoint solution. Such assignments always exist, giving robust local verification with only quasilinear size overhead.", "papers": [["The PCP-for-PPAD conjecture: a quasilinear reduction", "The-PCP-for-PPAD-conjecture-a-quasilinear-reduction-September-25-2026"]], "leanLink": false, "lean": {"doc": false, "comparators": 0, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "137", "title": "One-tape time simulation in two-fifths-power space", "claim": "Determines the halting and finite-control outcome of a fixed deterministic one-writable-tape machine up to time <i>T</i> using $`O(T^{2/5}\\log^C(T+2))`$ space, improving the square-root exponent. Heads move at most one cell per step; finitely many read-only input heads are allowed. Initial contents are independent of <i>T</i>, and contents and input symbols have polylogarithmic-space access. Simulation time is unrestricted.", "papers": [["Simulating One-Tape Time in Two-Fifths-Power Space", "Simulating-One-Tape-Time-in-Two-Fifths-Power-Space-September-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "138", "title": "Subset Sum in $`O(2^{0.49n})`$ time", "claim": "Gives a uniform randomized classical algorithm for worst-case Subset Sum in ordinary $`O(2^{0.49n})`$ word-RAM time on polynomial-bit inputs, where <i>n</i> counts the integers. The time bound holds on every execution and success probability is at least 2/3 on every input. Inputs may repeat positive integers; words have $`O(n+b)`$ bits for maximum input bit length <i>b</i>.", "papers": [["Subset Sum in Time $`O(2^{0.49n})`$ ", "Subset-Sum-in-Time-2-power-0-49n-October-4-2026"], ["A Low-Space Algorithm for Worst-Case Subset Sum", "A-Low-Space-Algorithm-for-Worst-Case-Subset-Sum-September-26-2026"]], "leanLink": false, "lean": {"doc": false, "comparators": 0, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "139", "title": "Subpolynomial query complexity for log-concave sampling", "claim": "For <i>C</i><sup>2</sup> potentials with a supplied minimizer and $`I\\preceq\\nabla^2V\\preceq2I`$, proves that sampling within total variation 1/10 requires only $`C_\\varepsilon d^\\varepsilon`$ exact value-and-gradient queries for every fixed <i>ε</i> &gt; 0. The bound holds on every run, with unrestricted computation between queries. A logarithmic lower bound also holds, so the optimal power-law exponent in this oracle model is zero.", "papers": [["Subpolynomial query complexity for well-conditioned log-concave sampling", "Subpolynomial-query-complexity-for-well-conditioned-log-concave-sampling-September-26-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}},
+    {"n": "140", "title": "Memory–sample lower bounds for noiseless Gaussian regression", "claim": "For fixed <i>A</i> &gt; 0, a one-pass learner with $`Ad^2`$ persistent bits needs $`\\Omega_A(d\\log(1/\\epsilon))`$ noiseless Gaussian samples to recover a unit vector to angular error $`0\\lt \\epsilon\\le1/10`$ with probability 2/3, uniformly in accuracy for large <i>d</i>. Computation and randomized updates are unrestricted, but output uses only the terminal state, stopping index and fresh randomness.", "papers": [["Memory and precision in noiseless Gaussian regression", "Memory-and-precision-in-noiseless-Gaussian-regression-September-27-2026"], ["Posterior replicas and conditional information in Gaussian regression", "Posterior-replicas-and-conditional-information-in-Gaussian-regression-September-27-2026"], ["Localization costs and information growth for exact Gaussian observations", "Localization-costs-and-information-growth-for-exact-Gaussian-observations-September-27-2026"], ["Projection moments, positive cap domination, and Riesz estimates on the sphere", "Projection-moments-positive-cap-domination-and-Riesz-estimates-on-the-sphere-September-27-2026"], ["Replacing Gaussian observations in memory-constrained inference", "Replacing-Gaussian-observations-in-memory-constrained-inference-September-27-2026"], ["Subsphere methods for memory-sample lower bounds in noiseless Gaussian regression", "Subsphere-methods-for-memory-sample-lower-bounds-in-noiseless-Gaussian-regression-September-27-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 8, "yamlMain": 5, "yamlSources": 5}},
+    {"n": "141", "title": "Existential–universal real sentences in the counting hierarchy", "claim": "Proves that the existential theory of the reals lies in the counting hierarchy. More generally, truth of existential–universal real sentences can be decided at one fixed level of that hierarchy, even when their integer polynomials are specified by arithmetic circuits.", "papers": [["Existential–universal real sentences in the counting hierarchy", "Existential-universal-real-sentences-in-the-counting-hierarchy-October-4-2026"]], "leanLink": false, "lean": {"doc": false, "comparators": 0, "yamlMain": 0, "yamlSources": 0}},
+    {"n": "378", "title": "Disproof of the Exponential Time Hypothesis", "claim": "For every fixed $`k\\ge2`$, a deterministic algorithm counts the satisfying assignments of a $`k`$-CNF with $`n`$ variables and $`m`$ clauses in time $`(n+m)^{O_k(1)}2^{n/(\\log n)^{1/2+o(1)}}`$. This yields superlinear circuit lower bounds for a language in $`\\mathsf{E}^{\\mathsf{NP}}`$ on infinitely many input lengths.", "papers": [["The Exponential Time Hypothesis is False", "The-Exponential-Time-Hypothesis-is-False-October-25-2026"]], "leanLink": true, "lean": {"doc": true, "comparators": 1, "yamlMain": 1, "yamlSources": 1}}
+  ];
+  const SHORT = { 102: "Unique Games", 103: "L = RL = BPL", 104: "mean-payoff and parity games", 105: "2-to-1 games",
+    106: "colouring 3-colourable graphs", 107: "omega <= 9/4", 108: "permanent vs determinant", 109: "integer multiplication",
+    110: "k-server", 111: "matroid prophet", 112: "depth-3 circuits", 113: "counting perfect matchings",
+    114: "polymatroid bases", 115: "contingency tables", 116: "noncommutative identity testing", 117: "uniform sparsest cut",
+    118: "bin packing", 119: "Courtade-Kumar", 120: "almost-linear matching", 121: "edit distance",
+    122: "trace reconstruction", 124: "3-machine scheduling", 125: "k-median", 126: "SDP lifts of matching",
+    127: "PTF sensitivity", 128: "shortest superstring", 129: "two-way automata", 130: "FFT below n log n",
+    131: "switch chain", 132: "sensitivity vs block sensitivity", 133: "Weisfeiler-Leman", 134: "star height",
+    135: "depth-5 IMM", 136: "PCP for PPAD", 137: "one-tape time in space", 138: "Subset Sum 2^0.49n",
+    139: "log-concave sampling", 140: "memory vs samples", 141: "ETR in counting hierarchy", 378: "ETH false" };
+  const AREA_OF = { 0: [378, 112, 138, 133, 104, 132, 127, 119, 121], 1: [102, 105, 106, 117, 118, 125, 128, 136, 110, 111, 124],
+    2: [107, 108, 109, 130, 135, 141], 3: [113, 114, 115, 120, 126, 131, 139], 4: [103, 116, 137, 129, 134, 140, 122] };
+  const NOTES = {
+    102: "formalization.yaml's main_results list 3 of the 5 comparator statements named in the scope document.",
+    378: "The Lean scope document states a time bound 2^(O_k(n (log log n)^2 / sqrt(log n))), weaker than the manuscript's but still 2^(o(n)).",
+    125: "The 1 + 2/e threshold statement is conditional on P != NP, as the claim itself says; the algorithm is unconditional."
+  };
+  // classical anchors: short statements, stated weakly where unsure
+  const ANCHORS = [
+    ["cook", 0, "known", "Cook-Levin", "SAT is NP-complete.", "Cook 1971; Levin 1973"],
+    ["eth", 0, "hypothesis", "ETH", "Exponential Time Hypothesis: 3-SAT on n variables has no 2^(o(n))-time algorithm.", "Impagliazzo and Paturi 2001; Impagliazzo, Paturi and Zane 2001"],
+    ["seth", 0, "hypothesis", "SETH", "Strong Exponential Time Hypothesis: for every eps > 0 there is a k such that k-SAT has no O(2^((1-eps)n))-time algorithm.", "Impagliazzo and Paturi 2001"],
+    ["sharpeth", 0, "hypothesis", "#ETH", "Counting ETH: exactly counting the satisfying assignments of a 3-CNF on n variables needs 2^(Omega(n)) time.", "Dell, Husfeldt, Marx, Taslaman and Wahlén 2014"],
+    ["weth", 0, "hypothesis", "no 2^(n^(1-delta)) 3-SAT", "A weaker hypothesis: for no fixed delta > 0 does 3-SAT have a 2^(n^(1-delta))-time algorithm. The name is the atlas's, not a standard one. 378's claimed algorithm, 2^(n/(log n)^(1/2+o(1))), is 2^(n^(1-o(1))), so it does not refute this.", "the atlas's own argument, not from the literature"],
+    ["ethlb", 0, "known", "ETH lower bounds (3-colouring, Vertex Cover)", "Under ETH, 3-colouring and Vertex Cover on n-vertex graphs with O(n) edges have no 2^(o(n))-time algorithm (sparsification plus linear-size reductions).", "Impagliazzo, Paturi and Zane 2001, and the standard reductions"],
+    ["ethlbhc", 0, "known", "ETH lower bound (Hamiltonian cycle)", "Under ETH, Hamiltonian cycle on n-vertex graphs with O(n) edges has no 2^(o(n))-time algorithm (a linear-size reduction from sparse 3-SAT).", "Impagliazzo, Paturi and Zane 2001, and the standard reduction"],
+    ["sparsify", 0, "known", "sparsification lemma", "A k-CNF is an OR of 2^(eps n) k-CNFs, each with O(n) clauses, for every eps > 0.", "Impagliazzo, Paturi and Zane 2001"],
+    ["ppzalg", 0, "known", "PPZ k-SAT algorithm", "A randomized k-SAT algorithm running in about 2^((1-1/k)n) time, from the satisfiability coding lemma.", "Paturi, Pudlák and Zane 1997 (journal 1999)"],
+    ["ppzd3", 0, "known", "PPZ depth-3 bound", "Parity on n bits needs depth-3 OR-AND-OR circuits of size Omega(n^(1/4) 2^(sqrt n)), sharp up to a constant factor; also from the coding lemma.", "Paturi, Pudlák and Zane 1997 (journal 1999)"],
+    ["williams", 0, "known", "Williams 2013", "If ETH is false, E^NP does not have linear-size circuits.", "Williams 2013 (Theorem 6.1, as cited by 378)"],
+    ["backurs", 0, "known", "Backurs-Indyk", "Under SETH, edit distance has no O(n^(2-delta))-time algorithm for any delta > 0.", "Backurs and Indyk 2015"],
+    ["ugc", 1, "hypothesis", "UGC (conjecture)", "Unique Games Conjecture: for every eps, delta > 0 it is NP-hard to tell (1-eps)-satisfiable unique games from delta-satisfiable ones, for a large enough alphabet.", "Khot 2002"],
+    ["abs", 1, "known", "Arora-Barak-Steurer", "A subexponential algorithm for Unique Games: on (1-eps)-satisfiable instances it finds a good assignment in time exp(n^(poly(eps))).", "Arora, Barak and Steurer 2010"],
+    ["ugsize", 1, "known", "UG reduction size", "Any polynomial-time reduction from 3-SAT to the Unique Games gap problem at parameter eps has size n^(poly(1/eps)), unless 3-SAT has a 2^(n^(1-delta)) algorithm: composing a smaller reduction with Arora-Barak-Steurer would give one.", "a standard consequence of Arora, Barak and Steurer 2010; the class 2 reading is the atlas's own argument"],
+    ["kkmo", 1, "known", "KKMO", "Under UGC, approximating Max-Cut better than the Goemans-Williamson ratio (about 0.878) is NP-hard.", "Khot, Kindler, Mossel and O'Donnell 2007; Mossel, O'Donnell and Oleszkiewicz 2010"],
+    ["khotregev", 1, "known", "Khot-Regev", "Under UGC, approximating Vertex Cover within 2 - eps is NP-hard, for every eps > 0.", "Khot and Regev 2008"],
+    ["raghavendra", 1, "known", "Raghavendra", "Under UGC, for every Max-CSP a basic semidefinite program achieves the best polynomial-time approximation ratio.", "Raghavendra 2008"],
+    ["pcp", 1, "known", "PCP theorem", "NP has probabilistically checkable proofs with O(log n) random bits and O(1) queries, so gap versions of Max-3SAT (and, with parallel repetition, Label Cover) are NP-hard.", "Arora and Safra 1998; Arora, Lund, Motwani, Sudan and Szegedy 1998; Raz 1998"],
+    ["ppad", 1, "known", "PPAD and End-of-Line", "End-of-Line defines the class PPAD, and computing a Nash equilibrium is PPAD-complete.", "Papadimitriou 1994; Daskalakis, Goldberg and Papadimitriou 2009; Chen, Deng and Teng 2009"],
+    ["kms", 1, "known", "2-to-2 Games theorem", "The 2-to-2 Games theorem with imperfect completeness; it gives NP-hardness of 2-to-1 games with imperfect completeness.", "Khot, Minzer and Safra 2018, building on work with Dinur and Kindler"],
+    ["bko", 1, "known", "5-colouring hardness", "Colouring a 3-colourable graph with 5 colours is NP-hard.", "Barto, Bulín, Krokhin and Opršal 2021 (as cited by 106)"],
+    ["hvdh", 2, "known", "Harvey-van der Hoeven", "n-bit integers can be multiplied in O(n log n) bit operations on a multitape Turing machine; Schönhage and Strassen (1971) conjectured that n log n is optimal.", "Harvey and van der Hoeven 2021"],
+    ["mignon", 2, "known", "Mignon-Ressayre", "Over characteristic zero, writing the n x n permanent as the determinant of an affine-linear matrix needs size at least n^2/2.", "Mignon and Ressayre 2004"],
+    ["canny", 2, "known", "Canny", "The existential theory of the reals is decidable in polynomial space.", "Canny 1988"],
+    ["valiant", 3, "known", "Valiant", "Computing the permanent of a 0/1 matrix is #P-complete; so is counting perfect matchings in bipartite graphs.", "Valiant 1979"],
+    ["jsv", 3, "known", "Jerrum-Sinclair-Vigoda", "A fully polynomial randomized approximation scheme for the permanent of a nonnegative matrix, so for counting perfect matchings in bipartite graphs.", "Jerrum, Sinclair and Vigoda 2004"],
+    ["edmonds", 3, "known", "Edmonds", "Maximum matching in general graphs in polynomial time (the blossom algorithm), and the perfect matching polytope described by degree and odd-set inequalities.", "Edmonds 1965"],
+    ["rothvoss", 3, "known", "Rothvoss", "Every linear-programming extended formulation of the perfect matching polytope has exponential size.", "Rothvoss 2014"],
+    ["curt", 3, "known", "Curticapean", "Under #ETH, no 2^(o(v))-time algorithm counts perfect matchings, even in bipartite graphs with v vertices and O(v) edges.", "Curticapean 2018 (as cited by 378)"],
+    ["sakszhou", 4, "known", "Saks-Zhou", "Bounded-error randomized logspace is contained in deterministic space O(log^(3/2) n).", "Saks and Zhou 1999"],
+    ["sqrtspace", 4, "known", "square-root space", "A one-tape machine running in time t can be simulated in O(sqrt t) space (classical; attributed to Hopcroft and Ullman in Williams's 2025 account). Williams (2025) simulates multitape time t in space O(sqrt(t log t)).", "Williams 2025, as cited by 137"]
+  ];
+  // the hypotheses that 378, if correct, refutes (its own text: ETH, SETH, #ETH, Gap-ETH, NSETH)
+  const ETH_FAMILY = ["eth", "seth", "sharpeth"];
+  // edges: [from, to, type, label, extra]; "A conditional on B" means A assumes B.
+  // cls (only on edges conditional on an ETH-family hypothesis): "1" needs a 2^(Omega(n)) gap and loses its premise
+  // if 378 holds; "1r" is class 1 whose problem reduces back to (#)3-SAT with linear blow-up, so 378 refutes it; "2" needs only "no 2^(n^(1-delta)) algorithm" and survives; "unknown" when not classified confidently.
+  const EDGES = [
+    ["seth", "eth", "implies", "SETH implies ETH (Impagliazzo and Paturi 2001)."],
+    ["eth", "weth", "implies", "ETH implies the weaker hypothesis: a 2^(n^(1-delta)) algorithm would be a 2^(o(n)) one."],
+    ["eth", "sharpeth", "implies", "ETH implies #ETH: an exact count also decides satisfiability."],
+    ["f378", "eth", "implies", "If 378 is correct, ETH is false: its k-SAT algorithm takes 2^(n/(log n)^(1/2+o(1))) = 2^(o(n)) time. 378 says this also refutes SETH and #ETH.", { neg: true }],
+    ["f378", "williams", "implies", "378's algorithm with Williams 2013 gives a language in E^NP without linear-size circuits (378's own corollary, not a superpolynomial bound for NP)."],
+    ["f378", "f102", "conditional on", "378's Max-k-SAT remark cites 102's Unique Games Theorem for NP-hardness matching Raghavendra's SDP guarantee; that remark stands or falls with 102."],
+    ["ethlb", "eth", "conditional on", "ETH lower bounds for 3-colouring and Vertex Cover. Class 1, and REFUTED if 378 holds, not merely orphaned: 3-colouring on n vertices is a 3-CNF on 3n variables with O(n + edges) clauses, so a 2^(o(n)) 3-SAT algorithm gives a 2^(o(n)) one for 3-colouring; Vertex Cover follows through the SERF-equivalence of Impagliazzo, Paturi and Zane (2001).", { cls: "1r" }],
+    ["ethlbhc", "eth", "conditional on", "ETH lower bound for Hamiltonian cycle. Class 1, premise lost: the usual encoding of Hamiltonian cycle into SAT needs about n log n variables, so a 2^(o(n)) SAT algorithm gives only 2^(o(n log n)) for it, and the lower bound simply stops following.", { cls: "1" }],
+    ["curt", "sharpeth", "conditional on", "Curticapean: under #ETH, counting perfect matchings needs 2^(Omega(v)). Class 1, and REFUTED if 378's counting claim holds: counting the perfect matchings of a graph with O(v) edges encodes parsimoniously into #3-SAT on O(v) variables (one variable per edge, and a linear-size exactly-one constraint per vertex whose auxiliary variables are determined by the edge variables), so a 2^(o(n)) #3-SAT algorithm counts them in 2^(o(v)).", { cls: "1r" }],
+    ["backurs", "seth", "conditional on", "Backurs-Indyk: under SETH, edit distance needs n^(2-o(1)). Class 1: the proof needs SETH itself, which 378 would refute.", { cls: "1" }],
+    ["ugsize", "eth", "conditional on", "Under ETH, 3-SAT-to-Unique-Games reductions need size n^(poly(1/eps)). Class 2: the argument only uses that 3-SAT has no 2^(n^(1-delta)) algorithm, so it survives 378 under that weaker hypothesis.", { cls: "2" }],
+    ["ugsize", "weth", "conditional on", "The hypothesis the reduction-size argument actually needs (the atlas's own argument, not from the literature)."],
+    ["abs", "ugsize", "implies", "Arora-Barak-Steurer's exp(n^(poly(eps))) algorithm, composed with a reduction of size n^(o(poly(1/eps))), would solve 3-SAT in 2^(n^(1-delta)) time."],
+    ["ugsize", "f102", "tension", "OPEN QUESTION, not a contradiction: 102's reduction is polynomial for each fixed eps, and it fits this bound only if its size grows like n^(poly(1/eps)). Whether it does is unchecked here.", { open: true }],
+    ["f102", "ugc", "implies", "102 claims to prove Khot's Unique Games Conjecture."],
+    ["kkmo", "ugc", "conditional on", "KKMO's Max-Cut optimality of Goemans-Williamson assumes UGC."],
+    ["khotregev", "ugc", "conditional on", "Khot-Regev's factor-two Vertex Cover hardness assumes UGC."],
+    ["raghavendra", "ugc", "conditional on", "Raghavendra's optimality of the basic SDP for every Max-CSP assumes UGC."],
+    ["f102", "kkmo", "implies", "102 also claims a direct NP-hardness proof beyond the Goemans-Williamson ratio, which would make KKMO's conclusion unconditional."],
+    ["f102", "khotregev", "implies", "102's direct factor-two Vertex Cover reduction would make Khot-Regev's conclusion unconditional."],
+    ["f102", "pcp", "same technique", "102's direct proofs use established PCP and Label Cover hardness results (its CONTENTS.md entry says so)."],
+    ["f105", "kms", "implies", "2-to-1 hardness with perfect completeness implies it with imperfect completeness. That imperfect-completeness 2-to-1 case is a corollary of the Khot-Minzer-Safra 2-to-2 theorem (this node); the edge meets the corollary, not the 2-to-2 statement itself."],
+    ["f106", "bko", "implies", "NP-hardness for every fixed number of colours contains the known 5-colour case."],
+    ["ppad", "f136", "reduces to", "136 claims End-of-Line reduces to robust numerical circuit constraints with only quasilinear size overhead."],
+    ["ppzalg", "ppzd3", "same technique", "The satisfiability coding lemma gives both the k-SAT algorithm and the sharp depth-3 bound for parity."],
+    ["f112", "sparsify", "same technique", "112's construction builds on the Impagliazzo-Paturi-Zane sparsification method (its introduction cites it)."],
+    ["cook", "valiant", "reduces to", "#SAT reduces to the 0/1 permanent (Valiant 1979), so exact counting of bipartite perfect matchings is #P-complete."],
+    ["cook", "f138", "reduces to", "3-SAT reduces to Subset Sum (Karp 1972), the problem 138 speeds up; 0.49n is still linear in n, so 138 leaves ETH alone."],
+    ["f113", "jsv", "implies", "An FPRAS for perfect matchings in every graph would contain Jerrum-Sinclair-Vigoda's bipartite case."],
+    ["f120", "edmonds", "implies", "120's almost-linear algorithm would solve Edmonds' general-graph matching problem far faster than the classical m sqrt(n) bound (Micali-Vazirani)."],
+    ["f126", "rothvoss", "implies", "LP lifts are special SDP lifts (diagonal ones), so an exponential bound for SDP lifts implies Rothvoss's LP bound."],
+    ["f103", "sakszhou", "implies", "L = BPL would contain, and far improve, Saks-Zhou's BPL in space O(log^(3/2) n)."],
+    ["f137", "sqrtspace", "implies", "137's T^(2/5) space bound, in its stated one-tape model, would improve the classical square-root space simulation."],
+    ["f141", "canny", "implies", "The counting hierarchy lies inside PSPACE, so 141 implies Canny's ETR in PSPACE."],
+    ["f109", "hvdh", "implies", "109's bound would beat Harvey-van der Hoeven's O(n log n) and refute the conjectured optimality of n log n."],
+    ["f130", "f109", "same technique", "130 reuses the complex phase network of 109 (130's introduction says so), in a different arithmetic model."],
+    ["f108", "mignon", "implies", "For large n a cubic lower bound exceeds Mignon-Ressayre's n^2/2."]
+  ];
+
+  // ---- assemble nodes
+  const NODES = [], byId = {};
+  FAMILIES.forEach(f => {
+    const n = +f.n;
+    let area = -1;
+    for (const a in AREA_OF) if (AREA_OF[a].includes(n)) area = +a;
+    NODES.push({ id: "f" + f.n, kind: "claim", fam: f, status: f.lean.doc ? "formalized" : "claimed", area,
+      label: f.n + " " + (SHORT[n] || ""), short: f.n, source: f.papers.length ? REPO + "/tree/main/preprints/" + f.papers[0][1] : "" });
+  });
+  ANCHORS.forEach(a => NODES.push({ id: a[0], kind: "anchor", area: a[1], status: a[2], label: a[3], short: a[3], text: a[4], source: a[5] }));
+  NODES.forEach(nd => { if (byId[nd.id]) fail.push("duplicate node " + nd.id); byId[nd.id] = nd; });
+  const E = EDGES.map(e => Object.assign({ a: e[0], b: e[1], type: e[2], label: e[3] }, e[4] || {}));
+
+  // ---- self-checks
+  if (FAMILIES.length !== 40) fail.push("expected 40 families (102 to 141 without 123, and 378), got " + FAMILIES.length);
+  if (new Set(FAMILIES.map(f => f.n)).size !== FAMILIES.length) fail.push("duplicate family number");
+  FAMILIES.forEach(f => {
+    if (!f.claim || f.claim.length < 40) fail.push("family " + f.n + " has no quoted claim");
+    if (!f.papers.length) fail.push("family " + f.n + " has no preprint link");
+    if (f.leanLink !== f.lean.doc) fail.push("family " + f.n + ": CONTENTS.md Lean link and lean/docs disagree");
+    if (!SHORT[+f.n]) fail.push("family " + f.n + " has no short label");
+  });
+  NODES.forEach(nd => {
+    if (!STATUSES.includes(nd.status)) fail.push("node " + nd.id + " has no valid status");
+    if (!nd.source) fail.push("node " + nd.id + " has no source");
+    if (!(nd.area >= 0 && nd.area < AREAS.length)) fail.push("node " + nd.id + " has no area");
+    if (nd.kind === "anchor" && (!nd.text || nd.status === "formalized" || nd.status === "claimed")) fail.push("anchor " + nd.id + " styled as a claim");
+  });
+  const seenE = new Set();
+  E.forEach((e, i) => {
+    if (!byId[e.a] || !byId[e.b]) fail.push("edge " + i + " (" + e.a + " -> " + e.b + ") has a missing endpoint");
+    if (!EDGE_TYPES.includes(e.type)) fail.push("edge " + i + " has type '" + e.type + "' outside the allowed set");
+    if (!e.label) fail.push("edge " + i + " has no label");
+    if (e.a === e.b) fail.push("edge " + i + " is a loop");
+    const k = e.a + ">" + e.b; if (seenE.has(k)) fail.push("duplicate edge " + k); seenE.add(k);
+    if (e.type === "tension" && !(e.open && /^OPEN QUESTION/.test(e.label))) fail.push("tension edge " + i + " not marked as an open question");
+    if (e.type === "conditional on" && byId[e.b] && ETH_FAMILY.includes(e.b) && !["1", "1r", "2", "unknown"].includes(e.cls))
+      fail.push("ETH-conditional edge " + i + " has no class");
+    if (e.cls && !(e.type === "conditional on" && ETH_FAMILY.includes(e.b))) fail.push("edge " + i + " carries a class but is not ETH-conditional");
+  });
+  // the edges the brief requires
+  const has = (a, b, t) => E.some(e => e.a === a && e.b === b && e.type === t);
+  if (!has("f378", "f102", "conditional on")) fail.push("missing the 378 -> 102 entanglement");
+  if (!E.some(e => e.a === "ugsize" && e.b === "eth" && e.cls === "2")) fail.push("missing the class 2 UG reduction-size edge");
+  if (!has("ppzalg", "ppzd3", "same technique")) fail.push("missing the PPZ same-technique edge");
+  // no text may claim a resolution of P versus NP
+  const BAD = [/prov\w*\s+(that\s+)?P\s*(!=|≠|\\ne|=|neq)\s*NP/i, /(resolv|settl|decid)\w*\s+(the\s+)?P\s*(vs\.?|versus)\s*NP/i, /P\s*(!=|≠)\s*NP\s+is\s+(proved|proven|true)/i];
+  const allText = JSON.stringify([FAMILIES, ANCHORS, EDGES, NOTES]);
+  BAD.forEach(r => { if (r.test(allText)) fail.push("forbidden P vs NP wording matched " + r); });
+
+  if (fail.length) return { fail };   // refuse before layout: a missing endpoint or area would break it
+
+  // ---- deterministic seeded layout: area centres on a tilted ring, then a fixed number of force steps
+  function layout(seed) {
+    let s = seed >>> 0;
+    const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };   // mulberry32
+    const C = AREAS.map((_, a) => { const t = 2 * Math.PI * a / AREAS.length - Math.PI / 2;
+      return [2.7 * Math.cos(t), 2.7 * Math.sin(t), 0.6 * Math.sin(2 * t)]; });
+    const P = NODES.map(nd => { const c = C[nd.area]; return [c[0] + (rnd() - 0.5) * 0.6, c[1] + (rnd() - 0.5) * 0.6, c[2] + (rnd() - 0.5) * 0.6]; });
+    const idx = {}; NODES.forEach((nd, i) => { idx[nd.id] = i; });
+    const L = E.map(e => [idx[e.a], idx[e.b]]);
+    for (let it = 0; it < 360; it++) {
+      const F = P.map(() => [0, 0, 0]), cool = 0.03 * (1 - it / 400);
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        const d = [P[i][0] - P[j][0], P[i][1] - P[j][1], P[i][2] - P[j][2]], r2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] + 1e-4;
+        const f = (NODES[i].area === NODES[j].area ? 0.03 : 0.004) / r2;
+        for (let k = 0; k < 3; k++) { F[i][k] += f * d[k]; F[j][k] -= f * d[k]; }
+      }
+      for (const [i, j] of L) { const w = NODES[i].area === NODES[j].area ? 0.06 : 0.008;
+        for (let k = 0; k < 3; k++) { const f = w * (P[j][k] - P[i][k]); F[i][k] += f; F[j][k] -= f; } }
+      P.forEach((p, i) => { const c = C[NODES[i].area]; for (let k = 0; k < 3; k++) F[i][k] += 0.2 * (c[k] - p[k]); });
+      P.forEach((p, i) => { for (let k = 0; k < 3; k++) p[k] += Math.max(-0.08, Math.min(0.08, F[i][k] * cool * 30)); });
+    }
+    return P;
+  }
+  const SEED = 20261027;
+  const POS = layout(SEED);
+  if (JSON.stringify(layout(SEED)) !== JSON.stringify(POS)) fail.push("layout is not reproducible");
+  if (POS.some(p => p.some(v => !isFinite(v)))) fail.push("layout produced a non-finite position");
+  NODES.forEach((nd, i) => { nd.pos = POS[i]; });
+  const AREA_CENTRES = AREAS.map((_, a) => { const ps = NODES.filter(nd => nd.area === a).map(nd => nd.pos);
+    return [0, 1, 2].map(k => ps.reduce((s, p) => s + p[k], 0) / ps.length); });
+
+  // ---- what each switch does to each node and edge
+  const condEdges = E.filter(e => e.type === "conditional on" && ETH_FAMILY.includes(e.b));
+  function ethView(mode) {   // mode "eth" or "378"
+    const node = {}, edge = E.map(() => ({ dim: false, mark: "" }));
+    if (mode === "eth") {
+      node.f378 = "inconsistent with assuming ETH";
+      E.forEach((e, i) => { if (e.a === "f378" && e.neg) edge[i].dim = true; });
+      return { node, edge };
+    }
+    ETH_FAMILY.forEach(id => { node[id] = "refuted if 378 holds"; });
+    node.weth = "not refuted by 378";
+    node.f378 = "assumed";
+    E.forEach((e, i) => {
+      if (!(e.type === "conditional on" && ETH_FAMILY.includes(e.b))) return;
+      if (e.cls === "1") { edge[i].dim = true; edge[i].mark = "premise lost"; node[e.a] = "premise lost (not disproved)"; }
+      else if (e.cls === "1r") { edge[i].dim = true; edge[i].mark = "refuted"; node[e.a] = "refuted if 378 holds (reduces back to (#)3-SAT with linear blow-up)"; }
+      else if (e.cls === "2") { edge[i].mark = "survives under a weaker hypothesis"; if (!node[e.a]) node[e.a] = "survives under a weaker hypothesis"; }
+      else { edge[i].mark = "class unknown"; if (!node[e.a]) node[e.a] = "class unknown"; }
+    });
+    return { node, edge };
+  }
+  const WORLDS = {
+    algorithmica: { name: "Algorithmica", text: "P = NP, or something morally equivalent such as fast randomized algorithms for NP. Every NP search problem is efficiently solvable and cryptography as we know it is impossible. Here ETH, SETH and the weaker hypothesis all fail, so every result drawn as conditional on them loses its premise. NP-hardness statements (the PCP theorem, UGC, 102, 105, 106 and the rest) stay true but stop meaning 'intractable'; UGC even becomes true for a trivial reason. Exact counting is a separate question: P = NP is not known to make #P easy, so #ETH is not settled here.",
+      fails: ["eth", "seth", "weth"], unsettled: ["sharpeth"] },
+    heuristica: { name: "Heuristica", text: "NP is hard in the worst case but easy on average for every efficiently samplable distribution of instances: hard instances exist but are hard to find, and there are no one-way functions. Worst-case statements, ETH and every NP-hardness claim drawn here included, are consistent with this world.", fails: [], unsettled: [] },
+    pessiland: { name: "Pessiland", text: "NP is hard on average, yet one-way functions do not exist: hard problems with no cryptography to show for them. Everything drawn here is consistent with this world.", fails: [], unsettled: [] },
+    minicrypt: { name: "Minicrypt", text: "One-way functions exist, so private-key cryptography, pseudorandom generators and digital signatures are possible, but public-key encryption is not. Everything drawn here is consistent with this world.", fails: [], unsettled: [] },
+    cryptomania: { name: "Cryptomania", text: "Public-key cryptography exists, as it would if, for example, lattice problems such as LWE are hard on average, which is widely believed. Everything drawn here is consistent with this world.", fails: [], unsettled: [] }
+  };
+  const WORLD_NOTE = "Impagliazzo's five worlds (1995) are about polynomial versus superpolynomial time and average versus worst case; ETH-type statements are about the exact exponent. None of the collection's claims, as stated, picks a world: even 378's algorithm is superpolynomial. The highlight shows consistency, not support.";
+  function worldView(w) {
+    const W = WORLDS[w], node = {}, edge = E.map(() => ({ dim: false, mark: "" }));
+    if (!W) return null;
+    NODES.forEach(nd => { node[nd.id] = "consistent with " + W.name; });
+    W.fails.forEach(id => { node[id] = "fails in " + W.name; });
+    W.unsettled.forEach(id => { node[id] = "not settled by " + W.name; });
+    E.forEach((e, i) => {
+      if (e.type !== "conditional on") return;
+      if (W.fails.includes(e.b)) { edge[i].dim = true; edge[i].mark = "premise fails in " + W.name; node[e.a] = "premise lost in " + W.name; }
+      else if (W.unsettled.includes(e.b)) { edge[i].mark = "premise not settled"; node[e.a] = "premise not settled by " + W.name; }
+    });
+    return { node, edge, W };
+  }
+  const v378 = ethView("378"), vEth = ethView("eth");
+  // checks on the switches: class 1 targets lose their premise, class 1r targets are refuted (they reduce back to (#)SAT with linear blow-up), class 2 survive; nothing is ever called "disproved"
+  condEdges.forEach(e => {
+    const s = v378.node[e.a] || "";
+    if (e.cls === "1" && !/^premise lost/.test(s)) fail.push(e.a + " should lose its premise under 378");
+    if (e.cls === "1r" && !/^refuted if 378 holds/.test(s)) fail.push(e.a + " should be refuted under 378");
+    if (e.cls === "2" && !/survives/.test(s)) fail.push(e.a + " should survive under 378");
+  });
+  // the substantive split, pinned: 3-colouring/Vertex Cover and counting perfect matchings reduce back to (#)3-SAT
+  // with linear blow-up, so 378 refutes them; Hamiltonian cycle only loses its premise
+  ["ethlb", "curt"].forEach(id => { if (!/^refuted if 378 holds/.test(v378.node[id] || "")) fail.push(id + " must be refuted under 378"); });
+  if (!/^premise lost/.test(v378.node.ethlbhc || "")) fail.push("ethlbhc must only lose its premise under 378");
+  if (JSON.stringify([v378, vEth]).includes("\"disproved\"")) fail.push("a switch calls a result disproved");
+  if (!vEth.node.f378) fail.push("ETH switch does not mark 378");
+  return { REPO, NODES, E, byId, AREAS, AREA_CENTRES, STATUSES, EDGE_TYPES, NOTES, ethView, worldView, WORLDS, WORLD_NOTE, fail, SEED };
+})();
+if (typeof module !== "undefined") module.exports = ATLAS;   // lets node test the block above
+
+/* ---------- drawing ---------- */
+if (typeof document !== "undefined") (function () {
+  const A = ATLAS, err = document.getElementById("err");
+  if (A.fail.length) { err.style.display = "block"; err.textContent = "Refusing to draw:\n" + A.fail.join("\n"); return; }
+  const canvas = document.getElementById("c");
+  const noGL = /nogl/.test(location.hash || "");   // #nogl forces the 2D fallback
+  const gl = noGL ? null : canvas.getContext("webgl", { antialias: true, alpha: false });
+  const ctx = gl ? null : canvas.getContext("2d");   // fallback: same projection, drawn with the 2D canvas
+  if (!gl && !ctx) { err.style.display = "block"; err.textContent = "Neither WebGL nor a 2D canvas is available."; return; }
+
+  const STATUS_RGB = { formalized: [0.373, 0.878, 0.784], claimed: [1.0, 0.706, 0.329], known: [0.81, 0.85, 1.0], hypothesis: [0.773, 0.545, 1.0] };
+  const STATUS_TEXT = { formalized: "claimed by the collection (unrefereed); Lean scope document present", claimed: "claimed by the collection (unrefereed); not formalized",
+    known: "known result", hypothesis: "hypothesis or conjecture" };
+  const TYPE_RGB = { "implies": [0.56, 0.83, 1.0], "conditional on": [1.0, 0.56, 0.69], "reduces to": [0.65, 0.89, 0.48], "same technique": [1.0, 0.83, 0.43], "tension": [1.0, 0.42, 0.42] };
+  const css = c => "rgb(" + c.map(v => Math.round(v * 255)).join(",") + ")";
+  const N = A.NODES, E = A.E, idx = {}; N.forEach((nd, i) => { idx[nd.id] = i; });
+
+  // ---- state
+  let ethMode = "eth", world = "", selected = -1, hoverNode = -1, hoverEdge = -1, pinnedEdge = -1;
+  const view = () => {
+    const ev = A.ethView(ethMode), wv = world ? A.worldView(world) : null;
+    return { ev, wv };
+  };
+  let V = view();
+  function nodeBadges(i) {
+    const id = N[i].id, out = [];
+    if (V.ev.node[id]) out.push(V.ev.node[id]);
+    if (V.wv && V.wv.node[id] && !/^consistent/.test(V.wv.node[id])) out.push(V.wv.node[id]);
+    return out;
+  }
+  function nodeAlpha(i) {
+    const id = N[i].id, s = V.ev.node[id] || "", w = V.wv ? V.wv.node[id] : "";
+    let a = 1;
+    if (/^(inconsistent|refuted|premise lost)/.test(s)) a = 0.35;
+    if (w && /^(fails|premise lost)/.test(w)) a = Math.min(a, 0.3);
+    if (selected >= 0 && i !== selected && !E.some(e => (idx[e.a] === selected && idx[e.b] === i) || (idx[e.b] === selected && idx[e.a] === i))) a *= 0.45;
+    return a;
+  }
+  function edgeAlpha(k) {
+    let a = 0.85;
+    if (V.ev.edge[k].dim) a = 0.12;
+    if (V.wv && V.wv.edge[k].dim) a = Math.min(a, 0.12);
+    if (selected >= 0 && idx[E[k].a] !== selected && idx[E[k].b] !== selected) a *= 0.25;
+    if (k === hoverEdge || k === pinnedEdge) a = 1;
+    return a;
+  }
+
+  // ---- edge geometry: screen-space ribbons; tension edges as dashes; a small arrowhead third near the target
+  const segs = [];   // [edge index, t0, t1]
+  E.forEach((e, k) => {
+    if (e.type === "tension") for (let d = 0; d < 11; d++) { if (d % 2 === 0) segs.push([k, d / 11, (d + 1) / 11]); }
+    else segs.push([k, 0, 1]);
+  });
+  const lerp = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+
+  // tiny matrix helpers (column-major)
+  const mul = (a, b) => { const o = new Array(16).fill(0);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; };
+  const persp = (fov, asp, nr, fr) => { const t = 1 / Math.tan(fov / 2);
+    return [t / asp,0,0,0, 0,t,0,0, 0,0,(fr + nr) / (nr - fr),-1, 0,0,2 * fr * nr / (nr - fr),0]; };
+  const rotX = t => [1,0,0,0, 0,Math.cos(t),Math.sin(t),0, 0,-Math.sin(t),Math.cos(t),0, 0,0,0,1];
+  const rotZ = t => [Math.cos(t),Math.sin(t),0,0, -Math.sin(t),Math.cos(t),0,0, 0,0,1,0, 0,0,0,1];
+  const trans = (x, y, z) => [1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1];
+
+  // ---- WebGL programs: ribbons for edges, point sprites for nodes (disc = claim, diamond = anchor)
+  let LP, NP, lineBuf, nodeBuf, idxBuf, nSegIdx = 0;
+  if (gl) {
+    function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+    function prog(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+    try {
+      LP = prog(`attribute vec3 aA, aB; attribute vec4 aC; attribute float aSide, aEnd, aW;
+        uniform mat4 uM; uniform vec2 uRes; varying vec4 vC;
+        void main() { vec4 ca = uM * vec4(aA, 1.0), cb = uM * vec4(aB, 1.0);
+          vec2 sa = ca.xy / ca.w * uRes * 0.5, sb = cb.xy / cb.w * uRes * 0.5;
+          vec2 d = sb - sa; float L = length(d); d = L > 1e-6 ? d / L : vec2(1.0, 0.0);
+          vec4 c = mix(ca, cb, aEnd); c.xy += vec2(-d.y, d.x) * aSide * aW * 0.5 / (uRes * 0.5) * c.w;
+          gl_Position = c; vC = aC; }`,
+        `precision mediump float; varying vec4 vC; void main() { gl_FragColor = vec4(vC.rgb, vC.a); }`);
+      NP = prog(`attribute vec3 aP; attribute vec4 aC; attribute float aS, aShape; uniform mat4 uM; uniform float uScale;
+        varying vec4 vC; varying float vShape;
+        void main() { vec4 c = uM * vec4(aP, 1.0); gl_Position = c; vC = aC; vShape = aShape; gl_PointSize = aS * uScale / c.w; }`,
+        `precision mediump float; varying vec4 vC; varying float vShape;
+        void main() { vec2 q = gl_PointCoord - 0.5; float r = vShape < 0.5 ? length(q) * 2.0 : (abs(q.x) + abs(q.y)) * 2.0;
+          if (r > 1.0) discard;
+          float core = 1.0 - smoothstep(0.55, 0.72, r), rim = smoothstep(0.72, 0.8, r) * (1.0 - smoothstep(0.9, 1.0, r));
+          vec3 c = mix(vC.rgb * 0.35, mix(vC.rgb, vec3(1.0), 0.18 * (1.0 - r)), core) + rim * vC.rgb * 0.6;
+          float a = max(core, rim * 0.8 + 0.25 * (1.0 - r)); gl_FragColor = vec4(c, a * vC.a); }`);
+    } catch (ex) {   // a shader that fails to compile stops here and says so; reload with #nogl for the 2D view
+      err.style.display = "block"; err.textContent = "WebGL shader failed (" + ex.message + "); reload with #nogl for the 2D view.";
+      return;
+    }
+    lineBuf = gl.createBuffer(); nodeBuf = gl.createBuffer(); idxBuf = gl.createBuffer();
+    const ii = [];
+    for (let s = 0; s < segs.length; s++) { const o = s * 4; ii.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ii), gl.STATIC_DRAW);
+    nSegIdx = ii.length;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0.043, 0.063, 0.125, 1);
+  }
+  // per-segment vertex data: aA(3) aB(3) aC(4) aSide aEnd aW  = 13 floats
+  const LD = new Float32Array(segs.length * 4 * 13);
+  function buildLines(dpr) {
+    let o = 0;
+    segs.forEach(([k, t0, t1]) => {
+      const e = E[k], pa = lerp(N[idx[e.a]].pos, N[idx[e.b]].pos, t0), pb = lerp(N[idx[e.a]].pos, N[idx[e.b]].pos, t1);
+      const c = TYPE_RGB[e.type], a = edgeAlpha(k), w = (k === hoverEdge || k === pinnedEdge ? 4 : 2.2) * dpr;
+      for (let q = 0; q < 4; q++) {
+        LD.set([pa[0], pa[1], pa[2], pb[0], pb[1], pb[2], c[0], c[1], c[2], a, q < 2 ? -1 : 1, q % 2, w], o); o += 13;
+      }
+    });
+  }
+
+  // ---- camera and input
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const RAD = Math.max(...N.map(nd => Math.hypot(nd.pos[0], nd.pos[1], nd.pos[2]))) + 0.3;   // bounding radius for fitting the view
+  let yaw = 0.3, pitch = -0.75, zoom = 1, spin = !reduced;
+  const toggle = (id, on) => document.getElementById(id).setAttribute("aria-pressed", on ? "true" : "false");
+  toggle("bSpin", spin);
+  const ov = document.getElementById("ov"), octx = ov.getContext("2d"), tip = document.getElementById("tip");
+  const panel = document.getElementById("panel"), pbody = document.getElementById("pbody"), worldEl = document.getElementById("world");
+  const legend = document.getElementById("legend"), stateEl = document.getElementById("state");
+  let SCREEN = [], SEGS2D = [];   // node screen positions [x, y, i, w] and edge screen segments [x1, y1, x2, y2, k] (CSS px)
+
+  const esc = s => String(s).replace(/&(?![a-z]+;|#\d+;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  // a CONTENTS.md quote as HTML: math between $` and `$ shown as its TeX source; only <i>, <sub>, <sup> tags kept
+  function quoteHTML(s) {
+    return s.split(/\$`([^`]*)`\$/).map((part, j) => {
+      if (j % 2) return "<code>" + esc(part) + "</code>";
+      return esc(part).replace(/&lt;(\/?)(i|sub|sup)&gt;/g, "<$1$2>");
+    }).join("");
+  }
+  function edgeLine(k, from) {
+    const e = E[k], other = N[idx[e.a === N[from].id ? e.b : e.a]], out = e.a === N[from].id;
+    const verb = e.type === "implies" && e.neg ? "implies NOT" : e.type;
+    const head = out ? esc(verb) + " <b>" + esc(other.label) + "</b>" : "<b>" + esc(other.label) + "</b> " + esc(verb) + " this";
+    const mk = (V.ev.edge[k].mark ? " [" + V.ev.edge[k].mark + "]" : "") + (V.wv && V.wv.edge[k].mark ? " [" + V.wv.edge[k].mark + "]" : "");
+    return "<li>" + head + esc(mk) + ": <span class='small'>" + esc(e.label) + "</span></li>";
+  }
+  function showPanel(i) {
+    selected = i;
+    if (i < 0) { panel.style.display = "none"; if (window.innerWidth > 760) legend.style.display = ""; return; }
+    const nd = N[i], c = css(STATUS_RGB[nd.status]);
+    let h = "";
+    if (nd.kind === "claim") {
+      const f = nd.fam;
+      h += "<h2>Family " + esc(f.n) + ": " + quoteHTML(f.title) + "</h2>";
+      h += "<span class='badge' style='background:" + c + "'>" + esc(STATUS_TEXT[nd.status]) + "</span>";
+      nodeBadges(i).forEach(b => { h += "<span class='badge' style='background:#ffd36e'>" + esc(b) + "</span>"; });
+      h += "<div class='small'>The collection's one-line claim, quoted from CONTENTS.md (inline math shown as TeX source). Unrefereed.</div>";
+      h += "<blockquote style='border-color:" + c + "'>" + quoteHTML(f.claim) + "</blockquote>";
+      if (f.lean.doc) h += "<div><b>Lean:</b> scope document <a href='" + A.REPO + "/blob/main/lean/docs/" + f.n + ".md' target='_blank' rel='noopener'>lean/docs/" + f.n + ".md</a> names " + f.lean.comparators + " comparator statement" + (f.lean.comparators === 1 ? "" : "s") + "; lean/formalization.yaml lists " + f.lean.yamlMain + " of them under main_results. The collection's record; not built by the crew.</div>";
+      else h += "<div><b>Lean:</b> no scope document in lean/docs and no Lean link in CONTENTS.md: not formalized.</div>";
+      if (A.NOTES[+f.n]) h += "<div class='small'>" + esc(A.NOTES[+f.n]) + "</div>";
+      h += "<div style='margin-top:6px'><b>Preprints</b> (original repository):<ul>" + f.papers.map(p => "<li><a href='" + A.REPO + "/tree/main/preprints/" + encodeURIComponent(p[1]) + "' target='_blank' rel='noopener'>" + quoteHTML(p[0]) + "</a></li>").join("") + "</ul></div>";
+    } else {
+      h += "<h2>" + esc(nd.label) + "</h2>";
+      h += "<span class='badge' style='background:" + c + "'>" + esc(STATUS_TEXT[nd.status]) + "</span>";
+      nodeBadges(i).forEach(b => { h += "<span class='badge' style='background:#ffd36e'>" + esc(b) + "</span>"; });
+      h += "<p style='margin:6px 0'>" + esc(nd.text) + "</p><div class='small'>Source: " + esc(nd.source) + ". Stated briefly; where unsure, stated weakly.</div>";
+    }
+    h += "<div class='small' style='margin-top:6px'>Area: " + esc(A.AREAS[nd.area]) + "</div>";
+    const ks = E.map((e, k) => k).filter(k => E[k].a === nd.id || E[k].b === nd.id);
+    h += "<div style='margin-top:6px'><b>Relations</b>" + (ks.length ? "<ul>" + ks.map(k => edgeLine(k, i)).join("") + "</ul>" : ": none drawn (only standard, defensible relations are).") + "</div>";
+    pbody.innerHTML = h; panel.style.display = "block"; panel.scrollTop = 0;
+    if (window.innerWidth > 760) legend.style.display = "none";
+  }
+  document.getElementById("bClose").onclick = () => showPanel(-1);
+  function refreshWorld() {
+    V = view();
+    let h = "";
+    if (ethMode === "378") h += "<b>Assume 378 (ETH false).</b> Family 378 claims a 2^(o(n)) k-SAT algorithm; if it holds, ETH, SETH and #ETH are false. Class 1 edges (the proof needs a 2^(Omega(n)) gap) dim, in two kinds. Where the problem reduces back to (#)3-SAT with only linear blow-up (3-colouring, Vertex Cover, counting perfect matchings), 378 would give a 2^(o(n)) algorithm for it too, so the lower bound shows 'refuted', not merely orphaned. Elsewhere (Hamiltonian cycle, edit distance) the result shows 'premise lost': it no longer follows, which is not the same as disproved. Class 2 edges (the proof only needs that 3-SAT has no 2^(n^(1-delta)) algorithm) survive under that weaker hypothesis, since 378's algorithm is still 2^(n^(1-o(1))). <i>The class split is the atlas's own argument, not taken from the literature.</i> 378 itself is unrefereed.";
+    else h += "<b>Assume ETH true.</b> Then family 378's claim is inconsistent with the assumption and is dimmed; the lower bounds conditional on ETH stand as conditional theorems.";
+    if (V.wv) h += "<br><br><b>" + esc(V.wv.W.name) + ".</b> " + esc(V.wv.W.text) + "<br><span class='small'>" + esc(A.WORLD_NOTE) + "</span>";
+    worldEl.innerHTML = h; worldEl.style.display = (ethMode === "378" || V.wv) ? "block" : "none";
+    if (selected >= 0) showPanel(selected);
+  }
+  document.getElementById("bEth").onclick = () => { ethMode = "eth"; toggle("bEth", true); toggle("b378", false); refreshWorld(); };
+  document.getElementById("b378").onclick = () => { ethMode = "378"; toggle("bEth", false); toggle("b378", true); refreshWorld(); };
+  document.getElementById("sWorld").onchange = ev => { world = ev.target.value; refreshWorld(); };
+  document.getElementById("bSpin").onclick = () => { spin = !spin; toggle("bSpin", spin); };
+  // keyboard path and text list: every node as a focusable button that opens the same panel as a click
+  const listEl = document.getElementById("list");
+  (function buildList() {
+    const groups = [["The collection's claims", nd => nd.kind === "claim"], ["Known results, hypotheses and conjectures", nd => nd.kind !== "claim"]];
+    groups.forEach(([title, pick]) => {
+      const h2 = document.createElement("h2"); h2.textContent = title; listEl.appendChild(h2);
+      N.map((nd, i) => [nd, i]).filter(([nd]) => pick(nd)).forEach(([nd, i]) => {
+        const b = document.createElement("button");
+        b.textContent = (nd.kind === "claim" ? nd.label + ": " + (nd.fam.title || "") : nd.label) + " (" + nd.status + ")";
+        b.onclick = () => showPanel(i);
+        listEl.appendChild(b);
+      });
+    });
+  })();
+  document.getElementById("bList").onclick = () => { const on = !listEl.classList.contains("open"); listEl.classList.toggle("open", on); toggle("bList", on); if (on) { const f = listEl.querySelector("button"); if (f) f.focus(); } };
+  document.getElementById("bLegend").onclick = () => { const on = !legend.classList.contains("open"); legend.classList.toggle("open", on); toggle("bLegend", on); };
+
+  function nearestNode(cx, cy, r) {
+    let best = -1, bd = r * r;
+    for (const [x, y, i] of SCREEN) { const d = (x - cx) * (x - cx) + (y - cy) * (y - cy); if (d < bd) { bd = d; best = i; } }
+    return best;
+  }
+  function nearestEdge(cx, cy, r) {
+    let best = -1, bd = r;
+    for (const [x1, y1, x2, y2, k] of SEGS2D) {
+      const dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / L2));
+      const d = Math.hypot(cx - x1 - t * dx, cy - y1 - t * dy); if (d < bd) { bd = d; best = k; }
+    }
+    return best;
+  }
+  function edgeTip(k) {
+    const e = E[k], verb = e.type === "implies" && e.neg ? "implies NOT" : e.type;
+    const mk = (V.ev.edge[k].mark ? " [" + V.ev.edge[k].mark + "]" : "") + (V.wv && V.wv.edge[k].mark ? " [" + V.wv.edge[k].mark + "]" : "");
+    return N[idx[e.a]].label + "  " + verb + "  " + N[idx[e.b]].label + mk + "\n" + e.label;
+  }
+  function placeTip(text, cx, cy) {
+    tip.textContent = text; tip.style.whiteSpace = "pre-line"; tip.style.display = "block";
+    tip.style.left = Math.max(8, Math.min(cx + 14, window.innerWidth - tip.offsetWidth - 8)) + "px";
+    tip.style.top = Math.max(8, Math.min(cy + 16, window.innerHeight - tip.offsetHeight - 8)) + "px";
+  }
+  function hover(cx, cy) {
+    hoverNode = nearestNode(cx, cy, 14);
+    hoverEdge = hoverNode < 0 ? nearestEdge(cx, cy, 7) : -1;
+    if (hoverNode >= 0) { const nd = N[hoverNode], b = nodeBadges(hoverNode);
+      placeTip(nd.label + " (" + STATUS_TEXT[nd.status] + ")" + (b.length ? "\n" + b.join("; ") : ""), cx, cy); }
+    else if (hoverEdge >= 0) placeTip(edgeTip(hoverEdge), cx, cy);
+    else tip.style.display = "none";
+  }
+  const pointers = new Map();
+  let drag = null, moved = 0, pinch = 0;
+  canvas.addEventListener("pointerdown", e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId);
+    drag = [e.clientX, e.clientY]; moved = 0;
+    if (pointers.size === 2) { const [p, q] = [...pointers.values()]; pinch = Math.hypot(p[0] - q[0], p[1] - q[1]); } });
+  canvas.addEventListener("pointermove", e => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2) { const [p, q] = [...pointers.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      if (pinch > 0) zoom = Math.max(0.35, Math.min(3, zoom * pinch / d)); pinch = d; moved += 10; return; }
+    if (drag) { const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; moved += Math.abs(dx) + Math.abs(dy);
+      yaw += dx * 0.008; pitch = Math.max(-1.55, Math.min(0, pitch + dy * 0.008)); drag = [e.clientX, e.clientY]; return; }
+    if (e.pointerType === "mouse") hover(e.clientX, e.clientY);
+  });
+  canvas.addEventListener("pointerup", e => {
+    pointers.delete(e.pointerId); if (pointers.size < 2) pinch = 0;
+    if (drag && moved < 6) {   // a click or a tap
+      const r = e.pointerType === "mouse" ? 14 : 22, i = nearestNode(e.clientX, e.clientY, r);
+      if (i >= 0) { pinnedEdge = -1; showPanel(i === selected ? -1 : i); tip.style.display = "none"; }
+      else { const k = nearestEdge(e.clientX, e.clientY, e.pointerType === "mouse" ? 7 : 14);
+        if (k >= 0) { pinnedEdge = k; placeTip(edgeTip(k), e.clientX, e.clientY); } else { pinnedEdge = -1; tip.style.display = "none"; showPanel(-1); } }
+    }
+    if (pointers.size === 0) drag = null;
+  });
+  canvas.addEventListener("pointerleave", () => { if (pinnedEdge < 0) { hoverNode = -1; hoverEdge = -1; tip.style.display = "none"; } });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); zoom = Math.max(0.35, Math.min(3, zoom * Math.exp(e.deltaY * 0.001))); }, { passive: false });
+
+  const nEdges = E.length, nClaims = N.filter(n => n.kind === "claim").length, nForm = N.filter(n => n.status === "formalized").length;
+  const summary = "checked: " + N.length + " nodes (" + nClaims + " claims, " + nForm + " with a Lean scope document; " + (N.length - nClaims) + " anchors), " +
+    nEdges + " edges, all endpoints present, every type allowed; layout seeded (" + A.SEED + ") and reproducible; drawn with " + (gl ? "WebGL" : "the 2D canvas");
+  refreshWorld();
+  (function () {   // optional state in the URL, e.g. #eth=378&world=algorithmica&node=f102 (also used for screenshot tests)
+    const hsh = location.hash || "", g = k => { const m = new RegExp(k + "=([A-Za-z0-9_]+)").exec(hsh); return m ? m[1] : ""; };
+    if (g("eth") === "378") document.getElementById("b378").onclick();
+    const wv = g("world"); if (A.WORLDS[wv]) { document.getElementById("sWorld").value = wv; world = wv; refreshWorld(); }
+    if (g("node") && idx[g("node")] !== undefined) { spin = false; toggle("bSpin", false); showPanel(idx[g("node")]); }
+    if (/nospin/.test(hsh)) { spin = false; toggle("bSpin", false); }
+  })();
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; ov.style.width = (w / dpr) + "px"; ov.style.height = (h / dpr) + "px"; }
+    if (gl) gl.viewport(0, 0, w, h);
+    if (spin && !drag && selected < 0 && pinnedEdge < 0) yaw += dt * 0.08;
+    stateEl.textContent = window.innerWidth > 760 || (!V.wv && ethMode === "eth" && selected < 0) ? summary : "";
+    const fov = 0.75, half = Math.tan(fov / 2) * Math.min(1, w / h);   // fit the bounding sphere to the narrower side
+    const dist = zoom * RAD / half * (w < h ? 1.0 : 1.12);
+    const M = mul(persp(fov, w / h, 0.1, 100), mul(trans(w < h ? 0 : 0.08 * RAD, w < h ? 0.12 * RAD : 0, -dist), mul(rotX(pitch), rotZ(yaw))));
+    const proj = (x, y, z) => { const X = M[0]*x + M[4]*y + M[8]*z + M[12], Y = M[1]*x + M[5]*y + M[9]*z + M[13],
+      Wc = M[3]*x + M[7]*y + M[11]*z + M[15]; return [(X / Wc * 0.5 + 0.5) * w, (0.5 - Y / Wc * 0.5) * h, Wc]; };
+    SCREEN = N.map((nd, i) => { const q = proj(nd.pos[0], nd.pos[1], nd.pos[2]); return [q[0] / dpr, q[1] / dpr, i, q[2]]; });
+    SEGS2D = E.map((e, k) => { const p = SCREEN[idx[e.a]], q = SCREEN[idx[e.b]]; return [p[0], p[1], q[0], q[1], k]; });
+    const scale = dpr * dist * 0.55 * Math.max(0.7, Math.min(1.2, Math.min(w, h) / dpr / 800));   // about 0.55 CSS px per size unit at the centre
+    const order = N.map((_, i) => i).sort((a, b) => SCREEN[b][3] - SCREEN[a][3]);   // back to front
+    const nodeSize = i => (N[i].kind === "claim" ? (N[i].id === "f378" || N[i].id === "f102" ? 30 : 24) : 22) * (i === selected || i === hoverNode ? 1.35 : 1);
+
+    if (gl) {
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      buildLines(dpr);
+      gl.useProgram(LP);
+      gl.uniformMatrix4fv(gl.getUniformLocation(LP, "uM"), false, new Float32Array(M)); gl.uniform2f(gl.getUniformLocation(LP, "uRes"), w, h);
+      gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, LD, gl.DYNAMIC_DRAW);
+      const at = (p, name, size, off) => { const l = gl.getAttribLocation(p, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 13 * 4, off * 4); return l; };
+      const ls = [at(LP, "aA", 3, 0), at(LP, "aB", 3, 3), at(LP, "aC", 4, 6), at(LP, "aSide", 1, 10), at(LP, "aEnd", 1, 11), at(LP, "aW", 1, 12)];
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf); gl.drawElements(gl.TRIANGLES, nSegIdx, gl.UNSIGNED_SHORT, 0);
+      ls.forEach(l => gl.disableVertexAttribArray(l));
+      const nd = [];
+      for (const i of order) { const p = N[i].pos, c = STATUS_RGB[N[i].status]; nd.push(p[0], p[1], p[2], c[0], c[1], c[2], nodeAlpha(i), nodeSize(i), N[i].kind === "claim" ? 0 : 1); }
+      gl.useProgram(NP);
+      gl.uniformMatrix4fv(gl.getUniformLocation(NP, "uM"), false, new Float32Array(M)); gl.uniform1f(gl.getUniformLocation(NP, "uScale"), scale);
+      gl.bindBuffer(gl.ARRAY_BUFFER, nodeBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(nd), gl.STREAM_DRAW);
+      const an = (name, size, off) => { const l = gl.getAttribLocation(NP, name); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, gl.FLOAT, false, 9 * 4, off * 4); return l; };
+      const ns = [an("aP", 3, 0), an("aC", 4, 3), an("aS", 1, 7), an("aShape", 1, 8)];
+      gl.drawArrays(gl.POINTS, 0, N.length);
+      ns.forEach(l => gl.disableVertexAttribArray(l));
+    } else {
+      ctx.fillStyle = "#0b1020"; ctx.fillRect(0, 0, w, h);
+      ctx.lineCap = "round";
+      E.forEach((e, k) => {
+        const p = SCREEN[idx[e.a]], q = SCREEN[idx[e.b]], c = TYPE_RGB[e.type];
+        ctx.strokeStyle = "rgba(" + c.map(v => Math.round(v * 255)).join(",") + "," + edgeAlpha(k) + ")";
+        ctx.lineWidth = (k === hoverEdge || k === pinnedEdge ? 4 : 2.2) * dpr;
+        ctx.setLineDash(e.type === "tension" ? [8 * dpr, 7 * dpr] : []);
+        ctx.beginPath(); ctx.moveTo(p[0] * dpr, p[1] * dpr); ctx.lineTo(q[0] * dpr, q[1] * dpr); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+      for (const i of order) {
+        const [x, y, , cw] = SCREEN[i], R = nodeSize(i) * scale / cw / 2, c = STATUS_RGB[N[i].status], X = x * dpr, Y = y * dpr;
+        ctx.globalAlpha = nodeAlpha(i); ctx.fillStyle = css(c); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = dpr;
+        ctx.beginPath();
+        if (N[i].kind === "claim") ctx.arc(X, Y, R * 0.72, 0, 2 * Math.PI);
+        else { const r = R * 0.8; ctx.moveTo(X, Y - r); ctx.lineTo(X + r, Y); ctx.lineTo(X, Y + r); ctx.lineTo(X - r, Y); ctx.closePath(); }
+        ctx.fill(); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+    }
+
+    // overlay: arrow dots near targets, badges, labels, area names, selection ring
+    octx.clearRect(0, 0, w, h);
+    octx.textBaseline = "middle"; octx.lineJoin = "round";
+    E.forEach((e, k) => {   // a small dot 80% of the way along shows the direction of every edge
+      if (e.type === "tension" || e.type === "same technique") return;
+      const p = SCREEN[idx[e.a]], q = SCREEN[idx[e.b]], x = (p[0] + 0.8 * (q[0] - p[0])) * dpr, y = (p[1] + 0.8 * (q[1] - p[1])) * dpr;
+      octx.globalAlpha = edgeAlpha(k); octx.fillStyle = css(TYPE_RGB[e.type]);
+      octx.beginPath(); octx.arc(x, y, 2.6 * dpr, 0, 2 * Math.PI); octx.fill();
+    });
+    octx.globalAlpha = 1;
+    const phone = w / dpr < 760;
+    octx.font = (phone ? 10.5 : 12) * dpr + "px Georgia, serif";
+    const boxes = [], free = (x0, y0, x1, y1) => !boxes.some(b => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]);
+    const prio = N.map((_, i) => i).sort((a, b) => (b === selected) - (a === selected) || (b === hoverNode) - (a === hoverNode) ||
+      (nodeBadges(b).length > 0) - (nodeBadges(a).length > 0) || SCREEN[a][3] - SCREEN[b][3]);
+    const LABEL = {};
+    for (const i of prio) {   // full label if it fits, else the short one, else none (hover or tap still names it)
+      const [x, y, , cw] = SCREEN[i], R = nodeSize(i) * scale / cw / 2 / dpr, lh = phone ? 12 : 14;
+      for (const t of (!phone || i === selected || i === hoverNode ? [N[i].label, N[i].short] : [N[i].short])) {
+        const tw = octx.measureText(t).width / dpr, x0 = x + R + 3, y0 = y - lh / 2;
+        if (i === selected || i === hoverNode || free(x0, y0, x0 + tw, y0 + lh)) { boxes.push([x0, y0, x0 + tw, y0 + lh]); LABEL[i] = t; break; }
+      }
+      boxes.push([x - R, y - R, x + R, y + R]);
+    }
+    for (const i of order) {
+      const [x, y, , cw] = SCREEN[i], R = nodeSize(i) * scale / cw / 2 / dpr, b = nodeBadges(i), a = nodeAlpha(i);
+      if (b.length && /premise lost|refuted|inconsistent|fails/.test(b.join(" "))) {   // a dashed ring: premise lost or refuted
+        octx.strokeStyle = "rgba(255,107,107,0.95)"; octx.lineWidth = 1.5 * dpr; octx.setLineDash([3 * dpr, 3 * dpr]);
+        octx.beginPath(); octx.arc(x * dpr, y * dpr, (R + 4) * dpr, 0, 2 * Math.PI); octx.stroke(); octx.setLineDash([]);
+      } else if (b.length && /survives|not refuted|assumed/.test(b.join(" "))) {
+        octx.strokeStyle = "rgba(255,211,110,0.95)"; octx.lineWidth = 1.5 * dpr;
+        octx.beginPath(); octx.arc(x * dpr, y * dpr, (R + 4) * dpr, 0, 2 * Math.PI); octx.stroke();
+      }
+      const text = LABEL[i];
+      octx.globalAlpha = Math.max(0.35, a);
+      octx.fillStyle = N[i].kind === "claim" ? "#f2efe0" : "#c9cdf0";
+      if (text) octx.fillText(text, (x + R + 3) * dpr, y * dpr);
+      if (text && b.length && !phone) { octx.font = "italic " + 11 * dpr + "px Georgia, serif"; octx.fillStyle = "#ffd36e";
+        octx.fillText(b[0], (x + R + 3) * dpr, (y + 13) * dpr); octx.font = 12 * dpr + "px Georgia, serif"; }
+      octx.globalAlpha = 1;
+    }
+    if (selected >= 0) { const [x, y] = SCREEN[selected]; octx.strokeStyle = "#ffd36e"; octx.lineWidth = 2 * dpr;
+      octx.beginPath(); octx.arc(x * dpr, y * dpr, 16 * dpr, 0, 2 * Math.PI); octx.stroke(); }
+    octx.font = "italic " + (phone ? 12 : 14) * dpr + "px Georgia, serif"; octx.fillStyle = "rgba(170,178,230,0.75)"; octx.textAlign = "center";
+    A.AREA_CENTRES.forEach((c, a) => { const q = proj(c[0] * 1.42, c[1] * 1.42, c[2]);
+      const tw = octx.measureText(A.AREAS[a]).width / 2; octx.fillText(A.AREAS[a], Math.max(tw + 4 * dpr, Math.min(w - tw - 4 * dpr, q[0])), q[1]); });
+    octx.textAlign = "left";
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
