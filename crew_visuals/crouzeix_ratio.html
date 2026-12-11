@@ -55,7 +55,7 @@ ol.refs { font-size:14px; padding-left:1.4em; } ol.refs li { margin:5px 0; }
 <body>
 <main>
 <h1>How far can p(A) outgrow its numerical range?</h1>
-<p class="sub">Crouzeix's conjecture (family 325 of the openai/math collection), with a small matrix you can drag. Draft, 2026-12-10.</p>
+<p class="sub">Crouzeix's conjecture (family 325 of the openai/math collection), with a small matrix you can drag. 2026-12-10.</p>
 
 <div class="banner">
 <div class="tag">Status, stated carefully</div>
@@ -160,7 +160,7 @@ is concerned. If a gauge ever reads above 2, suspect a numerical bug first (the 
 </div>
 
 <h2>Exact cases and presets</h2>
-<p>Every number below is recomputed by <code>check_crouzeix.py</code>, which also runs this page's own arithmetic and compares.
+<p>Every number below is recomputed by <code>tools/check_crouzeix_ratio.py</code>, which also runs this page's own arithmetic and compares.
 q is the quadratic (z &minus; r<sub>1</sub>)(z &minus; r<sub>2</sub>) with r<sub>1</sub>, r<sub>2</sub> = 0.4, &minus;0.4 unless stated.
 In 2&times;2 mode A = [[a, c], [0, b]]; in 3&times;3 mode A = [[&lambda;<sub>0</sub>, 1, 0], [0, &lambda;<sub>1</sub>, &epsilon;], [0, 0, &lambda;<sub>2</sub>]].</p>
 <div class="tablewrap"><table>
@@ -190,7 +190,7 @@ matrices and quadratics; the preset itself gives R(q) = <span data-check="offdis
 <li><b>Self-check before drawing.</b> On load the page recomputes J<sub>2</sub> (R = 2), J<sub>3</sub> (R(z&sup2;) = 2,
   R(z) = &radic;2), a zero-diagonal 3&times;3 (boundary on the predicted circle), a 2&times;2 ellipse (boundary on the ellipse
   with foci a, b and minor axis c [10]), and random vectors x*Ax (inside every support half-plane). If any fails it refuses to draw.</li>
-<li><b>Independent check.</b> <code>check_crouzeix.py</code> recomputes everything by a different route (Jacobi eigenvalues
+<li><b>Independent check.</b> <code>tools/check_crouzeix_ratio.py</code> recomputes everything by a different route (Jacobi eigenvalues
   on the real embedding), brackets every R rigorously (inner boundary points plus a Lipschitz term over the outer support
   polygon), confirms R &le; 2 on every preset and a seeded grid, compares each number tagged on this page, runs this page's
   arithmetic in node and requires agreement to 10<sup>&minus;7</sup>, and confirms that five deliberate defects each make it fail.</li>
