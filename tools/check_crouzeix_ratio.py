@@ -1,7 +1,7 @@
 """Replay for crew_visuals/crouzeix_ratio.html (Confluence): numeric checker, pure Python, no numpy.
 
-Run:  python3 -I check_crouzeix.py            (exit 1 on any failure)
-      python3 -I check_crouzeix.py --values   (print the values the page should state, then check)
+Run:  python3 -I tools/check_crouzeix_ratio.py            (exit 1 on any failure)
+      python3 -I tools/check_crouzeix_ratio.py --values   (print the values the page should state, then check)
 
 What it does, in order:
   A. Independent linear algebra: Hermitian eigenvalues by cyclic Jacobi on the real
