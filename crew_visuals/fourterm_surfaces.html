@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real points of the four-term surfaces</title>
+<style>
+  :root { --bg: #0d0f1a; --ink: #eef0f8; --dim: #9aa3b8; --gold: #f6c453; --cyan: #5fe0d8;
+    --panel: rgba(13, 15, 26, 0.84); --btn: #1c2036; --btnb: #39406e; --rule: #2a2f4d;
+    --coral: #ff8a6b; --violet: #b39dff; --lime: #a6e36b; --warn: #ffb48a; }
+  body.light { --bg: #f5f3ec; --ink: #1b1f2e; --dim: #596177; --gold: #9a6a06; --cyan: #0d7f7a;
+    --panel: rgba(245, 243, 236, 0.9); --btn: #e9e6db; --btnb: #b8b3a1; --rule: #d6d1c2;
+    --coral: #c4401f; --violet: #5a3fc4; --lime: #3d7a12; --warn: #a04a10; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+  canvas.drag { cursor: grabbing; }
+  #hud { position: fixed; left: 16px; top: 14px; max-width: min(760px, calc(100vw - 440px)); pointer-events: none; }
+  body.nopanel #hud { max-width: 780px; }
+  #hud h1 { margin: 0; font-size: 26px; font-weight: normal; }
+  #hud p { margin: 4px 0 0; font-size: 13.5px; color: var(--dim); line-height: 1.45; }
+  #eq { font-size: 17px !important; color: var(--ink) !important; margin-top: 6px !important; }
+  .g { color: var(--gold); } .c { color: var(--cyan); } .d { color: var(--dim); }
+  .l0 { color: var(--coral); } .l1 { color: var(--violet); } .l2 { color: var(--lime); }
+  .tag { font: 10.5px Georgia, serif; letter-spacing: 0.04em; text-transform: uppercase; padding: 1px 5px;
+    border: 1px solid var(--btnb); border-radius: 4px; color: var(--dim); white-space: nowrap; }
+  .tag.inf { border-color: var(--warn); color: var(--warn); }
+  .tag.ok { border-color: var(--cyan); color: var(--cyan); }
+  #panel { position: fixed; right: 0; top: 0; bottom: 0; width: 410px; overflow-y: auto; background: var(--panel);
+    border-left: 1px solid var(--rule); padding: 14px 18px 120px; box-sizing: border-box; font-size: 13.5px; line-height: 1.5;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  body.nopanel #panel { display: none; }
+  #panel h2 { font-size: 15px; font-weight: normal; color: var(--gold); margin: 16px 0 4px;
+    border-top: 1px solid var(--rule); padding-top: 10px; }
+  #panel h2:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+  #panel p { margin: 6px 0; }
+  #panel ul { margin: 4px 0; padding-left: 18px; }
+  #panel li { margin: 3px 0; }
+  #panel code { font: 12px Menlo, Consolas, monospace; }
+  table.nt { border-collapse: collapse; width: 100%; font-size: 12px; margin: 6px 0; }
+  table.nt td, table.nt th { text-align: center; padding: 2px 1px; border-bottom: 1px solid var(--rule); font-weight: normal; }
+  table.nt th:first-child, table.nt td:first-child { text-align: left; color: var(--dim); padding-right: 4px; }
+  table.nt .cur { background: var(--btn); outline: 1px solid var(--gold); }
+  table.nt th.n { cursor: pointer; }
+  .y { color: var(--cyan); } .n0 { color: var(--dim); } .e { color: var(--gold); }
+  #bar { position: fixed; left: 16px; bottom: 14px; right: 426px; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  body.nopanel #bar { right: 16px; }
+  .grp { display: flex; gap: 5px; align-items: center; background: var(--panel); border: 1px solid var(--rule);
+    border-radius: 8px; padding: 5px 8px; }
+  .grp label { font-size: 13px; color: var(--dim); }
+  button { background: var(--btn); color: var(--ink); border: 1px solid var(--btnb); border-radius: 6px;
+    padding: 5px 10px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+  button.sgn { min-width: 52px; }
+  input[type=range] { width: 150px; accent-color: var(--gold); }
+  #nval { font-size: 17px; min-width: 52px; display: inline-block; }
+  .lab { position: fixed; font: italic 13px Georgia, serif; color: var(--dim); pointer-events: none;
+    transform: translate(-50%, -50%); }
+  #tip { position: fixed; display: none; pointer-events: none; background: var(--panel); border: 1px solid var(--gold);
+    border-radius: 6px; padding: 6px 9px; font-size: 13px; max-width: 360px; z-index: 5; }
+  #q { position: fixed; right: 426px; top: 14px; font: 11px Menlo, monospace; color: var(--dim); pointer-events: none; }
+  body.nopanel #q { right: 16px; }
+  #err { position: fixed; left: 16px; right: 426px; top: 50%; background: #5a1020; color: #fff; padding: 12px;
+    border-radius: 6px; display: none; font: 14px monospace; }
+  @media (max-width: 900px) { #panel { width: 100vw; top: 45vh; } #bar, #q, #err { right: 16px; } #hud { max-width: none; right: 16px; } }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Raymarched view of the real points of a four-term Fermat-type surface, with its real lines drawn as glowing threads"></canvas>
+<div id="labels"></div>
+<div id="hud">
+  <h1>Real points of the four-term surfaces</h1>
+  <p id="eq"></p>
+  <p id="sub"></p>
+</div>
+<div id="q"></div>
+<aside id="panel" aria-label="Caption"></aside>
+<div id="bar">
+  <div class="grp"><label for="nsl">N</label><input id="nsl" type="range" min="2" max="12" step="1" value="4"><span id="nval"></span></div>
+  <div class="grp"><label>signs</label>
+    <button class="sgn" id="sx"></button><button class="sgn" id="sy"></button><button class="sgn" id="sz"></button>
+  </div>
+  <div class="grp"><label>preset</label>
+    <button id="p22" title="x^N + y^N = z^N + w^N">2 + 2</button>
+    <button id="p31" title="x^N + y^N + z^N = w^N">3 + 1</button>
+    <button id="p13" title="x^N = y^N + z^N + w^N">1 + 3</button>
+  </div>
+  <div class="grp">
+    <button id="bLines" aria-pressed="true">Lines</button>
+    <button id="bPts" aria-pressed="true">Rational points</button>
+    <button id="bFrame" aria-pressed="true">Frame</button>
+    <button id="bSpin" aria-pressed="true">Spin</button>
+    <button id="bCol">Colour: curvature</button>
+  </div>
+  <div class="grp"><label for="bsl">box</label><input id="bsl" type="range" min="1.2" max="3.5" step="0.05" value="2.2" style="width:90px"></div>
+  <div class="grp"><button id="bTheme">Light</button><button id="bPanel" aria-pressed="true">Caption</button></div>
+</div>
+<div id="tip"></div>
+<div id="err"></div>
+<script>
+"use strict";
+/* ---------- the mathematics (no drawing; check.py runs this block in node) ---------- */
+/*MATH-BEGIN*/
+const FOURTERM = (function () {
+  const fail = [];
+  const VARS = ["x", "y", "z", "w"];
+  // The surface sum c_i x_i^N = 0 in P^3, drawn in the chart w = 1 as
+  //   eps_x x^N + eps_y y^N + eps_z z^N = 1,   i.e. c = (eps_x, eps_y, eps_z, -1).
+  // Lines: for a splitting {i,j} | {k,l} of the coordinates, x_i = a x_j and x_k = b x_l with
+  //   a^N = -c_j / c_i,  b^N = -c_l / c_k   (N choices each: 3 N^2 lines over C).
+  // Every splitting is written with l = 3 (w), so each line meets the chart in all but one point.
+  const PAIRINGS = [[0, 1, 2, 3], [0, 2, 1, 3], [1, 2, 0, 3]];
+  const PAIRING_NAMES = ["{x,y} | {z,w}", "{x,z} | {y,w}", "{y,z} | {x,w}"];
+  const coeffs = eps => [eps[0], eps[1], eps[2], -1];
+  // real N-th roots of r in {+1, -1}
+  const realRoots = (N, r) => (N % 2 ? [r] : (r === 1 ? [1, -1] : []));
+  const F = (N, eps, q) => eps[0] * q[0] ** N + eps[1] * q[1] ** N + eps[2] * q[2] ** N - 1;
+
+  function realLines(N, eps) {
+    const c = coeffs(eps), out = [];
+    PAIRINGS.forEach(([i, j, k], pi) => {
+      // c_m = +-1, so -c_j / c_i = -c_i c_j
+      for (const a of realRoots(N, -c[i] * c[j])) for (const b of realRoots(N, -c[k] * c[3])) {
+        const p = [0, 0, 0], d = [0, 0, 0];
+        p[k] = b; d[i] = a; d[j] = 1;           // chart points p + s d
+        out.push({ pairing: pi, i, j, k, a, b, p, d,
+          eq: VARS[i] + " = " + (a < 0 ? "−" : "") + VARS[j] + ",  " + VARS[k] + " = " + (b < 0 ? "−1" : "1") });
+      }
+    });
+    return out;
+  }
+  const complexLines = N => 3 * N * N;
+  // the folder's statement (audit row #21): N >= 7, N != 8
+  const covered = N => N >= 7 && N !== 8;
+  function surfaceType(N) {
+    if (N === 2) return "a quadric";
+    if (N === 3) return "a cubic surface";
+    if (N === 4) return "a K3 surface";
+    return "a surface of general type";
+  }
+  // function-field inequality from the audit (truncated Second Main Theorem):
+  //   (N - 8) * delta <= 6 (g - 1),  delta = degree of the curve in P^3, for curves whose image
+  //   under (x^N : y^N : z^N) is not contained in a line.
+  function lowGenus(N) {
+    return [0, 1].map(g => {
+      const coef = N - 8, rhs = 6 * (g - 1);
+      if (coef < 0) return { g, excluded: false, boundary: false, minDeg: Math.max(1, Math.ceil(rhs / coef)) };
+      if (coef === 0) return { g, excluded: rhs < 0, boundary: rhs === 0, minDeg: rhs < 0 ? null : 1 };
+      return { g, excluded: rhs < coef, boundary: false, minDeg: rhs < coef ? null : 1 };
+    });
+  }
+
+  // Integer solutions for the overlay. [N, lhs, rhs, source]; every one is re-checked below.
+  const SOLUTIONS = [
+    [4, [59, 158], [133, 134], "Euler; search_output.txt"],
+    [4, [76, 1203], [653, 1176], "search_output.txt"],
+    [4, [103, 542], [359, 514], "search_output.txt"],
+    [4, [193, 292], [256, 257], "search_output.txt"],
+    [4, [222, 631], [503, 558], "search_output.txt"],
+    [4, [248, 2797], [2131, 2524], "search_output.txt"],
+    [4, [271, 502], [298, 497], "search_output.txt"],
+    [4, [878, 1381], [997, 1342], "search_output.txt"],
+    [4, [1034, 2949], [1797, 2854], "search_output.txt"],
+    [4, [1042, 2461], [2026, 2141], "search_output.txt"],
+    [4, [1324, 2189], [1784, 1997], "search_output.txt"],
+    [4, [7, 239], [157, 227], "search_output.txt"],
+    [4, [95800, 217519, 414560], [422481], "Frye 1988, listed in geometry.py (outside the search box)"],
+    [4, [2682440, 15365639, 18796760], [20615673], "Elkies 1986, listed in geometry.py (outside the search box)"],
+  ].map(([N, lhs, rhs, src]) => ({ N, lhs, rhs, src, ok: null }));
+  const bigOK = typeof BigInt === "function";
+  if (bigOK) SOLUTIONS.forEach(S => {
+    const sum = a => a.reduce((t, x) => t + BigInt(x) ** BigInt(S.N), BigInt(0));
+    S.ok = sum(S.lhs) === sum(S.rhs);
+    if (!S.ok) fail.push("identity fails: " + S.lhs.join(",") + " / " + S.rhs.join(","));
+  });
+
+  const PERMS = [];
+  (function rec(a, rest) { if (!rest.length) { PERMS.push(a); return; }
+    rest.forEach((x, ix) => rec(a.concat([x]), rest.filter((_, jx) => jx !== ix))); })([], [0, 1, 2, 3]);
+  const SIGNS8 = [];
+  for (let m = 0; m < 8; m++) SIGNS8.push([m & 1 ? -1 : 1, m & 2 ? -1 : 1, m & 4 ? -1 : 1]);
+  // every way to put a solution on this chart: permute the four values so the coefficient signs
+  // match c up to an overall sign, divide by the value sitting in the w slot, and (even N) flip signs
+  function ratPoints(N, eps, B) {
+    const c = coeffs(eps), pts = [], seen = new Set();
+    let images = 0, sols = 0;
+    SOLUTIONS.forEach((S, si) => {
+      if (S.N !== N || S.ok !== true) return;
+      const v = S.lhs.concat(S.rhs), s = S.lhs.map(() => 1).concat(S.rhs.map(() => -1));
+      let used = false;
+      for (const g of [1, -1]) for (const P of PERMS) {
+        if (!P.every((pk, slot) => g * s[pk] === c[slot])) continue;
+        for (const f of (N % 2 ? [[1, 1, 1]] : SIGNS8)) {
+          const num = [f[0] * v[P[0]], f[1] * v[P[1]], f[2] * v[P[2]]], den = v[P[3]];
+          const key = num.join(",") + "/" + den;
+          if (seen.has(key)) continue;
+          seen.add(key); images++; used = true;
+          const q = num.map(x => x / den);
+          if (Math.max(Math.abs(q[0]), Math.abs(q[1]), Math.abs(q[2])) <= B) pts.push({ q, num, den, sol: si });
+        }
+      }
+      if (used) sols++;
+    });
+    return { pts, images, sols };
+  }
+
+  // self-checks: every real line lies on its surface (exact in doubles at small integer s),
+  // every overlay point is on its surface (to rounding)
+  for (let N = 2; N <= 12; N++) for (const eps of SIGNS8) {
+    for (const L of realLines(N, eps)) for (let s = -3; s <= 3; s++) {
+      const q = [L.p[0] + s * L.d[0], L.p[1] + s * L.d[1], L.p[2] + s * L.d[2]];
+      if (F(N, eps, q) !== 0) fail.push("line " + L.eq + " is not on the surface at N = " + N);
+    }
+    for (const P of ratPoints(N, eps, 1e9).pts) {
+      const sc = Math.abs(P.q[0]) ** N + Math.abs(P.q[1]) ** N + Math.abs(P.q[2]) ** N + 1;
+      if (Math.abs(F(N, eps, P.q)) > 1e-12 * sc) fail.push("overlay point off its surface");
+    }
+  }
+  return { VARS, PAIRINGS, PAIRING_NAMES, SIGNS8, coeffs, realRoots, F, realLines, complexLines, covered,
+    surfaceType, lowGenus, SOLUTIONS, ratPoints, bigOK, fail };
+})();
+/*MATH-END*/
+if (typeof module !== "undefined") module.exports = FOURTERM;
+
+/* ---------- drawing ---------- */
+if (typeof document !== "undefined") (function () {
+  const M = FOURTERM, $ = id => document.getElementById(id), err = $("err");
+  const showErr = msg => { err.style.display = "block"; err.textContent = msg; };
+  if (M.fail.length) { showErr("Refusing to draw: " + M.fail.slice(0, 4).join("; ")); return; }
+
+  /* ----- state ----- */
+  const st = { N: 4, eps: [1, 1, -1], B: 2.2, lines: true, pts: true, frame: true, spin: true, colorMode: 0,
+    light: !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) };
+  const cam = { yaw: 0.72, pitch: 0.38, dist: 10.5 };
+  if (window.innerWidth < 900) document.body.classList.add("nopanel");
+
+  /* ----- GL setup ----- */
+  const canvas = $("c");
+  const opts = { antialias: false, alpha: false, depth: false, premultipliedAlpha: false };
+  let gl = canvas.getContext("webgl2", opts);
+  const isGL2 = !!gl;
+  if (!gl) gl = canvas.getContext("webgl", opts) || canvas.getContext("experimental-webgl", opts);
+  if (!gl) { showErr("WebGL is not available, so the surface cannot be drawn. The caption still describes it."); }
+  const hasDepth = gl ? (isGL2 || !!gl.getExtension("EXT_frag_depth")) : false;
+
+  const VHEAD = isGL2 ? "#version 300 es\n#define ATTR in\n#define VOUT out\n" : "#define ATTR attribute\n#define VOUT varying\n";
+  const FHEAD = isGL2
+    ? "#version 300 es\nprecision highp float;\n#define VIN in\nout vec4 fragColor_;\n#define FRAGCOLOR fragColor_\n#define FRAGDEPTH gl_FragDepth\n#define HAS_DEPTH 1\n#define TEX texture\n"
+    : (hasDepth ? "#extension GL_EXT_frag_depth : enable\n#define FRAGDEPTH gl_FragDepthEXT\n#define HAS_DEPTH 1\n" : "#define HAS_DEPTH 0\n")
+      + "precision highp float;\n#define VIN varying\n#define FRAGCOLOR gl_FragColor\n#define TEX texture2D\n";
+
+  const VS_QUAD = `ATTR vec2 aPos; VOUT vec2 vUv;
+void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+  const MAXSEG = 24;
+  const FS_MARCH = `
+uniform vec2 uRes;
+uniform vec3 uEye, uFwd, uRight, uUp;
+uniform float uTanHalf;
+uniform mat4 uVP;
+uniform int uN;
+uniform vec3 uEps;
+uniform float uBox;
+uniform int uSteps;
+uniform int uColorMode;
+uniform int uNumSeg;
+uniform vec3 uSegP[${MAXSEG}];
+uniform vec3 uSegD[${MAXSEG}];
+uniform vec4 uSegS[${MAXSEG}];   // s0, s1, width in px, ghost factor
+uniform vec4 uSegC[${MAXSEG}];   // rgb, intensity
+uniform vec3 uBg, uNeutral, uGold, uCyan, uRim;
+uniform float uDark;
+
+// x^(N-2), x^(N-1), x^N by repeated multiplication (exact signs for odd N)
+void powers(float x, out float p2, out float p1, out float p0) {
+  float r = 1.0;
+  for (int i = 0; i < 12; i++) { if (i >= uN - 2) break; r *= x; }
+  p2 = r; p1 = r * x; p0 = p1 * x;
+}
+// F = eps.x x^N + eps.y y^N + eps.z z^N - 1, its gradient and its (diagonal) Hessian
+float field(vec3 p, out vec3 g, out vec3 h) {
+  float a2, a1, a0, b2, b1, b0, c2, c1, c0;
+  powers(p.x, a2, a1, a0); powers(p.y, b2, b1, b0); powers(p.z, c2, c1, c0);
+  float n = float(uN);
+  g = n * uEps * vec3(a1, b1, c1);
+  h = n * (n - 1.0) * uEps * vec3(a2, b2, c2);
+  return dot(uEps, vec3(a0, b0, c0)) - 1.0;
+}
+float fieldOnly(vec3 p) { vec3 g, h; return field(p, g, h); }
+
+bool boxHit(vec3 ro, vec3 rd, float B, out float t0, out float t1) {
+  vec3 sg = vec3(rd.x >= 0.0 ? 1.0 : -1.0, rd.y >= 0.0 ? 1.0 : -1.0, rd.z >= 0.0 ? 1.0 : -1.0);
+  vec3 inv = sg / max(abs(rd), vec3(1e-7));
+  vec3 ta = (vec3(-B) - ro) * inv, tb = (vec3(B) - ro) * inv;
+  vec3 tmin = min(ta, tb), tmax = max(ta, tb);
+  t0 = max(max(tmin.x, tmin.y), tmin.z);
+  t1 = min(min(tmax.x, tmax.y), tmax.z);
+  return t1 > max(t0, 0.0);
+}
+
+// glow of a segment P + s D (s in S.xy), with occlusion by the surface at tHit
+float segGlow(vec3 ro, vec3 rd, vec3 P, vec3 D, vec4 S, float tHit, float pix) {
+  vec3 w0 = ro - P;
+  float b = dot(rd, D), d = dot(rd, w0), e = dot(D, w0);
+  float den = 1.0 - b * b;
+  float s = den > 1e-6 ? (e - b * d) / den : e;
+  s = clamp(s, S.x, S.y);
+  vec3 q = P + D * s;
+  float t = max(dot(q - ro, rd), 0.0);
+  float dist = length(ro + rd * t - q);
+  float r = S.z * pix * max(t, 0.1);
+  float core = 1.0 - smoothstep(0.3 * r, r, dist);
+  float halo = exp(-dist * dist / (10.0 * r * r)) * 0.5;
+  float vis = t < tHit + max(3.0 * r, 0.01) ? 1.0 : S.w;
+  return (core + halo) * vis;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes * 2.0 - 1.0;
+  float aspect = uRes.x / uRes.y;
+  vec3 ro = uEye;
+  vec3 rd = normalize(uFwd + uv.x * uTanHalf * aspect * uRight + uv.y * uTanHalf * uUp);
+  float pix = 2.0 * uTanHalf / uRes.y;   // world size of one pixel at unit distance
+
+  vec3 col = uBg * (1.0 + 0.18 * uDark * (1.0 - 0.7 * length(uv))) - (1.0 - uDark) * 0.03 * length(uv);
+  float tHit = 1e9;
+  bool hit = false;
+  float t0, t1;
+  if (boxHit(ro, rd, uBox, t0, t1)) {
+    t0 = max(t0, 0.0);
+    float span = t1 - t0;
+    float minStep = span / float(uSteps);   // guarantees the march ends within uSteps steps
+    float maxStep = span / 10.0;
+    float t = t0;
+    vec3 g, h;
+    float f = field(ro + rd * t, g, h);
+    for (int i = 0; i < 400; i++) {
+      if (i >= uSteps) break;
+      // Lipschitz-style step: |F| / |grad F|, damped and clamped; a sign change is then bisected
+      float stp = clamp(0.7 * abs(f) / (length(g) + 1e-6), minStep, maxStep);
+      float tp = t, fp = f;
+      t = min(t + stp, t1);
+      f = field(ro + rd * t, g, h);
+      if ((f > 0.0) != (fp > 0.0)) {
+        float lo = tp, hi = t, flo = fp;
+        for (int k = 0; k < 12; k++) {
+          float m = 0.5 * (lo + hi);
+          float fm = fieldOnly(ro + rd * m);
+          if ((fm > 0.0) == (flo > 0.0)) { lo = m; flo = fm; } else { hi = m; }
+        }
+        tHit = 0.5 * (lo + hi);
+        hit = true;
+        break;
+      }
+      if (t >= t1) break;
+    }
+  }
+  float depth = 1.0;
+  if (hit) {
+    vec3 p = ro + rd * tHit;
+    vec3 g, h;
+    field(p, g, h);
+    float gl2 = max(dot(g, g), 1e-30);
+    vec3 nn = g / sqrt(gl2);
+    vec3 n = nn;
+    float side = 1.0;
+    if (dot(n, rd) > 0.0) { n = -n; side = -1.0; }
+    // Gaussian curvature of an implicit surface: K = grad^T adj(Hess) grad / |grad|^4 (Hessian diagonal here)
+    float K = (nn.x * nn.x * h.y * h.z + nn.y * nn.y * h.x * h.z + nn.z * nn.z * h.x * h.y) / gl2;
+    vec3 base;
+    if (uColorMode == 0) {
+      float k = atan(K * 2.0) / 1.5707963;
+      float m = pow(abs(k), 0.7);
+      base = mix(uNeutral, k > 0.0 ? uGold : uCyan, m);
+    } else {
+      base = mix(uNeutral, 0.5 + 0.5 * nn, 0.8);
+    }
+    if (side < 0.0) base *= 0.8;
+    vec3 L1 = normalize(-uFwd * 0.35 + uRight * 0.55 + uUp * 0.75);
+    vec3 L2 = normalize(-uFwd * 0.6 - uRight * 0.7 - uUp * 0.2);
+    vec3 V = -rd;
+    float d1 = max(dot(n, L1), 0.0), d2 = max(dot(n, L2), 0.0);
+    float hemi = 0.5 + 0.5 * dot(n, uUp);
+    float spec = pow(max(dot(n, normalize(L1 + V)), 0.0), 60.0);
+    float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
+    col = base * (0.2 + 0.16 * hemi + 0.62 * d1 + 0.16 * d2) + vec3(spec * 0.32) + uRim * fres * 0.32;
+    col = mix(col, uBg, clamp((tHit - 4.0) / 40.0, 0.0, 0.35));
+    vec4 clip = uVP * vec4(p, 1.0);
+    depth = clamp(clip.z / clip.w * 0.5 + 0.5, 0.0, 1.0);
+  }
+  for (int i = 0; i < ${MAXSEG}; i++) {
+    if (i >= uNumSeg) break;
+    float a = segGlow(ro, rd, uSegP[i], uSegD[i], uSegS[i], tHit, pix) * uSegC[i].w;
+    vec3 lc = uSegC[i].rgb;
+    if (uDark > 0.5) col += lc * a * 0.9 + vec3(1.0) * max(a - 0.8, 0.0) * 0.5;
+    else col = mix(col, lc, clamp(a, 0.0, 1.0) * 0.85);
+  }
+  FRAGCOLOR = vec4(col, 1.0);
+#if HAS_DEPTH
+  FRAGDEPTH = depth;
+#endif
+}`;
+
+  const FS_BLIT = `uniform sampler2D uTex; uniform vec2 uScale; VIN vec2 vUv;
+void main() { FRAGCOLOR = TEX(uTex, vUv * uScale); }`;
+
+  const VS_PTS = `ATTR vec3 aPos; uniform mat4 uVP; uniform vec3 uEye; uniform float uSize;
+void main() { vec3 p = aPos + normalize(uEye - aPos) * 0.025; gl_Position = uVP * vec4(p, 1.0); gl_PointSize = uSize; }`;
+  const FS_PTS = `uniform vec3 uCore, uRing; uniform float uAlpha;
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0; float r = length(q);
+  if (r > 1.0) discard;
+  float core = 1.0 - smoothstep(0.32, 0.5, r);
+  float ring = smoothstep(0.6, 0.7, r) * (1.0 - smoothstep(0.86, 1.0, r));
+  FRAGCOLOR = vec4(mix(uRing, uCore, core), max(core, ring) * uAlpha);
+}`;
+
+  function compile(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "shader compile failed");
+    return s;
+  }
+  function program(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, VHEAD + vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, FHEAD + fs));
+    gl.bindAttribLocation(p, 0, "aPos");
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || "link failed");
+    const U = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, ""); U[name] = gl.getUniformLocation(p, name); }
+    return { p, U };
+  }
+  let PM, PB, PP, quadBuf, ptBuf, fbo, fboTex, fboDepth, fboW = 0, fboH = 0;
+  if (gl) {
+    try { PM = program(VS_QUAD, FS_MARCH); PB = program(VS_QUAD, FS_BLIT); PP = program(VS_PTS, FS_PTS); }
+    catch (e) { showErr("Shader error: " + e.message); gl = null; }
+  }
+  if (gl) {
+    quadBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    ptBuf = gl.createBuffer();
+    canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); showErr("The WebGL context was lost (GPU reset). Reload the page."); });
+  }
+  function ensureFBO(w, h) {
+    if (w === fboW && h === fboH) return;
+    if (fbo) { gl.deleteFramebuffer(fbo); gl.deleteTexture(fboTex); gl.deleteRenderbuffer(fboDepth); }
+    fboTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, fboTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    fboDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, fboDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, fboDepth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    fboW = w; fboH = h;
+  }
+
+  /* ----- palettes ----- */
+  const PAL = {
+    dark: { bg: [0.051, 0.059, 0.102], neutral: [0.8, 0.82, 0.88], gold: [0.965, 0.769, 0.325], cyan: [0.373, 0.878, 0.847],
+      rim: [0.45, 0.55, 0.95], lines: [[1.0, 0.54, 0.42], [0.7, 0.62, 1.0], [0.65, 0.89, 0.42]], frame: [0.604, 0.639, 0.722],
+      ptCore: [1.0, 0.97, 0.88], ptRing: [0.965, 0.769, 0.325] },
+    light: { bg: [0.961, 0.953, 0.925], neutral: [0.87, 0.87, 0.85], gold: [0.95, 0.68, 0.2], cyan: [0.2, 0.68, 0.7],
+      rim: [0.5, 0.5, 0.5], lines: [[0.77, 0.25, 0.12], [0.35, 0.25, 0.77], [0.24, 0.48, 0.07]], frame: [0.35, 0.38, 0.47],
+      ptCore: [0.98, 0.93, 0.8], ptRing: [0.45, 0.25, 0.02] },
+  };
+
+  /* ----- camera ----- */
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const TANHALF = Math.tan(20 * Math.PI / 180);
+  function camera(aspect) {
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const eye = [cam.dist * cp * Math.cos(cam.yaw), cam.dist * cp * Math.sin(cam.yaw), cam.dist * sp];
+    const fwd = norm(sub([0, 0, 0], eye)), right = norm(cross(fwd, [0, 0, 1])), up = cross(right, fwd);
+    const f = 1 / TANHALF, near = 0.05, far = 200;
+    const V = [right[0], up[0], -fwd[0], 0, right[1], up[1], -fwd[1], 0, right[2], up[2], -fwd[2], 0,
+      -dot(right, eye), -dot(up, eye), dot(fwd, eye), 1];
+    const P = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
+    const VP = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      let s = 0; for (let k = 0; k < 4; k++) s += P[k * 4 + r] * V[c * 4 + k];
+      VP[c * 4 + r] = s;
+    }
+    return { eye, fwd, right, up, VP };
+  }
+  function project(C, q, w, h) {
+    const m = C.VP, x = m[0] * q[0] + m[4] * q[1] + m[8] * q[2] + m[12], y = m[1] * q[0] + m[5] * q[1] + m[9] * q[2] + m[13],
+      ww = m[3] * q[0] + m[7] * q[1] + m[11] * q[2] + m[15];
+    if (ww <= 0.01) return null;
+    return [(x / ww * 0.5 + 0.5) * w, (1 - (y / ww * 0.5 + 0.5)) * h];
+  }
+
+  /* ----- scene data (recomputed on change) ----- */
+  let LINES = [], RAT = { pts: [], images: 0, sols: 0 }, SEG = null, nPts = 0;
+  function rebuild() {
+    LINES = M.realLines(st.N, st.eps);
+    RAT = M.ratPoints(st.N, st.eps, st.B);
+    const pal = st.light ? PAL.light : PAL.dark, B = st.B;
+    const P = [], D = [], S = [], C = [];
+    const add = (p, d, s0, s1, w, ghost, col, inten) => { P.push(...p); D.push(...d); S.push(s0, s1, w, ghost); C.push(...col, inten); };
+    if (st.lines) for (const L of LINES) {
+      const d = norm(L.d);
+      let lo = -1e9, hi = 1e9;
+      for (let a = 0; a < 3; a++) {
+        if (Math.abs(d[a]) < 1e-12) { if (Math.abs(L.p[a]) > B) { lo = 1; hi = 0; } continue; }
+        const u = (-B - L.p[a]) / d[a], v = (B - L.p[a]) / d[a];
+        lo = Math.max(lo, Math.min(u, v)); hi = Math.min(hi, Math.max(u, v));
+      }
+      if (hi > lo) add(L.p, d, lo, hi, 1.7, 0.22, pal.lines[L.pairing], 1.0);
+    }
+    if (st.frame) {
+      for (let a = 0; a < 3; a++) for (const u of [-B, B]) for (const v of [-B, B]) {
+        const p = [0, 0, 0], d = [0, 0, 0], o = [(a + 1) % 3, (a + 2) % 3];
+        p[a] = -B; p[o[0]] = u; p[o[1]] = v; d[a] = 1;
+        add(p, d, 0, 2 * B, 0.6, 0.6, pal.frame, 0.32);
+      }
+      for (let a = 0; a < 3; a++) { const p = [0, 0, 0], d = [0, 0, 0]; p[a] = -B; d[a] = 1; add(p, d, 0, 2 * B, 0.6, 0.45, pal.frame, 0.5); }
+    }
+    SEG = { n: P.length / 3, P: new Float32Array(P), D: new Float32Array(D), S: new Float32Array(S), C: new Float32Array(C) };
+    nPts = RAT.pts.length;
+    if (gl) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(RAT.pts.flatMap(p => p.q).concat([0, 0, 0])), gl.DYNAMIC_DRAW);
+    }
+    updateText();
+    requestRender();
+  }
+
+  /* ----- rendering ----- */
+  const STEPS_MOVE = 110, STEPS_IDLE = 230, IDLE_PIXELS = 2.6e6;
+  let scale = 0.7, emaDt = 16, lastT = 0, rafId = 0, lastChange = 0, finalDone = false, dragging = false, lastC = null;
+  const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
+  function resize() {
+    const w = Math.max(1, Math.round(canvas.clientWidth * dpr())), h = Math.max(1, Math.round(canvas.clientHeight * dpr()));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (gl) ensureFBO(w, h);
+  }
+  function render(s, steps) {
+    resize();
+    const W = canvas.width, H = canvas.height;
+    const vw = Math.max(1, Math.round(W * s)), vh = Math.max(1, Math.round(H * s));
+    const C = camera(vw / vh); lastC = C;
+    placeLabels(C);
+    if (!gl) return;
+    const pal = st.light ? PAL.light : PAL.dark;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, vw, vh);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.depthMask(true); gl.disable(gl.BLEND);
+    gl.useProgram(PM.p);
+    const U = PM.U;
+    gl.uniform2f(U.uRes, vw, vh);
+    gl.uniform3fv(U.uEye, C.eye); gl.uniform3fv(U.uFwd, C.fwd); gl.uniform3fv(U.uRight, C.right); gl.uniform3fv(U.uUp, C.up);
+    gl.uniform1f(U.uTanHalf, TANHALF);
+    gl.uniformMatrix4fv(U.uVP, false, C.VP);
+    gl.uniform1i(U.uN, st.N); gl.uniform3fv(U.uEps, st.eps); gl.uniform1f(U.uBox, st.B);
+    gl.uniform1i(U.uSteps, steps); gl.uniform1i(U.uColorMode, st.colorMode);
+    gl.uniform1i(U.uNumSeg, SEG.n);
+    if (SEG.n) { gl.uniform3fv(U.uSegP, SEG.P); gl.uniform3fv(U.uSegD, SEG.D); gl.uniform4fv(U.uSegS, SEG.S); gl.uniform4fv(U.uSegC, SEG.C); }
+    gl.uniform3fv(U.uBg, pal.bg); gl.uniform3fv(U.uNeutral, pal.neutral); gl.uniform3fv(U.uGold, pal.gold);
+    gl.uniform3fv(U.uCyan, pal.cyan); gl.uniform3fv(U.uRim, pal.rim); gl.uniform1f(U.uDark, st.light ? 0 : 1);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // rational points: faint where hidden behind the surface, full where in front
+    if (st.pts && nPts) {
+      gl.useProgram(PP.p);
+      gl.uniformMatrix4fv(PP.U.uVP, false, C.VP); gl.uniform3fv(PP.U.uEye, C.eye);
+      gl.uniform1f(PP.U.uSize, Math.max(4, 8.5 * s * dpr()));
+      gl.uniform3fv(PP.U.uCore, pal.ptCore); gl.uniform3fv(PP.U.uRing, pal.ptRing);
+      gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      if (hasDepth) {
+        gl.depthFunc(gl.GREATER); gl.uniform1f(PP.U.uAlpha, 0.22); gl.drawArrays(gl.POINTS, 0, nPts);
+        gl.depthFunc(gl.LEQUAL); gl.uniform1f(PP.U.uAlpha, 1.0); gl.drawArrays(gl.POINTS, 0, nPts);
+      } else { gl.disable(gl.DEPTH_TEST); gl.uniform1f(PP.U.uAlpha, 0.9); gl.drawArrays(gl.POINTS, 0, nPts); }
+    }
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(PB.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fboTex);
+    gl.uniform1i(PB.U.uTex, 0); gl.uniform2f(PB.U.uScale, (vw - 0.5) / fboW, (vh - 0.5) / fboH);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    $("q").textContent = "render " + Math.round(s * 100) + "% · " + steps + " steps" + (isGL2 ? " · WebGL2" : " · WebGL1") + (hasDepth ? "" : " · points unoccluded");
+  }
+  function requestRender() { lastChange = performance.now(); finalDone = false; if (!rafId) rafId = requestAnimationFrame(frame); }
+  function frame(now) {
+    rafId = 0;
+    const dt = lastT ? Math.min(now - lastT, 120) : 16.7; lastT = now;
+    const moving = dragging || st.spin || (now - lastChange < 200);
+    if (st.spin && !dragging) cam.yaw += dt * 0.00011;
+    if (moving) {
+      emaDt = emaDt * 0.85 + dt * 0.15;
+      if (emaDt > 24) scale = Math.max(0.3, scale * 0.93); else if (emaDt < 17.5) scale = Math.min(1, scale * 1.03);
+      render(scale, STEPS_MOVE);
+      rafId = requestAnimationFrame(frame);
+    } else if (!finalDone) {
+      const W = canvas.width || 1, H = canvas.height || 1;
+      render(Math.min(1, Math.sqrt(IDLE_PIXELS / (W * H))), STEPS_IDLE);
+      finalDone = true; lastT = 0;
+    }
+  }
+
+  /* ----- labels and hover ----- */
+  const labDiv = $("labels"), labs = ["x", "y", "z"].map(t => { const d = document.createElement("div"); d.className = "lab"; d.textContent = t; labDiv.appendChild(d); return d; });
+  function placeLabels(C) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    labs.forEach((d, a) => {
+      const q = [0, 0, 0]; q[a] = st.B * 1.1;
+      const s = st.frame ? project(C, q, w, h) : null;
+      d.style.display = s ? "block" : "none";
+      if (s) { d.style.left = s[0] + "px"; d.style.top = s[1] + "px"; }
+    });
+  }
+  const tip = $("tip");
+  const pow = (n, N) => n + "<sup>" + N + "</sup>";
+  const mn = x => (x < 0 ? "−" + (-x) : "" + x);
+  function hover(ev) {
+    if (!st.pts || !nPts || !lastC || dragging) { tip.style.display = "none"; return; }
+    const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    let best = null, bd = 12 * 12;
+    for (const P of RAT.pts) {
+      const s = project(lastC, P.q, r.width, r.height); if (!s) continue;
+      const dd = (s[0] - mx) ** 2 + (s[1] - my) ** 2; if (dd < bd) { bd = dd; best = P; }
+    }
+    if (!best) { tip.style.display = "none"; return; }
+    const S = M.SOLUTIONS[best.sol];
+    tip.innerHTML = S.lhs.map(a => pow(a, S.N)).join(" + ") + " = " + S.rhs.map(a => pow(a, S.N)).join(" + ") +
+      "<br><span class='d'>(x, y, z) = (" + best.num.map(n => mn(n) + "/" + best.den).join(", ") + ")</span>" +
+      "<br><span class='d'>" + S.src + "; checked exactly by this page</span>";
+    tip.style.display = "block";
+    tip.style.left = Math.min(ev.clientX + 14, window.innerWidth - 370) + "px"; tip.style.top = (ev.clientY + 14) + "px";
+  }
+
+  /* ----- text ----- */
+  const sup = N => "<sup>" + N + "</sup>";
+  function eqChart(N, eps) {
+    return eps.map((e, a) => (a === 0 ? (e < 0 ? "−" : "") : (e < 0 ? " − " : " + ")) + "<i>" + M.VARS[a] + "</i>" + sup(N)).join("") + " = 1";
+  }
+  function eqProj(N, eps) {
+    const c = M.coeffs(eps), t = a => "<i>" + M.VARS[a] + "</i>" + sup(N);
+    const L = [0, 1, 2, 3].filter(a => c[a] > 0).map(t), R = [0, 1, 2, 3].filter(a => c[a] < 0).map(t);
+    return L.length ? L.join(" + ") + " = " + R.join(" + ") : R.join(" + ") + " = 0";
+  }
+  function shapeText(N, eps) {
+    const minus = eps.filter(e => e < 0).length;
+    if (N % 2) return "For odd <i>N</i> every sign choice gives the same surface up to a reflection, since (−<i>x</i>)" + sup("N") +
+      " = −<i>x</i>" + sup("N") + ". The real points form one sheet; far out it approaches the cone " +
+      eqChart(N, eps).replace(" = 1", " = 0") + ". Projectively it is a real projective plane: the map (<i>x</i>:<i>y</i>:<i>z</i>:<i>w</i>) ↦ (<i>x</i>" + sup("N") +
+      ":<i>y</i>" + sup("N") + ":<i>z</i>" + sup("N") + ":<i>w</i>" + sup("N") + ") is a homeomorphism of real projective 3-space that carries these real points onto a plane.";
+    const toQuadric = " (Applying <i>t</i> ↦ sign(<i>t</i>)|<i>t</i>|" + sup("N/2") + " to each coordinate carries it onto the same shape for <i>N</i> = 2.)";
+    if (minus === 0) return "A closed, convex rounded cube; it squares off as <i>N</i> grows. Here the chart shows every real point: at infinity (<i>w</i> = 0) one would need <i>x</i>" +
+      sup("N") + " + <i>y</i>" + sup("N") + " + <i>z</i>" + sup("N") + " = 0. Projectively a sphere." + toQuadric + " A convex surface curves the same way in every direction, so no line lies on it.";
+    if (minus === 1) return "One tube with rounded-square cross-sections, like a hyperboloid of one sheet; projectively a torus." + toQuadric;
+    if (minus === 2) return "Two caps, one for each sign of the positive coordinate: a single projective sphere that the plane at infinity cuts in two." + toQuadric;
+    return "No real points: the left side is never positive. The complex surface still exists and still holds its 3<i>N</i>" + sup(2) + " lines; none of them is real.";
+  }
+  function genusPhrase(r) {
+    if (r.excluded) return "<span class='y'>excluded</span>";
+    if (r.boundary) return "<span class='e'>not excluded (equality case)</span>";
+    return "<span class='e'>not excluded</span>" + (r.minDeg > 1 ? " if of degree ≥ " + r.minDeg : "");
+  }
+  function updateText() {
+    const N = st.N, eps = st.eps, nC = M.complexLines(N), nR = LINES.length;
+    $("nval").innerHTML = "N = " + N;
+    ["sx", "sy", "sz"].forEach((id, a) => { $(id).innerHTML = (eps[a] < 0 ? "−" : "+") + "<i>" + M.VARS[a] + "</i>" + sup("N"); });
+    [["p22", [1, 1, -1]], ["p31", [1, 1, 1]], ["p13", [1, -1, -1]]].forEach(([id, e]) => $(id).setAttribute("aria-pressed", String(e.join() === eps.join())));
+    $("eq").innerHTML = eqChart(N, eps) + " <span class='d'>&nbsp;— the chart <i>w</i> = 1 of &nbsp;</span>" + eqProj(N, eps);
+    const cov = M.covered(N);
+    $("sub").innerHTML = "<i>N</i> = " + N + ": " + M.surfaceType(N) + "; " + nR + " real line" + (nR === 1 ? "" : "s") + (N === 2 ? " of the 12 coordinate lines (a quadric has infinitely many)" : " of the " + nC + " complex ones") + "; " + (cov ? "<span class='c'>inside</span>" : "<span class='g'>outside</span>") + " the folder statement's range (<i>N</i> ≥ 7, <i>N</i> ≠ 8)" +
+      (N === 8 ? " — excluded" : "") + ". Drag to orbit, scroll to zoom, ← → change <i>N</i>.";
+
+    const lg = M.lowGenus(N);
+    let lineList = LINES.map(L => "<li><span class='l" + L.pairing + "'>━</span> <i>" + L.eq + "</i> <span class='d'>(splitting " + M.PAIRING_NAMES[L.pairing] + ")</span></li>").join("");
+    let rows = "";
+    for (let n = 2; n <= 12; n++) rows += "<th class='n" + (n === N ? " cur" : "") + "' data-n='" + n + "'>" + n + "</th>";
+    const cell = (n, f) => "<td class='" + (n === N ? "cur" : "") + "'>" + f(n) + "</td>";
+    const rowOf = (label, f) => "<tr><td>" + label + "</td>" + Array.from({ length: 11 }, (_, k) => cell(k + 2, f)).join("") + "</tr>";
+    const gx = (n, g) => { const r = M.lowGenus(n)[g]; return r.excluded ? "<span class='y'>yes</span>" : r.boundary ? "<span class='e'>edge</span>" : "<span class='n0'>no</span>"; };
+    const table = "<table class='nt'><tr><th>N</th>" + rows + "</tr>" +
+      rowOf("statement covers", n => (M.covered(n) ? "<span class='y'>yes</span>" : "<span class='n0'>no</span>")) +
+      rowOf("genus 0 ruled out", n => gx(n, 0)) + rowOf("genus 1 ruled out", n => gx(n, 1)) +
+      rowOf("real lines, 2 + 2", n => M.realLines(n, [1, 1, -1]).length) + "</table>";
+
+    let ratText;
+    if (!M.bigOK) ratText = "<p>This browser has no BigInt, so the page cannot verify the identities and plots none.</p>";
+    else if (RAT.images) ratText = "<p>At <i>N</i> = " + N + " with these signs: <b>" + RAT.pts.length + "</b> points inside the box, out of " + RAT.images +
+      " placements of " + RAT.sols + " integer solution" + (RAT.sols === 1 ? "" : "s") + " (all orderings and, for even <i>N</i>, signs that fit this equation, divided by the entry in the <i>w</i> slot). " +
+      "Each identity is re-checked in exact integer arithmetic by this page before it is plotted. Hover a point for its identity. " +
+      "<i>N</i> = 4 is a K3 surface, outside the statement's range.</p>";
+    else if (N === 4) ratText = "<p>At <i>N</i> = 4 the overlay has solutions of the shapes <i>a</i>" + sup(4) + " + <i>b</i>" + sup(4) + " = <i>c</i>" + sup(4) + " + <i>d</i>" + sup(4) +
+      " (preset 2 + 2) and <i>a</i>" + sup(4) + " + <i>b</i>" + sup(4) + " + <i>c</i>" + sup(4) + " = <i>d</i>" + sup(4) + " (presets 3 + 1 and 1 + 3); none fits these signs.</p>";
+    else if (N < 4) ratText = "<p>Not plotted. For <i>N</i> = 2 and 3 there are infinitely many integer solutions (for example 1" + sup(3) + " + 12" + sup(3) + " = 9" + sup(3) + " + 10" + sup(3) + " = 1729), but the search started at <i>N</i> = 4 and these surfaces lie far below the statement's range.</p>";
+    else ratText = "<p>Nothing to plot at <i>N</i> = " + N + ": the search (all |<i>x<sub>i</sub></i>| ≤ 3000) found no solution of either shape for 5 ≤ <i>N</i> ≤ 12. " +
+      "Integer points on the lines, such as (1:1:1:1), are what the statement sets aside and are not plotted.</p>";
+
+    $("panel").innerHTML = `
+<h2>What you see</h2>
+<p>${shapeText(N, eps)}</p>
+<p><b>Lines.</b> Over the complex numbers the surface contains ${N === 2 ? "infinitely many lines (it is a quadric); the 3<i>N</i>" + sup(2) + " = 12 below are only its coordinate lines" : "exactly 3<i>N</i>" + sup(2) + " = " + nC + " lines"}.
+For each of the 3 ways to split the coordinates into pairs {<i>i</i>,<i>j</i>} | {<i>k</i>,<i>l</i>}, the line <i>x<sub>i</sub></i> = <i>a x<sub>j</sub></i>, <i>x<sub>k</sub></i> = <i>b x<sub>l</sub></i>
+lies on the surface when <i>a</i>${sup("N")} = −<i>c<sub>j</sub></i>/<i>c<sub>i</sub></i> and <i>b</i>${sup("N")} = −<i>c<sub>l</sub></i>/<i>c<sub>k</sub></i>: <i>N</i> × <i>N</i> lines per splitting.
+A line is real exactly when <i>a</i> and <i>b</i> are both real. For odd <i>N</i> each has one real value, so 3 lines are real. For even <i>N</i> a real <i>a</i> = ±1 exists only when <i>c<sub>i</sub></i> and <i>c<sub>j</sub></i> have opposite signs,
+so a splitting contributes 4 real lines when both of its pairs have mixed signs, otherwise none.
+<b>Here ${nR} of ${nC} are real</b>${nR ? ", all drawn (each misses this chart in one point at infinity):" : "."}</p>
+${nR ? "<ul>" + lineList + "</ul>" : ""}
+<p><b>Colour.</b> ${st.colorMode === 0 ? "Gaussian curvature <i>K</i>: <span class='g'>gold</span> where the surface bends the same way in every direction (<i>K</i> &gt; 0), <span class='c'>cyan</span> where it is saddle-shaped (<i>K</i> &lt; 0), pale at <i>K</i> = 0." +
+  " A line lying on a surface forces <i>K</i> ≤ 0 along it, so the lines run only through cyan and pale." + (N >= 3 ? " The pale seams on the coordinate planes are where the second derivative <i>N</i>(<i>N</i>−1)<i>x</i>" + sup("N−2") + " vanishes, and <i>K</i> = 0 there." : "")
+  : "Normal direction: the unit gradient of <i>F</i> mapped to red, green, blue."} The dimmer side is the side where <i>F</i> &lt; 0.</p>
+
+<h2>The folder's statement (audit row 21)</h2>
+<p>For every number field <i>F</i>, <b><i>N</i> ≥ 7 with <i>N</i> ≠ 8</b>, nonzero <i>c<sub>i</sub></i>, and points of Σ <i>c<sub>i</sub>x<sub>i</sub></i>${sup("N")} = 0 with no vanishing two-term subsum (that is, off the 3<i>N</i>${sup(2)} lines):
+<i>N h</i>(<i>x</i>) ≤ <i>h</i>(<i>c</i>${sup("−1")}) + ack(13, 28) log rad(<i>c</i>) + ack(13, [<i>F</i>:<b>Q</b>] + 29)(1 + log|<i>D<sub>F</sub></i>|).
+<span class="tag">as transcribed in FINDINGS.md, not re-read from the Lean file</span>
+So off the lines, rational points would have bounded height. Over <b>Q</b> with <i>c<sub>i</sub></i> = ±1 (the signs on the buttons) the bad-prime term vanishes.</p>
+<p>At <i>N</i> = ${N}: ${cov ? "<span class='c'>covered by the statement.</span>" : N === 8 ? "<span class='g'>explicitly excluded by the statement.</span>" : "<span class='g'>below the statement's range.</span>"}
+The audit marks the row <span class="tag">unclear</span>. No finite search can falsify a bound of Ackermann size; only an infinite family, a curve of genus 0 or 1 other than a line on some twist over some number field, could.</p>
+
+<h2>Which <i>N</i>, and why</h2>
+<p>Surface type: <i>N</i> = 2 quadric, 3 cubic, 4 K3, <i>N</i> ≥ 5 general type (canonical class O(<i>N</i>−4)). <span class="tag ok">standard</span></p>
+<p>Low-genus curves: a curve of genus <i>g</i> and degree δ on the surface, not a line, satisfies
+<b>(<i>N</i> − 8) δ ≤ 6(<i>g</i> − 1)</b> <span class="tag">audit derivation, truncated Second Main Theorem; not independently re-derived</span>.
+At <i>N</i> = ${N}: genus 0 ${genusPhrase(lg[0])}; genus 1 ${genusPhrase(lg[1])}.</p>
+${table}
+<p>For <i>N</i> ≥ 9 the inequality leaves room for no curve of genus 0 or 1 except the lines. That is only the geometric precondition: the height bound itself is still an open prediction of Bombieri–Lang/Vojta type.</p>
+<p><b>Why <i>N</i> = 8 is excluded</b> <span class="tag inf">inference</span> The file gives no reason. At <i>N</i> = 8 the inequality reads 0 ≤ 6(<i>g</i> − 1): rational curves are ruled out, but elliptic curves sit exactly on the boundary, so this method cannot rule them out.
+The audit also suspected curves pulled back from the Fermat quartic (squaring coordinates maps <i>X</i>${"<sub>8</sub>"} to <i>X</i>${"<sub>4</sub>"}) <span class="tag inf">suspected</span>; the simplest such route, a conic tangent to all four coordinate planes, does not exist.</p>
+<p><b>Why <i>N</i> = 7 is the weak point</b> <span class="tag inf">inference</span> The statement covers <i>N</i> = 7, where the inequality is weakest: −δ ≤ 6(<i>g</i> − 1) still allows rational curves of degree ≥ 6 and elliptic curves of any degree.
+One such curve on one twist over one number field would make the statement false. Oddly, it keeps <i>N</i> = 7 and drops <i>N</i> = 8, where the method rules out more.</p>
+
+<h2>What this picture cannot tell you</h2>
+<p>These are the <i>real</i> points: a continuum. Rational points are a countable dust inside it, and nothing in the shape marks them. The topology does not even change with <i>N</i>: every odd <i>N</i> gives a projective plane and every even <i>N</i> the shape of the quadric <i>N</i> = 2,
+while the arithmetic is supposed to change between <i>N</i> = 7, 8 and 9. Move the slider across 7, 8, 9: the surface only squares off. Whatever decides the statement, a curve of genus 0 or 1 or its absence, may have no real points at all.</p>
+
+<h2>Rational points overlay</h2>
+${ratText}
+<p class="d">Sources: statement and status from the audit (AUDIT.md row 21, fourterm/FINDINGS.md); solutions from fourterm/search_output.txt and the identities listed in fourterm/geometry.py. Line counts, curvature formula, table and overlay are recomputed by this page; check.py re-checks them.</p>`;
+    $("panel").querySelectorAll("th.n").forEach(th => th.addEventListener("click", () => setN(+th.dataset.n)));
+  }
+
+  /* ----- controls ----- */
+  function setN(n) { st.N = Math.max(2, Math.min(12, n)); $("nsl").value = st.N; rebuild(); }
+  $("nsl").addEventListener("input", e => setN(+e.target.value));
+  $("bsl").addEventListener("input", e => { st.B = +e.target.value; rebuild(); });
+  ["sx", "sy", "sz"].forEach((id, a) => $(id).addEventListener("click", () => { st.eps = st.eps.slice(); st.eps[a] *= -1; rebuild(); }));
+  [["p22", [1, 1, -1]], ["p31", [1, 1, 1]], ["p13", [1, -1, -1]]].forEach(([id, e]) => $(id).addEventListener("click", () => { st.eps = e.slice(); rebuild(); }));
+  const tog = (id, key) => $(id).addEventListener("click", () => { st[key] = !st[key]; $(id).setAttribute("aria-pressed", String(st[key])); rebuild(); });
+  tog("bLines", "lines"); tog("bPts", "pts"); tog("bFrame", "frame"); tog("bSpin", "spin");
+  $("bCol").addEventListener("click", () => { st.colorMode ^= 1; $("bCol").textContent = "Colour: " + (st.colorMode ? "normal" : "curvature"); rebuild(); });
+  function applyTheme() { document.body.classList.toggle("light", st.light); $("bTheme").textContent = st.light ? "Dark" : "Light"; }
+  $("bTheme").addEventListener("click", () => { st.light = !st.light; applyTheme(); rebuild(); });
+  $("bPanel").addEventListener("click", () => { const on = document.body.classList.toggle("nopanel"); $("bPanel").setAttribute("aria-pressed", String(!on)); requestRender(); });
+  $("bPanel").setAttribute("aria-pressed", String(!document.body.classList.contains("nopanel")));
+  let px = 0, py = 0;
+  canvas.addEventListener("pointerdown", e => { dragging = true; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); canvas.classList.add("drag"); tip.style.display = "none"; requestRender(); });
+  canvas.addEventListener("pointermove", e => {
+    if (!dragging) { hover(e); return; }
+    cam.yaw -= (e.clientX - px) * 0.006; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + (e.clientY - py) * 0.006));
+    px = e.clientX; py = e.clientY; requestRender();
+  });
+  const up = () => { dragging = false; canvas.classList.remove("drag"); requestRender(); };
+  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+  canvas.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+  canvas.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(2.5, Math.min(30, cam.dist * Math.exp(e.deltaY * 0.001))); requestRender(); }, { passive: false });
+  canvas.addEventListener("dblclick", () => { cam.yaw = 0.72; cam.pitch = 0.38; cam.dist = 10.5; requestRender(); });
+  window.addEventListener("keydown", e => {
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (e.key === "ArrowLeft") setN(st.N - 1); else if (e.key === "ArrowRight") setN(st.N + 1);
+  });
+  window.addEventListener("resize", requestRender);
+  applyTheme();
+  rebuild();
+})();
+</script>
+</body>
+</html>

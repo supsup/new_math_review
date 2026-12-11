@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Z_p in three dimensions under the Frobenius lift</title>
+<style>
+  :root { --bg: #0d0f1a; --ink: #eef0f8; --dim: #9aa3b8; --faint: #2a3050; --gold: #f6c453; --cyan: #5fe0d8;
+    --rose: #ff7ad9; --coral: #ff9f6b; --sky: #7fd4ff;
+    --btn: #1c2036; --btnline: #39406e; --panel: #12152488;
+    --r0: #4b3bb5; --r1: #2f7be8; --r2: #5fe0d8; --r3: #e8fbff; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ee; --ink: #1b1d2a; --dim: #5b6275; --faint: #d6d2c6; --gold: #a86f00; --cyan: #0f8a84;
+      --rose: #b0218f; --coral: #c2410c; --sky: #1d6fb8;
+      --btn: #ebe8df; --btnline: #c4beae; --panel: #ffffff99;
+      --r0: #b7bde6; --r1: #4f78d6; --r2: #0f8a84; --r3: #10343a; }
+  }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Georgia, "Times New Roman", serif; }
+  main { display: flex; flex-wrap: wrap; gap: 18px; padding: 14px 16px 24px; align-items: flex-start; }
+  #stage { position: relative; flex: 1 1 600px; max-width: 860px; }
+  canvas { display: block; width: 100%; aspect-ratio: 1 / 1; touch-action: none; cursor: grab; border-radius: 8px; }
+  canvas.drag { cursor: grabbing; }
+  #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  #labels span { position: absolute; transform: translate(7px, -50%); font: 12px ui-monospace, Menlo, monospace;
+    white-space: nowrap; text-shadow: 0 0 4px var(--bg), 0 0 2px var(--bg); }
+  #hint { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--dim); pointer-events: none; }
+  #side { flex: 1 1 340px; max-width: 520px; }
+  h1 { margin: 0 0 4px; font-size: 26px; font-weight: normal; }
+  p { margin: 6px 0; font-size: 13.5px; color: var(--dim); line-height: 1.45; }
+  .g { color: var(--gold); } .c { color: var(--cyan); } .r { color: var(--rose); } .ink { color: var(--ink); }
+  .co { color: var(--coral); } .sk { color: var(--sky); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
+  .row span.l { font-size: 13px; color: var(--dim); min-width: 74px; }
+  button { background: var(--btn); color: var(--ink); border: 1px solid var(--btnline); border-radius: 6px;
+    padding: 6px 11px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--btnline); border-color: var(--gold); }
+  input[type=range] { accent-color: var(--gold); width: 190px; }
+  input[type=number] { background: var(--btn); color: var(--ink); border: 1px solid var(--btnline); border-radius: 6px;
+    padding: 4px 6px; font: 13px ui-monospace, Menlo, monospace; width: 92px; }
+  #klab { font-size: 13px; }
+  #legend { font-size: 13px; margin: 8px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+  #legend div { display: flex; align-items: center; gap: 8px; margin: 1px 0; }
+  #legend i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; flex: none; }
+  #legend .n { margin-left: auto; color: var(--dim); font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  #readout { font-size: 13.5px; line-height: 1.55; min-height: 150px; border-left: 3px solid var(--btnline);
+    padding: 6px 10px; margin: 10px 0; background: var(--panel); }
+  #readout b { font-weight: normal; color: var(--gold); }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+  .spec { border: 1px dashed var(--btnline); padding: 6px 10px; border-radius: 6px; }
+  #err { background: #5a1020; color: #fff; padding: 12px; border-radius: 6px; display: none; font: 14px monospace; margin: 8px 16px; }
+</style>
+</head>
+<body>
+<div id="err"></div>
+<main>
+  <div id="stage">
+    <canvas id="c" aria-label="Three-dimensional Cantor-set picture of the p-adic integers; particles flow from each residue x to x^p; gold stars are the Teichmuller points"></canvas>
+    <div id="labels"></div>
+    <div id="hint">drag to orbit &middot; wheel to zoom &middot; hover a point &middot; click to pin</div>
+  </div>
+  <div id="side">
+    <h1>Z<sub>p</sub> in three dimensions, under x &#8614; x<sup>p</sup></h1>
+    <div class="row"><span class="l">prime p</span><span id="bp"></span></div>
+    <div class="row"><span class="l">depth K</span><input id="kr" type="range" min="2" max="10" step="1"><span id="klab"></span></div>
+    <div class="row"><span class="l">colour by</span>
+      <button id="mV" aria-pressed="true">v<sub>p</sub>(&delta;<sub>p</sub> x)</button>
+      <button id="mS" aria-pressed="false">steps to a Teichm&uuml;ller point</button></div>
+    <div class="row"><span class="l">pointer</span>
+      <button id="hO" aria-pressed="true">orbit</button>
+      <button id="hF" aria-pressed="false">&delta;<sub>p</sub> fibre</button>
+      <button id="hW" aria-pressed="false">Witt carry</button></div>
+    <div class="row" id="wrow" style="display:none"><span class="l">a, b</span>
+      <input id="ia" type="number" min="0" value="1"><input id="ib" type="number" min="0" value="1">
+      <span style="font-size:12px;color:var(--dim)">or click two points</span></div>
+    <div class="row"><span class="l">layers</span>
+      <button id="lF" aria-pressed="true">flow</button>
+      <button id="lA" aria-pressed="true">arcs</button>
+      <button id="lT" aria-pressed="true">tree</button>
+      <button id="lS" aria-pressed="true">spin</button></div>
+    <div id="legend"></div>
+    <div id="readout"></div>
+    <p class="ink" id="facts"></p>
+    <p><span class="ink">What you are looking at.</span> Every point is a residue x mod p<sup>K</sup>. Its base-p digits
+    x = a<sub>0</sub> + a<sub>1</sub>p + a<sub>2</sub>p<sup>2</sup> + &hellip; are an address: a<sub>0</sub> picks one of p balls set on a circle,
+    a<sub>1</sub> one of p smaller balls on a circle inside that one (turned in 3D, scaled by r &lt; 1/2), and so on, K times.
+    So two residues are close in space exactly when they agree in many low digits, which is p-adic closeness; as K grows the
+    picture converges to a Cantor set homeomorphic to Z<sub>p</sub>. The faint lines are the tree of balls.</p>
+    <p>Particles flow along an arc from each x to x<sup>p</sup>. The arc rises over the smallest ball holding both ends, which sits at
+    level v<sub>p</sub>(x &minus; x<sup>p</sup>) = v<sub>p</sub>(&delta;<sub>p</sub> x) + 1, so its height is the p-adic size of
+    p&middot;&delta;<sub>p</sub>(x), where &delta;<sub>p</sub>(x) = (x &minus; x<sup>p</sup>)/p. No arc ever leaves its top-level ball
+    (x<sup>p</sup> &equiv; x mod p), and each step deepens the shared ball until the particle stops at a
+    <span class="g">gold star</span>: a Teichm&uuml;ller point, x<sup>p</sup> = x, one over each residue mod p. Colour gives
+    v<sub>p</sub>(&delta;<sub>p</sub> x) or the number of steps still to go. If p | x then v<sub>p</sub>(&delta;<sub>p</sub> x) =
+    v<sub>p</sub>(x) &minus; 1 (hover a multiple of p). In <span class="r">fibre</span> mode the p points with the same
+    &delta;<sub>p</sub>-image glow together, one in each top-level ball, with lines to the image (a residue mod p<sup>K&minus;1</sup>,
+    drawn as its p lifts). In <span class="g">Witt carry</span> mode the gold arc joins &delta;<sub>p</sub>(a) + &delta;<sub>p</sub>(b) to
+    &delta;<sub>p</sub>(a + b); they differ by the carry C = (a<sup>p</sup> + b<sup>p</sup> &minus; (a + b)<sup>p</sup>)/p, so the arc's
+    height, and the faint ball around both, is |C|<sub>p</sub>.</p>
+    <p><span class="ink">The analogy.</span> In characteristic p the derivation d/dt on F<sub>p</sub>[t] kills exactly the p-th powers,
+    F<sub>p</sub>[t<sup>p</sup>]: the image of Frobenius. On Z<sub>p</sub> there is no derivation, but &delta;<sub>p</sub> plays the part,
+    with the Frobenius lift x &#8614; x<sup>p</sup> in place of Frobenius, and its zeros are exactly the fixed points of that lift,
+    the Teichm&uuml;ller points. The difference is size and structure: the char-p constants are a subring, the constants of
+    &delta;<sub>p</sub> are p isolated stars, and &delta;<sub>p</sub> is not additive. Its defect is the Witt carry:
+    &delta;<sub>p</sub>(a + b) = &delta;<sub>p</sub>(a) + &delta;<sub>p</sub>(b) + C, with v<sub>p</sub>(C) &ge; v<sub>p</sub>(a) + v<sub>p</sub>(b)
+    (for p = 2, C = &minus;ab).</p>
+    <p class="spec"><span class="ink">An illustration, not evidence.</span> The picture shows standard facts about Z<sub>p</sub>,
+    &delta;<sub>p</sub> and Witt vectors and supports no claimed theorem of today's debate; reading the Teichm&uuml;ller points as the
+    place where a Z-version of Mason&ndash;Stothers would degenerate is a framing, not a result. The page recomputes every displayed
+    number and checks it against an embedded table before it draws (check_padic.py recomputes that table independently in Python).
+    The geometry (radii, twists, arc heights) is a free choice of embedding and carries no numbers.</p>
+  </div>
+</main>
+<script id="math">
+"use strict";
+/* the mathematics only, no drawing: residues mod p^K, x -> x^p, delta_p, the Witt carry */
+const PADIC = (function () {
+  const KR = { 2: [2, 16], 3: [2, 10], 5: [2, 7], 7: [2, 6] };   // depth range per prime: at most ~1.2e5 residues
+  function vp(n, p) { if (n === 0) return Infinity; let k = 0; while (n % p === 0) { n /= p; k++; } return k; }
+  function powmod(b, e, m) {           // every product stays below m^2 <= 7^12 < 2^53
+    let r = 1 % m; b %= m;
+    while (e > 0) { if (e % 2 === 1) r = r * b % m; b = b * b % m; e = Math.floor(e / 2); }
+    return r;
+  }
+  function table(p, K) {
+    const M = p ** K, Mn = p ** (K - 1);
+    const fx = new Int32Array(M), d = new Int32Array(M), v = new Int32Array(M), om = new Int32Array(M);
+    const st = new Int32Array(M).fill(-1);
+    for (let x = 0; x < M; x++) {
+      fx[x] = powmod(x, p, M);
+      const dd = ((x - fx[x]) % M + M) % M / p;           // delta_p(x) mod p^(K-1), from x - x^p mod p^K
+      d[x] = dd; v[x] = dd === 0 ? K - 1 : vp(dd, p);       // class K-1 means delta_p(x) = 0 mod p^(K-1)
+      om[x] = powmod(x, Mn, M);                            // Teichmuller lift: x^(p^(K-1)) mod p^K
+    }
+    for (let x = 0; x < M; x++) {                          // steps to a fixed point, memoised along the orbit
+      if (st[x] >= 0) continue;
+      const path = []; let y = x;
+      while (st[y] < 0 && fx[y] !== y) { path.push(y); y = fx[y]; }
+      if (st[y] < 0) st[y] = 0;
+      let k = st[y];
+      for (let i = path.length - 1; i >= 0; i--) st[path[i]] = ++k;
+    }
+    const teich = [], hv = new Array(K).fill(0), hs = new Array(K).fill(0);
+    const fibSize = new Int32Array(Mn), fibCls = new Int32Array(Mn * p);
+    let digest = 0, lowerOne = 0;
+    for (let x = 0; x < M; x++) {
+      if (fx[x] === x) teich.push(x);
+      hv[v[x]]++; hs[st[x]]++; fibSize[d[x]]++; fibCls[d[x] * p + x % p]++;
+      for (const val of [fx[x], d[x], v[x], st[x], om[x]]) digest = (digest * 31 + val) % 1000000007;
+      if (x !== 0 && x % p === 0 && v[x] !== vp(x, p) - 1) lowerOne++;
+    }
+    const fibre = fibSize.every(n => n === p), fibreClasses = fibCls.every(n => n === 1);
+    return { p, K, M, Mn, fx, d, v, st, om, teich, hv, hs, digest, fibre, fibreClasses, lowerOne };
+  }
+  function witt(p, K, a, b) {
+    const M = p ** K, Mn = p ** (K - 1), s = (a + b) % M;
+    const fa = powmod(a, p, M), fb = powmod(b, p, M), fs = powmod(s, p, M);
+    const del = (x, fxx) => ((x - fxx) % M + M) % M / p;
+    const da = del(a, fa), db = del(b, fb), ds = del(s, fs);
+    const C = ((fa + fb - fs) % M + M) % M / p;            // the carry mod p^(K-1)
+    const vC = C === 0 ? K - 1 : vp(C, p);                 // K-1 means C = 0 mod p^(K-1)
+    const va = a === 0 ? K : vp(a, p), vb = b === 0 ? K : vp(b, p);
+    const sum = (da + db) % Mn, ok = (sum + C) % Mn === ds, vab = Math.min(va + vb, K - 1);
+    return { s, da, db, ds, sum, C, vC, va, vb, vab, ok, bound: vC >= vab };
+  }
+  function digits(x, p, K) { let s = ""; for (let k = 0; k < K; k++) { s = (x % p) + s; x = Math.floor(x / p); } return s; }
+  function orbit(t, x) { const out = [x]; let y = x; while (t.fx[y] !== y) { y = t.fx[y]; out.push(y); } return out; }
+  function fibre(t, x) { const out = []; for (let y = 0; y < t.M; y++) if (t.d[y] === t.d[x]) out.push(y); return out; }
+  return { KR, vp, powmod, table, witt, digits, orbit, fibre };
+})();
+</script>
+<script type="application/json" id="expected">{"tables":{"2,2":{"n":4,"teich":[0,1],"hv":[2,2],"hs":[2,2],"digest":388952497,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,3":{"n":8,"teich":[0,1],"hv":[4,2,2],"hs":[2,4,2],"digest":58817009,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,4":{"n":16,"teich":[0,1],"hv":[8,4,2,2],"hs":[2,6,8,0],"digest":539098491,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,5":{"n":32,"teich":[0,1],"hv":[16,8,4,2,2],"hs":[2,6,8,16,0],"digest":569142792,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,6":{"n":64,"teich":[0,1],"hv":[32,16,8,4,2,2],"hs":[2,10,12,24,16,0],"digest":895258259,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,7":{"n":128,"teich":[0,1],"hv":[64,32,16,8,4,2,2],"hs":[2,10,28,40,16,32,0],"digest":805522361,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,8":{"n":256,"teich":[0,1],"hv":[128,64,32,16,8,4,2,2],"hs":[2,18,52,72,16,32,64,0],"digest":230999155,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,9":{"n":512,"teich":[0,1],"hv":[256,128,64,32,16,8,4,2,2],"hs":[2,18,52,72,144,32,64,128,0],"digest":504688307,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,10":{"n":1024,"teich":[0,1],"hv":[512,256,128,64,32,16,8,4,2,2],"hs":[2,34,100,136,272,32,64,128,256,0],"digest":91236956,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,11":{"n":2048,"teich":[0,1],"hv":[1024,512,256,128,64,32,16,8,4,2,2],"hs":[2,34,228,264,528,32,64,128,256,512,0],"digest":901333485,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,12":{"n":4096,"teich":[0,1],"hv":[2048,1024,512,256,128,64,32,16,8,4,2,2],"hs":[2,66,452,520,1040,32,64,128,256,512,1024,0],"digest":2174285,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,13":{"n":8192,"teich":[0,1],"hv":[4096,2048,1024,512,256,128,64,32,16,8,4,2,2],"hs":[2,66,452,1544,2064,32,64,128,256,512,1024,2048,0],"digest":305885923,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,14":{"n":16384,"teich":[0,1],"hv":[8192,4096,2048,1024,512,256,128,64,32,16,8,4,2,2],"hs":[2,130,900,3080,4112,32,64,128,256,512,1024,2048,4096,0],"digest":420936745,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,15":{"n":32768,"teich":[0,1],"hv":[16384,8192,4096,2048,1024,512,256,128,64,32,16,8,4,2,2],"hs":[2,130,1924,6152,8208,32,64,128,256,512,1024,2048,4096,8192,0],"digest":462233777,"fibre":true,"fibreClasses":true,"lowerOne":0},"2,16":{"n":65536,"teich":[0,1],"hv":[32768,16384,8192,4096,2048,1024,512,256,128,64,32,16,8,4,2,2],"hs":[2,258,3844,12296,16400,32,64,128,256,512,1024,2048,4096,8192,16384,0],"digest":91804733,"fibre":true,"fibreClasses":true,"lowerOne":0},"3,2":{"n":9,"teich":[0,1,8],"hv":[6,3],"hs":[3,6],"digest":923060506,"fibre":true,"fibreClasses":true,"lowerOne":0},"3,3":{"n":27,"teich":[0,1,26],"hv":[18,6,3],"hs":[3,12,12],"digest":526799443,"fibre":true,"fibreClasses":true,"lowerOne":0},"3,4":{"n":81,"teich":[0,1,80],"hv":[54,18,6,3],"hs":[3,12,30,36],"digest":624810175,"fibre":true,"fibreClasses":true,"lowerOne":0},"3,5":{"n":243,"teich":[0,1,242],"hv":[162,54,18,6,3],"hs":[3,30,66,36,108],"digest":172373980,"fibre":true,"fibreClasses":true,"lowerOne":0},"3,6":{"n":729,"teich":[0,1,728],"hv":[486,162,54,18,6,3],"hs":[3,84,174,36,108,324],"digest":340947593,"fibre":true,"fibreClasses":true,"lowerOne":0},"3,7":{"n":2187,"teich":[0,1,2186],"hv":[1458,486,162,54,18,6,3],"hs":[3,84,660,36,108,324,972],"digest":836381927,"fibre":true,"fibreClasses":true,"lowerOne":0},"3,8":{"n":6561,"teich":[0,1,6560],"hv":[4374,1458,486,162,54,18,6,3],"hs":[3,246,1956,36,108,324,972,2916],"digest":641725999,"fibre":true,"fibreClasses":true,"lowerOne":0},"3,9":{"n":19683,"teich":[0,1,19682],"hv":[13122,4374,1458,486,162,54,18,6,3],"hs":[3,732,5844,36,108,324,972,2916,8748],"digest":624969242,"fibre":true,"fibreClasses":true,"lowerOne":0},"3,10":{"n":59049,"teich":[0,1,59048],"hv":[39366,13122,4374,1458,486,162,54,18,6,3],"hs":[3,732,5844,13158,108,324,972,2916,8748,26244],"digest":376469516,"fibre":true,"fibreClasses":true,"lowerOne":0},"5,2":{"n":25,"teich":[0,1,7,18,24],"hv":[20,5],"hs":[5,20],"digest":499783645,"fibre":true,"fibreClasses":true,"lowerOne":0},"5,3":{"n":125,"teich":[0,1,57,68,124],"hv":[100,20,5],"hs":[5,40,80],"digest":981887316,"fibre":true,"fibreClasses":true,"lowerOne":0},"5,4":{"n":625,"teich":[0,1,182,443,624],"hv":[500,100,20,5],"hs":[5,140,80,400],"digest":755244361,"fibre":true,"fibreClasses":true,"lowerOne":0},"5,5":{"n":3125,"teich":[0,1,1068,2057,3124],"hv":[2500,500,100,20,5],"hs":[5,640,80,400,2000],"digest":607948397,"fibre":true,"fibreClasses":true,"lowerOne":0},"5,6":{"n":15625,"teich":[0,1,1068,14557,15624],"hv":[12500,2500,500,100,20,5],"hs":[5,640,2580,400,2000,10000],"digest":266604031,"fibre":true,"fibreClasses":true,"lowerOne":0},"5,7":{"n":78125,"teich":[0,1,32318,45807,78124],"hv":[62500,12500,2500,500,100,20,5],"hs":[5,3140,12580,400,2000,10000,50000],"digest":332719234,"fibre":true,"fibreClasses":true,"lowerOne":0},"7,2":{"n":49,"teich":[0,1,18,19,30,31,48],"hv":[42,7],"hs":[7,42],"digest":186058249,"fibre":true,"fibreClasses":true,"lowerOne":0},"7,3":{"n":343,"teich":[0,1,18,19,324,325,342],"hv":[294,42,7],"hs":[7,84,252],"digest":256215090,"fibre":true,"fibreClasses":true,"lowerOne":0},"7,4":{"n":2401,"teich":[0,1,1047,1048,1353,1354,2400],"hv":[2058,294,42,7],"hs":[7,378,252,1764],"digest":668578373,"fibre":true,"fibreClasses":true,"lowerOne":0},"7,5":{"n":16807,"teich":[0,1,1353,1354,15453,15454,16806],"hv":[14406,2058,294,42,7],"hs":[7,2436,252,1764,12348],"digest":133514086,"fibre":true,"fibreClasses":true,"lowerOne":0},"7,6":{"n":117649,"teich":[0,1,34967,34968,82681,82682,117648],"hv":[100842,14406,2058,294,42,7],"hs":[7,16842,252,1764,12348,86436],"digest":333526491,"fibre":true,"fibreClasses":true,"lowerOne":0}},"witt":[[2,2,1,1,2,0,0,1,0,1,0,0,true,true],[2,2,2,2,0,1,1,0,0,0,1,1,true,true],[2,2,2,3,1,1,1,0,0,0,1,1,true,true],[2,3,1,1,2,0,0,3,0,3,0,0,true,true],[2,3,2,2,4,3,3,2,2,0,2,2,true,true],[2,3,2,7,1,3,3,0,2,2,1,1,true,true],[2,4,1,1,2,0,0,7,0,7,0,0,true,true],[2,4,2,2,4,7,7,2,6,4,2,2,true,true],[2,4,2,15,1,7,7,0,6,2,1,1,true,true],[2,5,1,1,2,0,0,15,0,15,0,0,true,true],[2,5,2,2,4,15,15,10,14,12,2,2,true,true],[2,5,2,31,1,15,15,0,14,2,1,1,true,true],[2,6,1,1,2,0,0,31,0,31,0,0,true,true],[2,6,2,2,4,31,31,26,30,28,2,2,true,true],[2,6,2,63,1,31,31,0,30,2,1,1,true,true],[2,7,1,1,2,0,0,63,0,63,0,0,true,true],[2,7,2,2,4,63,63,58,62,60,2,2,true,true],[2,7,2,127,1,63,63,0,62,2,1,1,true,true],[2,8,1,1,2,0,0,127,0,127,0,0,true,true],[2,8,2,2,4,127,127,122,126,124,2,2,true,true],[2,8,2,255,1,127,127,0,126,2,1,1,true,true],[2,9,1,1,2,0,0,255,0,255,0,0,true,true],[2,9,2,2,4,255,255,250,254,252,2,2,true,true],[2,9,2,511,1,255,255,0,254,2,1,1,true,true],[2,10,1,1,2,0,0,511,0,511,0,0,true,true],[2,10,2,2,4,511,511,506,510,508,2,2,true,true],[2,10,2,1023,1,511,511,0,510,2,1,1,true,true],[2,11,1,1,2,0,0,1023,0,1023,0,0,true,true],[2,11,2,2,4,1023,1023,1018,1022,1020,2,2,true,true],[2,11,2,2047,1,1023,1023,0,1022,2,1,1,true,true],[2,12,1,1,2,0,0,2047,0,2047,0,0,true,true],[2,12,2,2,4,2047,2047,2042,2046,2044,2,2,true,true],[2,12,2,4095,1,2047,2047,0,2046,2,1,1,true,true],[2,13,1,1,2,0,0,4095,0,4095,0,0,true,true],[2,13,2,2,4,4095,4095,4090,4094,4092,2,2,true,true],[2,13,2,8191,1,4095,4095,0,4094,2,1,1,true,true],[2,14,1,1,2,0,0,8191,0,8191,0,0,true,true],[2,14,2,2,4,8191,8191,8186,8190,8188,2,2,true,true],[2,14,2,16383,1,8191,8191,0,8190,2,1,1,true,true],[2,15,1,1,2,0,0,16383,0,16383,0,0,true,true],[2,15,2,2,4,16383,16383,16378,16382,16380,2,2,true,true],[2,15,2,32767,1,16383,16383,0,16382,2,1,1,true,true],[2,16,1,1,2,0,0,32767,0,32767,0,0,true,true],[2,16,2,2,4,32767,32767,32762,32766,32764,2,2,true,true],[2,16,2,65535,1,32767,32767,0,32766,2,1,1,true,true],[3,2,1,1,2,0,0,1,0,1,0,0,true,true],[3,2,3,3,6,1,1,2,2,0,1,1,true,true],[3,2,2,8,1,1,0,0,1,2,0,0,true,true],[3,3,1,1,2,0,0,7,0,7,0,0,true,true],[3,3,3,3,6,1,1,2,2,0,2,2,true,true],[3,3,2,26,1,7,0,0,7,2,0,0,true,true],[3,4,1,1,2,0,0,25,0,25,0,0,true,true],[3,4,3,3,6,19,19,11,11,0,3,2,true,true],[3,4,2,80,1,25,0,0,25,2,0,0,true,true],[3,5,1,1,2,0,0,79,0,79,0,0,true,true],[3,5,3,3,6,73,73,11,65,27,3,2,true,true],[3,5,2,242,1,79,0,0,79,2,0,0,true,true],[3,6,1,1,2,0,0,241,0,241,0,0,true,true],[3,6,3,3,6,235,235,173,227,189,3,2,true,true],[3,6,2,728,1,241,0,0,241,2,0,0,true,true],[3,7,1,1,2,0,0,727,0,727,0,0,true,true],[3,7,3,3,6,721,721,659,713,675,3,2,true,true],[3,7,2,2186,1,727,0,0,727,2,0,0,true,true],[3,8,1,1,2,0,0,2185,0,2185,0,0,true,true],[3,8,3,3,6,2179,2179,2117,2171,2133,3,2,true,true],[3,8,2,6560,1,2185,0,0,2185,2,0,0,true,true],[3,9,1,1,2,0,0,6559,0,6559,0,0,true,true],[3,9,3,3,6,6553,6553,6491,6545,6507,3,2,true,true],[3,9,2,19682,1,6559,0,0,6559,2,0,0,true,true],[3,10,1,1,2,0,0,19681,0,19681,0,0,true,true],[3,10,3,3,6,19675,19675,19613,19667,19629,3,2,true,true],[3,10,2,59048,1,19681,0,0,19681,2,0,0,true,true],[5,2,1,1,2,0,0,4,0,4,0,0,true,true],[5,2,5,5,10,1,1,2,2,0,1,1,true,true],[5,2,2,24,1,4,0,0,4,1,0,0,true,true],[5,3,1,1,2,0,0,19,0,19,0,0,true,true],[5,3,5,5,10,1,1,2,2,0,2,2,true,true],[5,3,2,124,1,19,0,0,19,6,0,0,true,true],[5,4,1,1,2,0,0,119,0,119,0,0,true,true],[5,4,5,5,10,1,1,2,2,0,3,2,true,true],[5,4,2,624,1,119,0,0,119,6,0,0,true,true],[5,5,1,1,2,0,0,619,0,619,0,0,true,true],[5,5,5,5,10,1,1,2,2,0,4,2,true,true],[5,5,2,3124,1,619,0,0,619,6,0,0,true,true],[5,6,1,1,2,0,0,3119,0,3119,0,0,true,true],[5,6,5,5,10,2501,2501,1877,1877,0,5,2,true,true],[5,6,2,15624,1,3119,0,0,3119,6,0,0,true,true],[5,7,1,1,2,0,0,15619,0,15619,0,0,true,true],[5,7,5,5,10,15001,15001,11252,14377,12500,5,2,true,true],[5,7,2,78124,1,15619,0,0,15619,6,0,0,true,true],[7,2,1,1,2,0,0,3,0,3,0,0,true,true],[7,2,7,7,14,1,1,2,2,0,1,1,true,true],[7,2,2,48,1,3,0,0,3,4,0,0,true,true],[7,3,1,1,2,0,0,31,0,31,0,0,true,true],[7,3,7,7,14,1,1,2,2,0,2,2,true,true],[7,3,2,342,1,31,0,0,31,18,0,0,true,true],[7,4,1,1,2,0,0,325,0,325,0,0,true,true],[7,4,7,7,14,1,1,2,2,0,3,2,true,true],[7,4,2,2400,1,325,0,0,325,18,0,0,true,true],[7,5,1,1,2,0,0,2383,0,2383,0,0,true,true],[7,5,7,7,14,1,1,2,2,0,4,2,true,true],[7,5,2,16806,1,2383,0,0,2383,18,0,0,true,true],[7,6,1,1,2,0,0,16789,0,16789,0,0,true,true],[7,6,7,7,14,1,1,2,2,0,5,2,true,true],[7,6,2,117648,1,16789,0,0,16789,18,0,0,true,true]]}</script>
+<script>
+"use strict";
+(function () {
+  const err = document.getElementById("err");
+  function fail(msg) { err.style.display = "block"; err.textContent = "Refusing to draw: " + msg; throw new Error(msg); }
+  let EXPECTED;
+  try { EXPECTED = JSON.parse(document.getElementById("expected").textContent); } catch (e) { fail("embedded table missing"); }
+
+  // ---------- 1. every number is recomputed live and compared with the checked table before anything is drawn
+  const FIELDS = ["n", "teich", "hv", "hs", "digest", "fibre", "fibreClasses", "lowerOne"];
+  const cache = {};
+  for (const [ps, [lo, hi]] of Object.entries(PADIC.KR)) for (let K = lo; K <= hi; K++) {
+    const key = ps + "," + K, t = PADIC.table(+ps, K), e = EXPECTED.tables[key];
+    t.n = t.M;
+    if (!e || JSON.stringify(FIELDS.map(f => t[f])) !== JSON.stringify(FIELDS.map(f => e[f])))
+      fail("live computation for p=" + ps + ", K=" + K + " differs from the checked table");
+    cache[key] = t;
+  }
+  if (Object.keys(EXPECTED.tables).length !== Object.keys(cache).length) fail("checked table covers other cases");
+  for (const row of EXPECTED.witt) {
+    const [p, K, a, b] = row, w = PADIC.witt(p, K, a, b);
+    if (JSON.stringify(row.slice(4)) !== JSON.stringify([w.s, w.da, w.db, w.ds, w.sum, w.C, w.vC, w.vab, w.ok, w.bound]))
+      fail("Witt carry for p=" + p + ", K=" + K + ", a=" + a + ", b=" + b + " differs from the checked table");
+  }
+  const get = (p, K) => cache[p + "," + K];
+
+  // ---------- 2. state, colours
+  const state = { p: 3, K: 9, colour: "v", ptr: "orbit", flow: true, arcs: true, tree: true, spin: true,
+    a: 1, b: 1, nextAB: 0, hov: -1, pin: -1, theta: 0.7, phi: 0.42, dist: 3.1 };
+  const canvas = document.getElementById("c"), labelsEl = document.getElementById("labels");
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const rgb = h => { h = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
+  const mixc = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+  const hex = c => "#" + c.map(x => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, "0")).join("");
+  let light = false, COL = {};
+  function readColours() {
+    light = matchMedia("(prefers-color-scheme: light)").matches;
+    for (const n of ["bg", "ink", "dim", "gold", "cyan", "rose", "coral", "sky", "r0", "r1", "r2", "r3"]) COL[n] = rgb(css("--" + n));
+  }
+  function ramp(t) {                       // t = 0 generic, t = 1 p-adically close to its Teichmuller point
+    const s = [COL.r0, COL.r1, COL.r2, COL.r3], u = Math.max(0, Math.min(1, t)) * 3, i = Math.min(2, Math.floor(u));
+    return mixc(s[i], s[i + 1], u - i);
+  }
+  function palette() {                      // index = colour class of a point; the last/first is the Teichmuller class
+    const K = state.K, out = [];
+    for (let j = 0; j < K; j++) {
+      if (state.colour === "v") out.push(j === K - 1 ? COL.gold : ramp(K <= 2 ? 0 : j / (K - 2)));
+      else out.push(j === 0 ? COL.gold : ramp(K <= 2 ? 1 : 1 - (j - 1) / (K - 2)));
+    }
+    return out;
+  }
+  // flag codes: 1 hovered, 2 fibre member, 3 orbit, 4 a, 5 b, 6 a+b, 7 lifts of delta(a)+delta(b), 8 carry ball, 9 image / delta(a+b)
+  function hiColours() {
+    return [COL.ink, light ? [0, 0, 0] : [1, 1, 1], COL.rose, COL.gold, COL.coral, COL.sky, COL.gold, COL.cyan, COL.dim, COL.ink];
+  }
+
+  // ---------- 3. WebGL2
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, premultipliedAlpha: false });
+  if (!gl) fail("this browser has no WebGL2");
+  function compile(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) fail("shader: " + gl.getShaderInfoLog(s));
+    return s;
+  }
+  function program(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) fail("link: " + gl.getProgramInfoLog(p));
+    const u = {};
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+      const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, "")] = gl.getUniformLocation(p, info.name);
+    }
+    return { p, u };
+  }
+  const HEAD = "#version 300 es\nprecision highp float;\nprecision highp int;\n";
+  const COMMON = `
+    uniform mat4 uMVP; uniform vec2 uView; uniform float uSize, uSel, uTime, uLight;
+    uniform vec3 uPal[17]; uniform vec3 uHi[10];
+    vec3 bez(vec3 a, vec3 q, vec3 b, float t) { return mix(mix(a, q, t), mix(q, b, t), t); }
+    vec4 billboard(vec3 P, vec2 corner, float px) {
+      vec4 c = uMVP * vec4(P, 1.0); c.xy += corner * px * 2.0 / uView * c.w; return c; }
+    float h01(int i) { uint h = uint(i) * 2654435761u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13;
+      return float(h & 0xffffffu) / 16777216.0; }`;
+  const GLOW_FS = HEAD + `
+    uniform float uLight; in vec2 vUV; in vec3 vCol; in float vA; out vec4 o;
+    void main() {
+      float r2 = dot(vUV, vUV); if (r2 > 1.0) discard;
+      float core = exp(-r2 * 16.0), glow = exp(-r2 * 4.5) * mix(0.55, 0.25, uLight);
+      o = vec4(vCol * (1.0 + core * 0.7 * (1.0 - uLight)), (core + glow) * vA);
+    }`;
+  // points: one instance per residue
+  const PTS = program(HEAD + COMMON + `
+    layout(location=0) in vec2 aC; layout(location=1) in vec3 aP; layout(location=2) in float aCls; layout(location=3) in float aFlag;
+    out vec2 vUV; out vec3 vCol; out float vA;
+    void main() {
+      int f = int(aFlag + 0.5); float s = uSize, a = 1.0;
+      vec3 col = f == 0 ? uPal[int(aCls + 0.5)] : uHi[f];
+      if (f == 0) a = mix(1.0, 0.16, uSel);
+      else if (f == 8) { a = 0.55; s *= 1.2; }
+      else if (f == 7 || f == 9) { a = 0.95; s *= 1.6; }
+      else s *= (f == 1 ? 3.2 : 2.3);
+      gl_Position = billboard(aP, aC, s); vUV = aC; vCol = col; vA = a;
+    }`, GLOW_FS);
+  // particles: T instances per residue (a comet), flowing along the arc x -> x^p
+  const T = 3;
+  const PAR = program(HEAD + COMMON + `
+    layout(location=0) in vec2 aC; layout(location=1) in vec3 aP0; layout(location=4) in vec3 aP1; layout(location=5) in vec3 aQ;
+    layout(location=2) in float aCls; layout(location=3) in float aFlag;
+    uniform int uT; out vec2 vUV; out vec3 vCol; out float vA;
+    void main() {
+      int idx = gl_InstanceID / uT, j = gl_InstanceID - idx * uT;
+      vUV = aC; vCol = vec3(0.0); vA = 0.0;
+      if (distance(aP0, aP1) < 1e-7) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }   // Teichmuller: no motion
+      float t = fract(uTime * 0.22 + h01(idx)) - float(j) * 0.045;
+      float a = (1.0 - float(j) / float(uT)) * step(0.0, t) * smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.93, 1.0, t));
+      t = clamp(t, 0.0, 1.0);
+      int f = int(aFlag + 0.5);
+      vec3 base = uPal[int(aCls + 0.5)];
+      vCol = f == 3 ? uHi[3] : mix(base, vec3(1.0 - uLight), 0.35 * (1.0 - uLight));
+      vA = a * (f == 3 ? 1.0 : mix(0.85, 0.07, uSel));
+      gl_Position = billboard(bez(aP0, aQ, aP1, t), aC, uSize * (f == 3 ? 1.8 : 0.85));
+    }`, GLOW_FS);
+  // arcs: one line strip per residue, gl_VertexID walks the curve
+  const S = 20;
+  const ARC = program(HEAD + COMMON + `
+    layout(location=1) in vec3 aP0; layout(location=4) in vec3 aP1; layout(location=5) in vec3 aQ;
+    layout(location=2) in float aCls; layout(location=3) in float aFlag;
+    uniform int uS; uniform float uArcA; out vec4 vCol;
+    void main() {
+      float t = float(gl_VertexID) / float(uS);
+      int f = int(aFlag + 0.5);
+      float a = distance(aP0, aP1) < 1e-7 ? 0.0 : (f == 3 ? 0.9 : uArcA * mix(1.0, 0.25, uSel));
+      vCol = vec4(f == 3 ? uHi[3] : uPal[int(aCls + 0.5)], a * (0.55 + 0.45 * sin(3.14159 * t)));
+      gl_Position = uMVP * vec4(bez(aP0, aQ, aP1, t), 1.0);
+    }`, HEAD + `in vec4 vCol; out vec4 o; void main() { o = vCol; }`);
+  // plain coloured lines: the tree of balls and the overlays
+  const LIN = program(HEAD + `
+    uniform mat4 uMVP; layout(location=0) in vec3 aP; layout(location=1) in vec4 aCol; out vec4 vCol;
+    void main() { vCol = aCol; gl_Position = uMVP * vec4(aP, 1.0); }`,
+    HEAD + `in vec4 vCol; out vec4 o; void main() { o = vCol; }`);
+  // Teichmuller stars
+  const STAR = program(HEAD + COMMON + `
+    layout(location=0) in vec2 aC; layout(location=1) in vec3 aP; layout(location=2) in float aPh;
+    out vec2 vUV; out float vTw;
+    void main() { vTw = 0.85 + 0.15 * sin(uTime * 2.1 + aPh * 6.2831);
+      gl_Position = billboard(aP, aC, uSize * vTw); vUV = aC; }`,
+    HEAD + `uniform vec3 uGold; uniform float uLight; in vec2 vUV; in float vTw; out vec4 o;
+    void main() {
+      vec2 q = abs(vUV); float r2 = dot(vUV, vUV);
+      float spikes = exp(-q.x * 38.0) * exp(-q.y * 3.2) + exp(-q.y * 38.0) * exp(-q.x * 3.2);
+      vec2 d = abs(mat2(0.7071, 0.7071, -0.7071, 0.7071) * vUV);
+      spikes += 0.45 * (exp(-d.x * 46.0) * exp(-d.y * 6.0) + exp(-d.y * 46.0) * exp(-d.x * 6.0));
+      float core = exp(-r2 * 70.0), halo = exp(-sqrt(r2) * 5.0) * mix(0.35, 0.15, uLight);
+      float a = clamp(core + spikes * 0.9 + halo, 0.0, 1.0) * vTw;
+      o = vec4(mix(uGold, vec3(1.0 - uLight), core * 0.8 * (1.0 - uLight)), a);
+    }`);
+
+  const bCorner = gl.createBuffer(), bInst = gl.createBuffer(), bCls = gl.createBuffer(), bFlag = gl.createBuffer();
+  const bTree = gl.createBuffer(), bOver = gl.createBuffer(), bStar = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bCorner); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  function attr(loc, buf, size, stride, off, div) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off); gl.vertexAttribDivisor(loc, div);
+  }
+  function vao(f) { const v = gl.createVertexArray(); gl.bindVertexArray(v); f(); gl.bindVertexArray(null); return v; }
+  const vPts = vao(() => { attr(0, bCorner, 2, 0, 0, 0); attr(1, bInst, 3, 36, 0, 1); attr(2, bCls, 1, 0, 0, 1); attr(3, bFlag, 1, 0, 0, 1); });
+  const vPar = vao(() => { attr(0, bCorner, 2, 0, 0, 0); attr(1, bInst, 3, 36, 0, T); attr(4, bInst, 3, 36, 12, T);
+    attr(5, bInst, 3, 36, 24, T); attr(2, bCls, 1, 0, 0, T); attr(3, bFlag, 1, 0, 0, T); });
+  const vArc = vao(() => { attr(1, bInst, 3, 36, 0, 1); attr(4, bInst, 3, 36, 12, 1); attr(5, bInst, 3, 36, 24, 1);
+    attr(2, bCls, 1, 0, 0, 1); attr(3, bFlag, 1, 0, 0, 1); });
+  const vTree = vao(() => { attr(0, bTree, 3, 28, 0, 0); attr(1, bTree, 4, 28, 12, 0); });
+  const vOver = vao(() => { attr(0, bOver, 3, 28, 0, 0); attr(1, bOver, 4, 28, 12, 0); });
+  const vStar = vao(() => { attr(0, bCorner, 2, 0, 0, 0); attr(1, bStar, 3, 16, 0, 1); attr(2, bStar, 1, 16, 12, 1); });
+
+  // ---------- 4. the embedding: digit a_k picks one of p balls on a circle, frames turn so the set is genuinely 3D
+  const SHAPE = { 2: [0.48, 0.54], 3: [0.42, 0.58], 5: [0.34, 0.64], 7: [0.28, 0.70] };   // [r, c]: ball ratio, child offset
+  let G = null;
+  function build() {
+    const { p, K } = state, [r, c] = SHAPE[p], t = get(p, K), M = t.M;
+    const cen = [new Float32Array([0, 0, 0])], frm = [new Float32Array([1, 0, 0, 0, 0, -1, 0, 1, 0])], rho = [1];
+    const twist = 2 * Math.PI / p * 0.618;
+    let tree = [];
+    for (let k = 0; k < K; k++) {
+      const cnt = p ** k, C0 = cen[k], F0 = frm[k], C1 = new Float32Array(cnt * p * 3), F1 = new Float32Array(cnt * p * 9);
+      const off = c * rho[k], drawTree = cnt * p <= 40000;
+      const ta = (light ? 0.30 : 0.42) * Math.pow(0.74, k), tc = light ? COL.dim : COL.dim;
+      for (let q = 0; q < cnt; q++) {
+        const e1 = F0.subarray(q * 9, q * 9 + 3), e2 = F0.subarray(q * 9 + 3, q * 9 + 6), nn = F0.subarray(q * 9 + 6, q * 9 + 9);
+        for (let dg = 0; dg < p; dg++) {
+          const ch = q + dg * cnt, th = 2 * Math.PI * dg / p + twist * k, cs = Math.cos(th), sn = Math.sin(th);
+          const u = [cs * e1[0] + sn * e2[0], cs * e1[1] + sn * e2[1], cs * e1[2] + sn * e2[2]];
+          for (let i = 0; i < 3; i++) C1[ch * 3 + i] = C0[q * 3 + i] + off * u[i];
+          const n1 = u, a1 = [nn[0], nn[1], nn[2]];
+          const b1 = [n1[1] * a1[2] - n1[2] * a1[1], n1[2] * a1[0] - n1[0] * a1[2], n1[0] * a1[1] - n1[1] * a1[0]];
+          F1.set(a1, ch * 9); F1.set(b1, ch * 9 + 3); F1.set(n1, ch * 9 + 6);
+          if (drawTree) tree.push(C0[q * 3], C0[q * 3 + 1], C0[q * 3 + 2], ...tc, ta,
+            C1[ch * 3], C1[ch * 3 + 1], C1[ch * 3 + 2], ...tc, ta * 0.6);
+        }
+      }
+      cen.push(C1); frm.push(F1); rho.push(rho[k] * r);
+    }
+    const pos = cen[K], inst = new Float32Array(M * 9);
+    for (let x = 0; x < M; x++) {
+      const y = t.fx[x];
+      inst.set(pos.subarray(x * 3, x * 3 + 3), x * 9); inst.set(pos.subarray(y * 3, y * 3 + 3), x * 9 + 3);
+      if (y === x) { inst.set(pos.subarray(x * 3, x * 3 + 3), x * 9 + 6); continue; }
+      const L = Math.min(t.v[x] + 1, K - 1);              // level of the smallest ball holding x and x^p
+      const q = x % (p ** L), A = cen[L].subarray(q * 3, q * 3 + 3), N = frm[L].subarray(q * 9 + 6, q * 9 + 9);
+      for (let i = 0; i < 3; i++) {
+        const mid = A[i] + N[i] * 0.95 * rho[L];
+        inst[x * 9 + 6 + i] = 2 * mid - 0.5 * (pos[x * 3 + i] + pos[y * 3 + i]);   // the curve passes through mid at t = 1/2
+      }
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, bInst); gl.bufferData(gl.ARRAY_BUFFER, inst, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bTree); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tree), gl.STATIC_DRAW);
+    const star = new Float32Array(p * 4);
+    t.teich.forEach((z, i) => { star.set(pos.subarray(z * 3, z * 3 + 3), i * 4); star[i * 4 + 3] = i / p; });
+    gl.bindBuffer(gl.ARRAY_BUFFER, bStar); gl.bufferData(gl.ARRAY_BUFFER, star, gl.STATIC_DRAW);
+    G = { p, K, M, t, pos, cen, frm, rho, inst, treeN: tree.length / 7, flags: new Float32Array(M) };
+    gl.bindBuffer(gl.ARRAY_BUFFER, bFlag); gl.bufferData(gl.ARRAY_BUFFER, G.flags, gl.DYNAMIC_DRAW);
+    uploadClasses();
+  }
+  function uploadClasses() {
+    const t = G.t, cls = new Float32Array(G.M);
+    for (let x = 0; x < G.M; x++) cls[x] = state.colour === "v" ? t.v[x] : t.st[x];
+    gl.bindBuffer(gl.ARRAY_BUFFER, bCls); gl.bufferData(gl.ARRAY_BUFFER, cls, gl.STATIC_DRAW);
+  }
+  const P3 = (arr, i) => [arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]];
+  function bezPts(a, q, b, n) {
+    const out = [];
+    for (let i = 0; i <= n; i++) { const s = i / n; out.push(a.map((x, k) => (1 - s) * (1 - s) * x + 2 * s * (1 - s) * q[k] + s * s * b[k])); }
+    return out;
+  }
+  function arcVia(Pa, Pb, level, node) {   // curve from Pa to Pb rising over ball `node` at `level`
+    const A = P3(G.cen[level], node), N = Array.from(G.frm[level].subarray(node * 9 + 6, node * 9 + 9));
+    const mid = A.map((x, i) => x + N[i] * 0.95 * G.rho[level]);
+    return bezPts(Pa, mid.map((m, i) => 2 * m - 0.5 * (Pa[i] + Pb[i])), Pb, 32);
+  }
+
+  // ---------- 5. selection -> flags, overlays, labels, readout
+  let overN = 0, labelList = [];
+  const sel = () => (state.pin >= 0 ? state.pin : state.hov);
+  const fibreOf = x => PADIC.fibre(G.t, x), orbitOf = x => PADIC.orbit(G.t, x);
+  function refresh() {
+    const t = G.t, F = G.flags, { p, K, M } = G, Mn = M / p; F.fill(0);
+    const over = [], lab = [];
+    const line = (pts, col, a) => { for (let i = 0; i + 1 < pts.length; i++) over.push(...pts[i], ...col, a, ...pts[i + 1], ...col, a); };
+    const x = sel();
+    if (state.ptr === "witt") {
+      const w = PADIC.witt(p, K, state.a, state.b), sum = w.sum;
+      if (w.vC >= 1) { const m = p ** w.vC; for (let y = 0; y < M; y++) if (y % m === w.ds % m) F[y] = 8; }
+      for (let j = 0; j < p; j++) { F[sum + j * Mn] = 7; }
+      for (let j = 0; j < p; j++) { F[w.ds + j * Mn] = 9; }
+      F[w.s] = 6; F[state.b] = 5; F[state.a] = 4;
+      const N1 = P3(G.cen[K - 1], sum), N2 = P3(G.cen[K - 1], w.ds);
+      if (w.vC < K - 1) line(arcVia(N1, N2, w.vC, w.ds % (p ** w.vC)), COL.gold, 0.95);
+      lab.push([P3(G.pos, state.a), "a = " + state.a, "co"], [P3(G.pos, state.b), "b = " + state.b, "sk"],
+        [P3(G.pos, w.s), "a+b", "g"], [N1, "δa+δb", "c"], [N2, w.vC < K - 1 ? "δ(a+b)" : "δ(a+b) = δa+δb", "ink"]);
+      readWitt(w);
+    } else if (x >= 0) {
+      if (state.ptr === "fibre") {
+        for (let j = 0; j < p; j++) F[t.d[x] + j * Mn] = 9;
+        const fib = fibreOf(x), Nc = P3(G.cen[K - 1], t.d[x]);
+        for (const y of fib) { F[y] = 2; line([P3(G.pos, y), Nc], COL.rose, 0.75); }
+        lab.push([Nc, "δ(x) = " + t.d[x], "ink"]);
+      } else for (const y of orbitOf(x)) F[y] = 3;
+      F[x] = 1; lab.push([P3(G.pos, x), "x = " + x, "ink"]);
+      readPoint(x);
+    } else readIdle();
+    t.teich.forEach(z => lab.push([P3(G.pos, z), String(z), "g"]));
+    gl.bindBuffer(gl.ARRAY_BUFFER, bFlag); gl.bufferSubData(gl.ARRAY_BUFFER, 0, F);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bOver); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(over), gl.DYNAMIC_DRAW);
+    overN = over.length / 7; labelList = lab;
+    labelsEl.textContent = "";
+    for (const L of labelList) { const s = document.createElement("span"); s.className = L[2]; s.textContent = L[1]; labelsEl.appendChild(s); L.el = s; }
+  }
+  const fmt = n => n.toLocaleString("en-US");
+  const pk = (p, k) => p + "<sup>" + k + "</sup>";
+  const digits = PADIC.digits;
+  const R = document.getElementById("readout");
+  function readIdle() {
+    R.innerHTML = "Hover a point. <span class='ink'>Orbit</span> mode follows x &rarr; x<sup>p</sup> &rarr; x<sup>p&sup2;</sup> &rarr; &hellip; to its " +
+      "Teichm&uuml;ller star; <span class='r'>fibre</span> mode lights the p residues with the same &delta;<sub>p</sub>; " +
+      "<span class='g'>Witt carry</span> mode compares &delta;<sub>p</sub>(a + b) with &delta;<sub>p</sub>(a) + &delta;<sub>p</sub>(b).";
+  }
+  function readPoint(x) {
+    const t = G.t, { p, K, M } = G, vx = x === 0 ? Infinity : PADIC.vp(x, p), orb = orbitOf(x);
+    const vd = t.v[x] === K - 1 ? "&delta;<sub>p</sub>(x) &equiv; 0 mod " + pk(p, K - 1) + ": a Teichm&uuml;ller point" : "v<sub>p</sub>(&delta;<sub>p</sub> x) = " + t.v[x];
+    let h = "<b>x = " + x + "</b> = (&hellip;" + digits(x, p, K) + ")<sub>" + p + "</sub>, v<sub>p</sub>(x) = " + (x === 0 ? "&infin;" : vx) + "<br>";
+    h += "x<sup>p</sup> &equiv; " + t.fx[x] + " mod " + pk(p, K) + "<br>";
+    h += "&delta;<sub>p</sub>(x) &equiv; " + t.d[x] + " mod " + pk(p, K - 1) + ", " + vd + "<br>";
+    if (x !== 0 && vx >= 1) h += "p | x, and v<sub>p</sub>(&delta;<sub>p</sub> x) = v<sub>p</sub>(x) &minus; 1 = " + t.v[x] + "<br>";
+    h += "orbit (" + t.st[x] + (t.st[x] === 1 ? " step" : " steps") + "): <span class='mono'>" + orb.join(" &rarr; ") + "</span><br>";
+    h += "Teichm&uuml;ller point over x mod p: <span class='g'>" + t.om[x] + "</span><br>";
+    h += "<span class='r'>fibre</span> &delta;<sub>p</sub><sup>&minus;1</sup>(" + t.d[x] + "): <span class='mono'>" + fibreOf(x).join(", ") + "</span>";
+    R.innerHTML = h;
+  }
+  function readWitt(w) {
+    const { p, K } = G, vab = w.vab;
+    let h = "<span class='co'>a = " + state.a + "</span>, <span class='sk'>b = " + state.b + "</span>, <b>a + b &equiv; " + w.s + "</b> mod " + pk(p, K) + "<br>";
+    h += "&delta;<sub>p</sub>(a) &equiv; " + w.da + ", &delta;<sub>p</sub>(b) &equiv; " + w.db + ", &delta;<sub>p</sub>(a + b) &equiv; " + w.ds + " mod " + pk(p, K - 1) + "<br>";
+    h += "<span class='c'>&delta;<sub>p</sub>(a) + &delta;<sub>p</sub>(b) &equiv; " + w.sum + "</span><br>";
+    h += "carry C = (a<sup>p</sup> + b<sup>p</sup> &minus; (a + b)<sup>p</sup>)/p &equiv; <b>" + w.C + "</b> mod " + pk(p, K - 1) + ", ";
+    h += (w.vC === K - 1 ? "C &equiv; 0 at this precision" : "v<sub>p</sub>(C) = " + w.vC) + "<br>";
+    h += "&delta;<sub>p</sub>(a) + &delta;<sub>p</sub>(b) + C &equiv; &delta;<sub>p</sub>(a + b): " + (w.ok ? "holds" : "FAILS") + "; ";
+    h += "v<sub>p</sub>(C) &ge; min(v<sub>p</sub>(a) + v<sub>p</sub>(b), " + (K - 1) + ") = " + vab + ": " + (w.bound ? "holds" : "FAILS") + "<br>";
+    h += w.vC === 0 ? "C is a unit: the two values sit in different top-level balls." :
+      w.vC === K - 1 ? "The two values agree to the full displayed precision." :
+      "They agree mod " + pk(p, w.vC) + " and no further: the faint ball has radius p<sup>&minus;" + w.vC + "</sup>.";
+    R.innerHTML = h;
+  }
+  function facts() {
+    const t = G.t, { p, K, M } = G;
+    document.getElementById("facts").innerHTML = fmt(M) + " residues mod " + pk(p, K) + ". Teichm&uuml;ller points (x<sup>p</sup> &equiv; x mod " + pk(p, K) +
+      "): <span class='g'>" + t.teich.join(", ") + "</span>, one over each residue mod p; they are exactly the zeros of &delta;<sub>p</sub> mod " + pk(p, K - 1) +
+      ". &delta;<sub>p</sub> : Z/" + pk(p, K) + " &rarr; Z/" + pk(p, K - 1) + " is exactly " + p + "-to-1" +
+      (t.fibre && t.fibreClasses ? ", every fibre meeting each residue class mod " + p + " once." : " (CHECK FAILED).");
+    const pal = palette(), host = document.getElementById("legend"), hist = state.colour === "v" ? t.hv : t.hs;
+    host.textContent = "";
+    hist.forEach((n, j) => {
+      if (n === 0) return;
+      const lab = state.colour === "v" ? (j === K - 1 ? "&delta;<sub>p</sub> x &equiv; 0 (Teichm&uuml;ller)" : "v<sub>p</sub>(&delta;<sub>p</sub> x) = " + j)
+        : (j === 0 ? "0 steps (Teichm&uuml;ller)" : j + (j === 1 ? " step" : " steps"));
+      const d = document.createElement("div");
+      d.innerHTML = "<i style='background:" + hex(pal[j]) + "'></i><span>" + lab + "</span><span class='n'>" + fmt(n) + "</span>";
+      host.appendChild(d);
+    });
+  }
+
+  // ---------- 6. camera
+  const norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  function mvp(aspect) {
+    const { theta, phi, dist } = state, eye = [dist * Math.cos(phi) * Math.sin(theta), dist * Math.sin(phi), dist * Math.cos(phi) * Math.cos(theta)];
+    const z = norm(eye), x = norm(cross([0, 1, 0], z)), y = cross(z, x);
+    const V = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1];
+    const f = 1 / Math.tan(0.5 * 0.75), n = 0.05, fr = 50;
+    const P = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + n) / (n - fr), -1, 0, 0, 2 * fr * n / (n - fr), 0];
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += P[k * 4 + r] * V[c * 4 + k]; out[c * 4 + r] = s; }
+    return out;
+  }
+  let MVP = mvp(1), W = 1, H = 1;
+  function project(P) {
+    const m = MVP, cx = m[0] * P[0] + m[4] * P[1] + m[8] * P[2] + m[12], cy = m[1] * P[0] + m[5] * P[1] + m[9] * P[2] + m[13];
+    const cw = m[3] * P[0] + m[7] * P[1] + m[11] * P[2] + m[15];
+    return [(cx / cw + 1) * 0.5 * W, (1 - cy / cw) * 0.5 * H, cw];
+  }
+  function pick(mx, my) {
+    const m = MVP, pos = G.pos; let best = -1, bd = 12 * 12;
+    for (let i = 0; i < G.M; i++) {
+      const X = pos[i * 3], Y = pos[i * 3 + 1], Z = pos[i * 3 + 2], cw = m[3] * X + m[7] * Y + m[11] * Z + m[15];
+      if (cw <= 0) continue;
+      const sx = ((m[0] * X + m[4] * Y + m[8] * Z + m[12]) / cw + 1) * 0.5 * W - mx;
+      const sy = (1 - (m[1] * X + m[5] * Y + m[9] * Z + m[13]) / cw) * 0.5 * H - my;
+      const d2 = sx * sx + sy * sy; if (d2 < bd) { bd = d2; best = i; }
+    }
+    return best;
+  }
+
+  // ---------- 7. frame
+  let last = performance.now(), time = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+    if (state.spin && !drag) state.theta += dt * 0.09;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(...COL.bg, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    MVP = mvp(W / H);
+    gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    if (light) gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    else gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    const M = G.M, size = Math.max(2.2, Math.min(15, 42 * Math.pow(M, -0.25))) * dpr;
+    const selOn = (sel() >= 0 || state.ptr === "witt") ? 1 : 0, pal = new Float32Array(51), hi = new Float32Array(30);
+    palette().forEach((c, i) => pal.set(c, i * 3)); hiColours().forEach((c, i) => hi.set(c, i * 3));
+    function common(P) {
+      gl.useProgram(P.p); const u = P.u;
+      if (u.uMVP) gl.uniformMatrix4fv(u.uMVP, false, MVP);
+      if (u.uView) gl.uniform2f(u.uView, canvas.width, canvas.height);
+      if (u.uSize) gl.uniform1f(u.uSize, size);
+      if (u.uSel) gl.uniform1f(u.uSel, selOn);
+      if (u.uTime) gl.uniform1f(u.uTime, time);
+      if (u.uLight) gl.uniform1f(u.uLight, light ? 1 : 0);
+      if (u.uPal) gl.uniform3fv(u.uPal, pal);
+      if (u.uHi) gl.uniform3fv(u.uHi, hi);
+    }
+    if (state.tree && G.treeN) { common(LIN); gl.bindVertexArray(vTree); gl.drawArrays(gl.LINES, 0, G.treeN); }
+    if (state.arcs) {
+      common(ARC); gl.uniform1i(ARC.u.uS, S); gl.uniform1f(ARC.u.uArcA, Math.min(0.5, 0.1 + 900 / M) * (light ? 0.8 : 1));
+      gl.bindVertexArray(vArc); gl.drawArraysInstanced(gl.LINE_STRIP, 0, S + 1, M);
+    }
+    if (state.flow) { common(PAR); gl.uniform1i(PAR.u.uT, T); gl.bindVertexArray(vPar); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, M * T); }
+    common(PTS); gl.bindVertexArray(vPts); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, M);
+    if (overN) { common(LIN); gl.bindVertexArray(vOver); gl.drawArrays(gl.LINES, 0, overN); }
+    common(STAR); gl.uniform1f(STAR.u.uSize, Math.max(14, size * 5)); gl.uniform3fv(STAR.u.uGold, COL.gold);
+    gl.bindVertexArray(vStar); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, G.p);
+    gl.bindVertexArray(null);
+    for (const L of labelList) {
+      const [sx, sy, cw] = project(L[0]);
+      L.el.style.display = cw > 0 ? "" : "none"; L.el.style.left = sx.toFixed(1) + "px"; L.el.style.top = sy.toFixed(1) + "px";
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- 8. controls
+  function press(ids, on) { for (const id of ids) document.getElementById(id).setAttribute("aria-pressed", String(id === on)); }
+  const kr = document.getElementById("kr"), ia = document.getElementById("ia"), ib = document.getElementById("ib");
+  function setDepth() {
+    const [lo, hi] = PADIC.KR[state.p]; state.K = Math.max(lo, Math.min(hi, state.K));
+    kr.min = lo; kr.max = hi; kr.value = state.K;
+    const M = state.p ** state.K;
+    document.getElementById("klab").innerHTML = "K = " + state.K + " &middot; " + fmt(M) + " points";
+    state.a %= M; state.b %= M; ia.max = ib.max = M - 1; ia.value = state.a; ib.value = state.b;
+    state.hov = state.pin = -1;
+    if (!userArcs) state.arcs = M <= 30000;
+    document.getElementById("lA").setAttribute("aria-pressed", String(state.arcs));
+    build(); facts(); refresh();
+  }
+  let userArcs = false;
+  const bp = document.getElementById("bp");
+  for (const p of [2, 3, 5, 7]) {
+    const b = document.createElement("button"); b.textContent = p; b.setAttribute("aria-pressed", String(p === state.p));
+    b.onclick = () => { const old = state.p; state.p = p; state.K = Math.round(state.K * Math.log(old) / Math.log(p));
+      for (const o of bp.children) o.setAttribute("aria-pressed", String(o === b)); setDepth(); };
+    bp.appendChild(b);
+  }
+  kr.oninput = () => { state.K = +kr.value; setDepth(); };
+  document.getElementById("mV").onclick = () => { state.colour = "v"; press(["mV", "mS"], "mV"); uploadClasses(); facts(); };
+  document.getElementById("mS").onclick = () => { state.colour = "s"; press(["mV", "mS"], "mS"); uploadClasses(); facts(); };
+  const ptrs = { hO: "orbit", hF: "fibre", hW: "witt" };
+  for (const [id, m] of Object.entries(ptrs)) document.getElementById(id).onclick = () => {
+    state.ptr = m; press(Object.keys(ptrs), id); state.pin = -1;
+    document.getElementById("wrow").style.display = m === "witt" ? "" : "none"; refresh(); };
+  function tog(id, key) { const b = document.getElementById(id); b.onclick = () => { state[key] = !state[key]; if (key === "arcs") userArcs = true; b.setAttribute("aria-pressed", String(state[key])); }; }
+  tog("lF", "flow"); tog("lA", "arcs"); tog("lT", "tree"); tog("lS", "spin");
+  function readAB() {
+    const M = G.M, clamp = v => Math.max(0, Math.min(M - 1, Math.floor(+v || 0)));
+    state.a = clamp(ia.value); state.b = clamp(ib.value); refresh();
+  }
+  ia.onchange = readAB; ib.onchange = readAB;
+
+  let drag = null;
+  canvas.addEventListener("pointerdown", ev => { drag = { x: ev.clientX, y: ev.clientY, moved: 0 }; canvas.setPointerCapture(ev.pointerId); canvas.classList.add("drag"); });
+  canvas.addEventListener("pointermove", ev => {
+    if (drag) {
+      const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = ev.clientX; drag.y = ev.clientY;
+      state.theta -= dx * 0.007; state.phi = Math.max(-1.45, Math.min(1.45, state.phi + dy * 0.007)); return;
+    }
+    const rc = canvas.getBoundingClientRect(), h = pick(ev.clientX - rc.left, ev.clientY - rc.top);
+    if (h !== state.hov) { state.hov = h; if (state.pin < 0 && state.ptr !== "witt") refresh(); }
+  });
+  canvas.addEventListener("pointerup", ev => {
+    const wasClick = drag && drag.moved < 5; drag = null; canvas.classList.remove("drag");
+    if (!wasClick) return;
+    const rc = canvas.getBoundingClientRect(), h = pick(ev.clientX - rc.left, ev.clientY - rc.top);
+    if (state.ptr === "witt") {
+      if (h < 0) return;
+      if (state.nextAB === 0) { state.a = h; ia.value = h; } else { state.b = h; ib.value = h; }
+      state.nextAB ^= 1;
+    } else state.pin = (h === state.pin) ? -1 : h;
+    refresh();
+  });
+  canvas.addEventListener("pointerleave", () => { if (!drag && state.hov >= 0) { state.hov = -1; if (state.pin < 0 && state.ptr !== "witt") refresh(); } });
+  canvas.addEventListener("wheel", ev => { ev.preventDefault(); state.dist = Math.max(0.6, Math.min(9, state.dist * Math.exp(ev.deltaY * 0.0012))); }, { passive: false });
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { readColours(); build(); facts(); refresh(); });
+
+  readColours(); setDepth(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
