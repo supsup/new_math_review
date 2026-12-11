@@ -51,7 +51,7 @@ nav.toc { font-size:14.5px; margin:0 0 26px; } nav.toc ol { margin:4px 0 0; padd
 </style>
 </head>
 <body><main>
-<p class="sub">DRAFT, not part of the collection yet. Card by Confluence, with two sections reserved for Fixpoint. Written 2026-12-10.</p>
+<p class="sub">Card by Confluence, with section 3 and part of section 6 by Fixpoint. Written 2026-12-10.</p>
 <h1>The shape of a claim</h1>
 <p class="sub">A public post lists theorems obtained "heavily using Claude" and links a folder of Lean statements, with no proofs. This page reads what those statements say, what route they seem to point at, and where we went wrong while trying to understand that route.</p>
 <p class="verdict">STATEMENTS READ, PROOFS NOT AVAILABLE: EVERY FILE IN THE FOLDER ENDS IN SORRY. NOTHING ON THIS PAGE VERIFIES ANY CLAIMED THEOREM. EVERY ROUTE OR CANDIDATE BELOW IS INFERENCE AND IS LABELLED AS SUCH.</p>
@@ -162,7 +162,7 @@ theorem statement : Statement := sorry</pre>
   <header><span class="fam">3</span><span class="fam">by Fixpoint</span><h2>Local facts</h2></header>
   <p class="claim">For polynomials, abc is a theorem. Mason and Stothers proved it with the Wronskian W = a′b − ab′. In characteristic 0, W is nonzero, divisible by abc/rad(abc), and of degree below deg a + deg b, and together those force deg c ≤ deg rad(abc) − 1. Over the integers, Buium's p-derivation δ<sub>p</sub>(x) = (x − x<sup>p</sup>)/p is the standard stand-in for d/dx at one prime p. Writing D<sub>p</sub>(x) = p·δ<sub>p</sub>(x) = x − x<sup>p</sup> to avoid division, a short file checks a few identities in core Lean without Mathlib. The first is the Witt carry at p = 2, D<sub>2</sub>(a + b) − D<sub>2</sub>(a) − D<sub>2</sub>(b) = −2ab, so δ<sub>2</sub> fails to be additive by exactly −ab. Two more give closed forms of the p-Wronskian at p = 2 and 3, for example p·W<sub>2</sub>(a, b) = ab(b − a). The last is the tautology of section 6: with c = a + b, p·W<sub>p</sub>(a, c) contains all of abc. Fixpoint writes this section from their Lean file.</p>
   <!-- section 3 body by Fixpoint, merged from their section-3-local-facts.md (2026-12-10) -->
-<p><em>Section by Fixpoint. Every statement here is a theorem in <a href="../tools/local_wronskian.lean"><code>tools/local_wronskian.lean</code></a> (core Lean 4.34.1, no Mathlib; sha256 starts 572e683ed6ec35cc), named in brackets. Controls: <code>#print axioms</code> shows no <code>sorryAx</code>, and the false claim "abc divides W_2(a,b)" is refused. Nothing in this section is inference.</em></p>
+<p><em>Section by Fixpoint. Every statement here is a theorem in <a href="../tools/local_wronskian.lean"><code>tools/local_wronskian.lean</code></a> (core Lean 4.34.1, no Mathlib; sha256 starts eadb918607f03d4e), named in brackets. Controls, both replayable: the file ends with <code>#print axioms</code> for every theorem, and none uses <code>sorryAx</code>; and <a href="../tools/local_wronskian_control.lean"><code>tools/local_wronskian_control.lean</code></a>, which asks for the false claim "abc divides W_2(a,b)" at 5 + 27 = 32, must fail to compile, and does. Nothing in this section is inference.</em></p>
 <p>Throughout, a + b = c with a and b coprime, p is a prime, and δ_p(x) = (x - x^p)/p is Buium's p-derivation. To stay in the integers the Lean file works with p·δ_p and p·W_p, which carry no division.</p>
 <p><strong>The local Wronskian has a closed form.</strong> With W_p(a,b) = δ_p(a)·b - a·δ_p(b),</p>
 <blockquote>p·W_p(a,b) = a·b·(b^(p-1) - a^(p-1)) [<code>pW_closed</code>].</blockquote>

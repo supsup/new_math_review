@@ -79,3 +79,13 @@ theorem pW_gap (p : Nat) (a b : Int) :
 theorem pW_gap_two (a b : Int) : pW 2 a (a + b) - pW 2 a b = 2 * (a * a * b) := by
   rw [pW_gap]
   grind
+
+-- Controls (replayable from this file): every theorem uses only standard axioms, none uses sorryAx.
+#print axioms pW_closed
+#print axioms sub_dvd_pow_sub_pow'
+#print axioms abc_dvd_pW_ac
+#print axioms pW_two_ac
+#print axioms counterexample_5_27_32
+#print axioms pδ_add
+#print axioms pW_gap
+#print axioms pW_gap_two
