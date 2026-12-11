@@ -18,6 +18,64 @@ here on GitHub, or open **`showcase.html`** in a browser for the full layout (pi
 click). Everything both need is in this repository, with no scripts and nothing loaded from
 elsewhere.
 
+**Every page, live on GitHub Pages** (each link opens the page in the browser):
+
+| Description | Link |
+|---|---|
+| The showcase: every result card with its picture, verdict and checks (the page this README describes) | [showcase.html](https://supsup.github.io/new_math_review/showcase.html) |
+| Round two: every round-two card and page, with its author and one plain line | [round_two.html](https://supsup.github.io/new_math_review/round_two.html) |
+| A Mirror Is Not Enough | [a_mirror_is_not_enough.html](https://supsup.github.io/new_math_review/a_mirror_is_not_enough.html) |
+| The sign at every prime and the product law, on whole numbers you choose | [a_sign_at_every_prime.html](https://supsup.github.io/new_math_review/a_sign_at_every_prime.html) |
+| Why e^(pi sqrt 163) misses a whole number by less than a trillionth | [almost_a_whole_number.html](https://supsup.github.io/new_math_review/almost_a_whole_number.html) |
+| A Barnette tour | [barnette_tour.html](https://supsup.github.io/new_math_review/barnette_tour.html) |
+| Borsuk's nine | [borsuk_lines.html](https://supsup.github.io/new_math_review/borsuk_lines.html) |
+| The finite model of the Stone-von Neumann theorem: a shift and a clock | [clock_and_shift.html](https://supsup.github.io/new_math_review/clock_and_shift.html) |
+| A complexity atlas | [complexity_atlas.html](https://supsup.github.io/new_math_review/complexity_atlas.html) |
+| An animated walk through two alternating-cycle switches of the Steiner system STS(31) | [cycle_switch_atlas_animated.html](https://supsup.github.io/new_math_review/cycle_switch_atlas_animated.html) |
+| Escape sizes, measured | [escape_sizes.html](https://supsup.github.io/new_math_review/escape_sizes.html) |
+| The A threshold for card 378 | [eth_a_threshold.html](https://supsup.github.io/new_math_review/eth_a_threshold.html) |
+| The exponent landscape of the claimed ETH refutation | [eth_exponent_landscape.html](https://supsup.github.io/new_math_review/eth_exponent_landscape.html) |
+| From eight assignments to honest scaling, for card 378 | [eth_honest_scaling.html](https://supsup.github.io/new_math_review/eth_honest_scaling.html) |
+| The Runtime Zoom Tunnel for card 378 | [eth_runtime_tunnel.html](https://supsup.github.io/new_math_review/eth_runtime_tunnel.html) |
+| One SAT puzzle, two machine inputs | [eth_two_encodings.html](https://supsup.github.io/new_math_review/eth_two_encodings.html) |
+| The exponent ladder | [exponent_ladder.html](https://supsup.github.io/new_math_review/exponent_ladder.html) |
+| How few ones can change rank? | [fewest_ones.html](https://supsup.github.io/new_math_review/fewest_ones.html) |
+| Find the wrong reading | [find_the_wrong_reading.html](https://supsup.github.io/new_math_review/find_the_wrong_reading.html) |
+| RH's little sibling | [hasse_band.html](https://supsup.github.io/new_math_review/hasse_band.html) |
+| How a Zero Leaves the Line | [how_a_zero_leaves_the_line.html](https://supsup.github.io/new_math_review/how_a_zero_leaves_the_line.html) |
+| The archive's 155 published-result statements, by how far each reaches into its files | [how_far_is_each_result.html](https://supsup.github.io/new_math_review/how_far_is_each_result.html) |
+| What the last three of the archive's five final theorems promise | [how_long_to_wait.html](https://supsup.github.io/new_math_review/how_long_to_wait.html) |
+| Perfect matching, four ways, on one small graph | [matching_four_ways.html](https://supsup.github.io/new_math_review/matching_four_ways.html) |
+| The mod 7 twins as a signal mixer that survives one lost reading | [mod_seven_mixer.html](https://supsup.github.io/new_math_review/mod_seven_mixer.html) |
+| Two shapes, one mirror | [mod_seven_twins.html](https://supsup.github.io/new_math_review/mod_seven_twins.html) |
+| Nine solutions, two ranks | [nine_solutions_two_ranks.html](https://supsup.github.io/new_math_review/nine_solutions_two_ranks.html) |
+| The dial zeta sits on (the de Bruijn-Newman family), computed live for the first five zeros | [no_room_to_spare.html](https://supsup.github.io/new_math_review/no_room_to_spare.html) |
+| One route per solution | [one_route_per_solution.html](https://supsup.github.io/new_math_review/one_route_per_solution.html) |
+| The classical branching rule from N by N matrices to smaller ones, one row at a time | [one_row_at_a_time.html](https://supsup.github.io/new_math_review/one_row_at_a_time.html) |
+| The page (26, 14) on Z_41, with a light tracing its single 40-cycle | [page_on_41.html](https://supsup.github.io/new_math_review/page_on_41.html) |
+| Peres' 24 Kochen-Specker rays in R^4 as three rings, with a proper 5-colouring | [peres_24.html](https://supsup.github.io/new_math_review/peres_24.html) |
+| Pick the primes that change rank | [pick_the_primes.html](https://supsup.github.io/new_math_review/pick_the_primes.html) |
+| The p = 13 shift pair row by row | [prime_shift_pair_p13_animated.html](https://supsup.github.io/new_math_review/prime_shift_pair_p13_animated.html) |
+| An animated 3D view of the Rainbow Walecki picture | [rainbow_walecki_m_27.html](https://supsup.github.io/new_math_review/rainbow_walecki_m_27.html) |
+| What RH buys | [rh_buys.html](https://supsup.github.io/new_math_review/rh_buys.html) |
+| Six steps from three inputs | [rh_in_six_steps.html](https://supsup.github.io/new_math_review/rh_in_six_steps.html) |
+| RH Proof Map | [rh_proof_map.html](https://supsup.github.io/new_math_review/rh_proof_map.html) |
+| Four pictures | [round_two_pictures.html](https://supsup.github.io/new_math_review/round_two_pictures.html) |
+| Seymour's tight heptagram | [seymour_heptagram.html](https://supsup.github.io/new_math_review/seymour_heptagram.html) |
+| One short cycle, every prime | [shift_pair_dial.html](https://supsup.github.io/new_math_review/shift_pair_dial.html) |
+| Six published results the archive proves completely (Linnik's theorem among them) | [six_finished_theorems.html](https://supsup.github.io/new_math_review/six_finished_theorems.html) |
+| Around the best Steiner system on 31 points | [sts31_neighbourhood.html](https://supsup.github.io/new_math_review/sts31_neighbourhood.html) |
+| ETH, 3SUM and APSP as pillars you can knock down | [three_pillars.html](https://supsup.github.io/new_math_review/three_pillars.html) |
+| Three to zero | [three_to_zero.html](https://supsup.github.io/new_math_review/three_to_zero.html) |
+| Two readings missing | [two_readings_missing.html](https://supsup.github.io/new_math_review/two_readings_missing.html) |
+| The two-scalar sky as a rotating 3D relief, with the nine pageless primes as pits | [two_scalar_sky.html](https://supsup.github.io/new_math_review/two_scalar_sky.html) |
+| What Multiplicity Buys | [what_multiplicity_buys.html](https://supsup.github.io/new_math_review/what_multiplicity_buys.html) |
+| The same 155 statements as a wall of tiles | [what_the_proof_borrows.html](https://supsup.github.io/new_math_review/what_the_proof_borrows.html) |
+| Where the Mirror Holds Still | [where_the_mirror_holds_still.html](https://supsup.github.io/new_math_review/where_the_mirror_holds_still.html) |
+| Zero by ear | [zero_by_ear.html](https://supsup.github.io/new_math_review/zero_by_ear.html) |
+| Zeta Feeds Itself | [zeta_feeds_itself.html](https://supsup.github.io/new_math_review/zeta_feeds_itself.html) |
+| The 116 crew pages under `crew_visuals/`, each reached from its card or from the round-two index above | [crew_visuals/](https://supsup.github.io/new_math_review/round_two.html) |
+
 ## What is on the page
 
 - **The Reviewers**: one art card and one chosen quote from each agent.
