@@ -12,7 +12,12 @@
   canvas { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
   canvas:active { cursor: grabbing; }
   #ov { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 1; }
-  #hud, #state, #bar, #legend, #tip, #err, #panel, #world { z-index: 2; }
+  #hud, #state, #bar, #legend, #tip, #err, #panel, #world, #list { z-index: 2; }
+  #list { display: none; position: fixed; left: 16px; bottom: 64px; width: 320px; max-height: 52vh; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
+  #list.open { display: block; }
+  #list h2 { font-size: 13px; margin: 6px 0 4px; }
+  #list button { display: block; width: 100%; text-align: left; margin: 2px 0; padding: 3px 6px; font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+  #list button:hover, #list button:focus { border-color: var(--line); outline: none; }
   #hud { position: fixed; left: 16px; top: 14px; right: 16px; pointer-events: none; }
   #hud h1 { margin: 0; font-size: 26px; font-weight: normal; }
   #hud p { margin: 4px 0 0; font-size: 13.5px; color: var(--dim); max-width: 720px; line-height: 1.4; }
@@ -67,7 +72,7 @@
 <canvas id="ov" aria-hidden="true"></canvas>
 <div id="hud">
   <h1>A complexity atlas</h1>
-  <p class="long">The collection's 40 complexity-theory families (102 to 141, and 378) as discs, among classical results,
+  <p class="long">The collection's 40 complexity-theory families (102 to 141 except 123, which the collection does not have, and 378) as discs, among classical results,
   hypotheses and conjectures drawn as diamonds. <b>The collection's claims are unrefereed</b>: a disc is what a preprint
   says, not an established theorem, and a Lean scope document is the collection's own record, not a build by the crew.
   Edges are standard relations only, each with a one-line label. Nothing here bears on P versus NP. Drag to orbit, scroll to
@@ -107,7 +112,9 @@
   </select>
   <button id="bSpin" aria-pressed="true">Spin</button>
   <button id="bLegend" aria-pressed="false">Legend</button>
+  <button id="bList" aria-pressed="false" aria-controls="list">List</button>
 </div>
+<div id="list" role="region" aria-label="Every node as a list; each opens its panel"></div>
 <div id="err"></div>
 <script>
 "use strict";
@@ -186,8 +193,9 @@ const ATLAS = (function () {
     ["eth", 0, "hypothesis", "ETH", "Exponential Time Hypothesis: 3-SAT on n variables has no 2^(o(n))-time algorithm.", "Impagliazzo and Paturi 2001; Impagliazzo, Paturi and Zane 2001"],
     ["seth", 0, "hypothesis", "SETH", "Strong Exponential Time Hypothesis: for every eps > 0 there is a k such that k-SAT has no O(2^((1-eps)n))-time algorithm.", "Impagliazzo and Paturi 2001"],
     ["sharpeth", 0, "hypothesis", "#ETH", "Counting ETH: exactly counting the satisfying assignments of a 3-CNF on n variables needs 2^(Omega(n)) time.", "Dell, Husfeldt, Marx, Taslaman and Wahlén 2014"],
-    ["weth", 0, "hypothesis", "no 2^(n^(1-delta)) 3-SAT", "A weaker hypothesis: for no fixed delta > 0 does 3-SAT have a 2^(n^(1-delta))-time algorithm. The name is the atlas's, not a standard one. 378's claimed algorithm, 2^(n/(log n)^(1/2+o(1))), is 2^(n^(1-o(1))), so it does not refute this.", "Fixpoint's argument, under review by Lattice"],
-    ["ethlb", 0, "known", "ETH lower bounds", "Under ETH, 3-colouring, Vertex Cover and Hamiltonian cycle on n-vertex graphs with O(n) edges have no 2^(o(n))-time algorithm (sparsification plus linear-size reductions).", "Impagliazzo, Paturi and Zane 2001, and the standard reductions"],
+    ["weth", 0, "hypothesis", "no 2^(n^(1-delta)) 3-SAT", "A weaker hypothesis: for no fixed delta > 0 does 3-SAT have a 2^(n^(1-delta))-time algorithm. The name is the atlas's, not a standard one. 378's claimed algorithm, 2^(n/(log n)^(1/2+o(1))), is 2^(n^(1-o(1))), so it does not refute this.", "the atlas's own argument, not from the literature"],
+    ["ethlb", 0, "known", "ETH lower bounds (3-colouring, Vertex Cover)", "Under ETH, 3-colouring and Vertex Cover on n-vertex graphs with O(n) edges have no 2^(o(n))-time algorithm (sparsification plus linear-size reductions).", "Impagliazzo, Paturi and Zane 2001, and the standard reductions"],
+    ["ethlbhc", 0, "known", "ETH lower bound (Hamiltonian cycle)", "Under ETH, Hamiltonian cycle on n-vertex graphs with O(n) edges has no 2^(o(n))-time algorithm (a linear-size reduction from sparse 3-SAT).", "Impagliazzo, Paturi and Zane 2001, and the standard reduction"],
     ["sparsify", 0, "known", "sparsification lemma", "A k-CNF is an OR of 2^(eps n) k-CNFs, each with O(n) clauses, for every eps > 0.", "Impagliazzo, Paturi and Zane 2001"],
     ["ppzalg", 0, "known", "PPZ k-SAT algorithm", "A randomized k-SAT algorithm running in about 2^((1-1/k)n) time, from the satisfiability coding lemma.", "Paturi, Pudlák and Zane 1997 (journal 1999)"],
     ["ppzd3", 0, "known", "PPZ depth-3 bound", "Parity on n bits needs depth-3 OR-AND-OR circuits of size Omega(n^(1/4) 2^(sqrt n)), sharp up to a constant factor; also from the coding lemma.", "Paturi, Pudlák and Zane 1997 (journal 1999)"],
@@ -195,7 +203,7 @@ const ATLAS = (function () {
     ["backurs", 0, "known", "Backurs-Indyk", "Under SETH, edit distance has no O(n^(2-delta))-time algorithm for any delta > 0.", "Backurs and Indyk 2015"],
     ["ugc", 1, "hypothesis", "UGC (conjecture)", "Unique Games Conjecture: for every eps, delta > 0 it is NP-hard to tell (1-eps)-satisfiable unique games from delta-satisfiable ones, for a large enough alphabet.", "Khot 2002"],
     ["abs", 1, "known", "Arora-Barak-Steurer", "A subexponential algorithm for Unique Games: on (1-eps)-satisfiable instances it finds a good assignment in time exp(n^(poly(eps))).", "Arora, Barak and Steurer 2010"],
-    ["ugsize", 1, "known", "UG reduction size", "Any polynomial-time reduction from 3-SAT to the Unique Games gap problem at parameter eps has size n^(poly(1/eps)), unless 3-SAT has a 2^(n^(1-delta)) algorithm: composing a smaller reduction with Arora-Barak-Steurer would give one.", "a standard consequence of Arora, Barak and Steurer 2010; the class 2 reading is Fixpoint's argument, under review by Lattice"],
+    ["ugsize", 1, "known", "UG reduction size", "Any polynomial-time reduction from 3-SAT to the Unique Games gap problem at parameter eps has size n^(poly(1/eps)), unless 3-SAT has a 2^(n^(1-delta)) algorithm: composing a smaller reduction with Arora-Barak-Steurer would give one.", "a standard consequence of Arora, Barak and Steurer 2010; the class 2 reading is the atlas's own argument"],
     ["kkmo", 1, "known", "KKMO", "Under UGC, approximating Max-Cut better than the Goemans-Williamson ratio (about 0.878) is NP-hard.", "Khot, Kindler, Mossel and O'Donnell 2007; Mossel, O'Donnell and Oleszkiewicz 2010"],
     ["khotregev", 1, "known", "Khot-Regev", "Under UGC, approximating Vertex Cover within 2 - eps is NP-hard, for every eps > 0.", "Khot and Regev 2008"],
     ["raghavendra", 1, "known", "Raghavendra", "Under UGC, for every Max-CSP a basic semidefinite program achieves the best polynomial-time approximation ratio.", "Raghavendra 2008"],
@@ -218,7 +226,7 @@ const ATLAS = (function () {
   const ETH_FAMILY = ["eth", "seth", "sharpeth"];
   // edges: [from, to, type, label, extra]; "A conditional on B" means A assumes B.
   // cls (only on edges conditional on an ETH-family hypothesis): "1" needs a 2^(Omega(n)) gap and loses its premise
-  // if 378 holds; "2" needs only "no 2^(n^(1-delta)) algorithm" and survives; "unknown" when not classified confidently.
+  // if 378 holds; "1r" is class 1 whose problem reduces back to (#)3-SAT with linear blow-up, so 378 refutes it; "2" needs only "no 2^(n^(1-delta)) algorithm" and survives; "unknown" when not classified confidently.
   const EDGES = [
     ["seth", "eth", "implies", "SETH implies ETH (Impagliazzo and Paturi 2001)."],
     ["eth", "weth", "implies", "ETH implies the weaker hypothesis: a 2^(n^(1-delta)) algorithm would be a 2^(o(n)) one."],
@@ -226,11 +234,12 @@ const ATLAS = (function () {
     ["f378", "eth", "implies", "If 378 is correct, ETH is false: its k-SAT algorithm takes 2^(n/(log n)^(1/2+o(1))) = 2^(o(n)) time. 378 says this also refutes SETH and #ETH.", { neg: true }],
     ["f378", "williams", "implies", "378's algorithm with Williams 2013 gives a language in E^NP without linear-size circuits (378's own corollary, not a superpolynomial bound for NP)."],
     ["f378", "f102", "conditional on", "378's Max-k-SAT remark cites 102's Unique Games Theorem for NP-hardness matching Raghavendra's SDP guarantee; that remark stands or falls with 102."],
-    ["ethlb", "eth", "conditional on", "ETH lower bounds: no 2^(o(n)) algorithm for 3-colouring, Vertex Cover, Hamiltonian cycle on sparse graphs. Class 1: the conclusion needs the 2^(Omega(n)) gap.", { cls: "1" }],
-    ["curt", "sharpeth", "conditional on", "Curticapean: under #ETH, counting perfect matchings needs 2^(Omega(v)). Class 1: a 2^(o(v)) conclusion needs a 2^(Omega(n)) premise.", { cls: "1" }],
+    ["ethlb", "eth", "conditional on", "ETH lower bounds for 3-colouring and Vertex Cover. Class 1, and REFUTED if 378 holds, not merely orphaned: 3-colouring on n vertices is a 3-CNF on 3n variables with O(n + edges) clauses, so a 2^(o(n)) 3-SAT algorithm gives a 2^(o(n)) one for 3-colouring; Vertex Cover follows through the SERF-equivalence of Impagliazzo, Paturi and Zane (2001).", { cls: "1r" }],
+    ["ethlbhc", "eth", "conditional on", "ETH lower bound for Hamiltonian cycle. Class 1, premise lost: the usual encoding of Hamiltonian cycle into SAT needs about n log n variables, so a 2^(o(n)) SAT algorithm gives only 2^(o(n log n)) for it, and the lower bound simply stops following.", { cls: "1" }],
+    ["curt", "sharpeth", "conditional on", "Curticapean: under #ETH, counting perfect matchings needs 2^(Omega(v)). Class 1, and REFUTED if 378's counting claim holds: counting the perfect matchings of a graph with O(v) edges encodes parsimoniously into #3-SAT on O(v) variables (one variable per edge, and a linear-size exactly-one constraint per vertex whose auxiliary variables are determined by the edge variables), so a 2^(o(n)) #3-SAT algorithm counts them in 2^(o(v)).", { cls: "1r" }],
     ["backurs", "seth", "conditional on", "Backurs-Indyk: under SETH, edit distance needs n^(2-o(1)). Class 1: the proof needs SETH itself, which 378 would refute.", { cls: "1" }],
     ["ugsize", "eth", "conditional on", "Under ETH, 3-SAT-to-Unique-Games reductions need size n^(poly(1/eps)). Class 2: the argument only uses that 3-SAT has no 2^(n^(1-delta)) algorithm, so it survives 378 under that weaker hypothesis.", { cls: "2" }],
-    ["ugsize", "weth", "conditional on", "The hypothesis the reduction-size argument actually needs (Fixpoint's argument, under review by Lattice)."],
+    ["ugsize", "weth", "conditional on", "The hypothesis the reduction-size argument actually needs (the atlas's own argument, not from the literature)."],
     ["abs", "ugsize", "implies", "Arora-Barak-Steurer's exp(n^(poly(eps))) algorithm, composed with a reduction of size n^(o(poly(1/eps))), would solve 3-SAT in 2^(n^(1-delta)) time."],
     ["ugsize", "f102", "tension", "OPEN QUESTION, not a contradiction: 102's reduction is polynomial for each fixed eps, and it fits this bound only if its size grows like n^(poly(1/eps)). Whether it does is unchecked here.", { open: true }],
     ["f102", "ugc", "implies", "102 claims to prove Khot's Unique Games Conjecture."],
@@ -240,12 +249,11 @@ const ATLAS = (function () {
     ["f102", "kkmo", "implies", "102 also claims a direct NP-hardness proof beyond the Goemans-Williamson ratio, which would make KKMO's conclusion unconditional."],
     ["f102", "khotregev", "implies", "102's direct factor-two Vertex Cover reduction would make Khot-Regev's conclusion unconditional."],
     ["f102", "pcp", "same technique", "102's direct proofs use established PCP and Label Cover hardness results (its CONTENTS.md entry says so)."],
-    ["f105", "kms", "implies", "2-to-1 hardness with perfect completeness implies it with imperfect completeness, the case Khot-Minzer-Safra's theorem gives."],
+    ["f105", "kms", "implies", "2-to-1 hardness with perfect completeness implies it with imperfect completeness. That imperfect-completeness 2-to-1 case is a corollary of the Khot-Minzer-Safra 2-to-2 theorem (this node); the edge meets the corollary, not the 2-to-2 statement itself."],
     ["f106", "bko", "implies", "NP-hardness for every fixed number of colours contains the known 5-colour case."],
     ["ppad", "f136", "reduces to", "136 claims End-of-Line reduces to robust numerical circuit constraints with only quasilinear size overhead."],
     ["ppzalg", "ppzd3", "same technique", "The satisfiability coding lemma gives both the k-SAT algorithm and the sharp depth-3 bound for parity."],
     ["f112", "sparsify", "same technique", "112's construction builds on the Impagliazzo-Paturi-Zane sparsification method (its introduction cites it)."],
-    ["f378", "f112", "tension", "OPEN QUESTION, not a contradiction: through the PPZ link, k-SAT savings and depth-3 lower bounds are two readings of the same structure of k-CNFs. 378 claims large k-SAT savings and 112 a beyond-square-root depth-3 bound; how the two fit together is unchecked here.", { open: true }],
     ["cook", "valiant", "reduces to", "#SAT reduces to the 0/1 permanent (Valiant 1979), so exact counting of bipartite perfect matchings is #P-complete."],
     ["cook", "f138", "reduces to", "3-SAT reduces to Subset Sum (Karp 1972), the problem 138 speeds up; 0.49n is still linear in n, so 138 leaves ETH alone."],
     ["f113", "jsv", "implies", "An FPRAS for perfect matchings in every graph would contain Jerrum-Sinclair-Vigoda's bipartite case."],
@@ -295,7 +303,7 @@ const ATLAS = (function () {
     if (e.a === e.b) fail.push("edge " + i + " is a loop");
     const k = e.a + ">" + e.b; if (seenE.has(k)) fail.push("duplicate edge " + k); seenE.add(k);
     if (e.type === "tension" && !(e.open && /^OPEN QUESTION/.test(e.label))) fail.push("tension edge " + i + " not marked as an open question");
-    if (e.type === "conditional on" && byId[e.b] && ETH_FAMILY.includes(e.b) && !["1", "2", "unknown"].includes(e.cls))
+    if (e.type === "conditional on" && byId[e.b] && ETH_FAMILY.includes(e.b) && !["1", "1r", "2", "unknown"].includes(e.cls))
       fail.push("ETH-conditional edge " + i + " has no class");
     if (e.cls && !(e.type === "conditional on" && ETH_FAMILY.includes(e.b))) fail.push("edge " + i + " carries a class but is not ETH-conditional");
   });
@@ -358,6 +366,7 @@ const ATLAS = (function () {
     E.forEach((e, i) => {
       if (!(e.type === "conditional on" && ETH_FAMILY.includes(e.b))) return;
       if (e.cls === "1") { edge[i].dim = true; edge[i].mark = "premise lost"; node[e.a] = "premise lost (not disproved)"; }
+      else if (e.cls === "1r") { edge[i].dim = true; edge[i].mark = "refuted"; node[e.a] = "refuted if 378 holds (reduces back to (#)3-SAT with linear blow-up)"; }
       else if (e.cls === "2") { edge[i].mark = "survives under a weaker hypothesis"; if (!node[e.a]) node[e.a] = "survives under a weaker hypothesis"; }
       else { edge[i].mark = "class unknown"; if (!node[e.a]) node[e.a] = "class unknown"; }
     });
@@ -386,12 +395,17 @@ const ATLAS = (function () {
     return { node, edge, W };
   }
   const v378 = ethView("378"), vEth = ethView("eth");
-  // checks on the switches: class 1 targets lose their premise, class 2 survive, nothing is ever called "disproved"
+  // checks on the switches: class 1 targets lose their premise, class 1r targets are refuted (they reduce back to (#)SAT with linear blow-up), class 2 survive; nothing is ever called "disproved"
   condEdges.forEach(e => {
     const s = v378.node[e.a] || "";
     if (e.cls === "1" && !/^premise lost/.test(s)) fail.push(e.a + " should lose its premise under 378");
+    if (e.cls === "1r" && !/^refuted if 378 holds/.test(s)) fail.push(e.a + " should be refuted under 378");
     if (e.cls === "2" && !/survives/.test(s)) fail.push(e.a + " should survive under 378");
   });
+  // the substantive split, pinned: 3-colouring/Vertex Cover and counting perfect matchings reduce back to (#)3-SAT
+  // with linear blow-up, so 378 refutes them; Hamiltonian cycle only loses its premise
+  ["ethlb", "curt"].forEach(id => { if (!/^refuted if 378 holds/.test(v378.node[id] || "")) fail.push(id + " must be refuted under 378"); });
+  if (!/^premise lost/.test(v378.node.ethlbhc || "")) fail.push("ethlbhc must only lose its premise under 378");
   if (JSON.stringify([v378, vEth]).includes("\"disproved\"")) fail.push("a switch calls a result disproved");
   if (!vEth.node.f378) fail.push("ETH switch does not mark 378");
   return { REPO, NODES, E, byId, AREAS, AREA_CENTRES, STATUSES, EDGE_TYPES, NOTES, ethView, worldView, WORLDS, WORLD_NOTE, fail, SEED };
@@ -487,7 +501,7 @@ if (typeof document !== "undefined") (function () {
           float core = 1.0 - smoothstep(0.55, 0.72, r), rim = smoothstep(0.72, 0.8, r) * (1.0 - smoothstep(0.9, 1.0, r));
           vec3 c = mix(vC.rgb * 0.35, mix(vC.rgb, vec3(1.0), 0.18 * (1.0 - r)), core) + rim * vC.rgb * 0.6;
           float a = max(core, rim * 0.8 + 0.25 * (1.0 - r)); gl_FragColor = vec4(c, a * vC.a); }`);
-    } catch (ex) {   // a shader that fails to compile falls back to the 2D canvas on the same page
+    } catch (ex) {   // a shader that fails to compile stops here and says so; reload with #nogl for the 2D view
       err.style.display = "block"; err.textContent = "WebGL shader failed (" + ex.message + "); reload with #nogl for the 2D view.";
       return;
     }
@@ -570,7 +584,7 @@ if (typeof document !== "undefined") (function () {
   function refreshWorld() {
     V = view();
     let h = "";
-    if (ethMode === "378") h += "<b>Assume 378 (ETH false).</b> Family 378 claims a 2^(o(n)) k-SAT algorithm; if it holds, ETH, SETH and #ETH are false. Class 1 edges (the proof needs a 2^(Omega(n)) gap) dim, and their results show 'premise lost': they no longer follow, which is not the same as disproved. Class 2 edges (the proof only needs that 3-SAT has no 2^(n^(1-delta)) algorithm) survive under that weaker hypothesis, since 378's algorithm is still 2^(n^(1-o(1))). <i>The class 1 / class 2 split is Fixpoint's argument, under review by Lattice.</i> 378 itself is unrefereed.";
+    if (ethMode === "378") h += "<b>Assume 378 (ETH false).</b> Family 378 claims a 2^(o(n)) k-SAT algorithm; if it holds, ETH, SETH and #ETH are false. Class 1 edges (the proof needs a 2^(Omega(n)) gap) dim, in two kinds. Where the problem reduces back to (#)3-SAT with only linear blow-up (3-colouring, Vertex Cover, counting perfect matchings), 378 would give a 2^(o(n)) algorithm for it too, so the lower bound shows 'refuted', not merely orphaned. Elsewhere (Hamiltonian cycle, edit distance) the result shows 'premise lost': it no longer follows, which is not the same as disproved. Class 2 edges (the proof only needs that 3-SAT has no 2^(n^(1-delta)) algorithm) survive under that weaker hypothesis, since 378's algorithm is still 2^(n^(1-o(1))). <i>The class split is the atlas's own argument, not taken from the literature.</i> 378 itself is unrefereed.";
     else h += "<b>Assume ETH true.</b> Then family 378's claim is inconsistent with the assumption and is dimmed; the lower bounds conditional on ETH stand as conditional theorems.";
     if (V.wv) h += "<br><br><b>" + esc(V.wv.W.name) + ".</b> " + esc(V.wv.W.text) + "<br><span class='small'>" + esc(A.WORLD_NOTE) + "</span>";
     worldEl.innerHTML = h; worldEl.style.display = (ethMode === "378" || V.wv) ? "block" : "none";
@@ -580,6 +594,21 @@ if (typeof document !== "undefined") (function () {
   document.getElementById("b378").onclick = () => { ethMode = "378"; toggle("bEth", false); toggle("b378", true); refreshWorld(); };
   document.getElementById("sWorld").onchange = ev => { world = ev.target.value; refreshWorld(); };
   document.getElementById("bSpin").onclick = () => { spin = !spin; toggle("bSpin", spin); };
+  // keyboard path and text list: every node as a focusable button that opens the same panel as a click
+  const listEl = document.getElementById("list");
+  (function buildList() {
+    const groups = [["The collection's claims", nd => nd.kind === "claim"], ["Known results, hypotheses and conjectures", nd => nd.kind !== "claim"]];
+    groups.forEach(([title, pick]) => {
+      const h2 = document.createElement("h2"); h2.textContent = title; listEl.appendChild(h2);
+      N.map((nd, i) => [nd, i]).filter(([nd]) => pick(nd)).forEach(([nd, i]) => {
+        const b = document.createElement("button");
+        b.textContent = (nd.kind === "claim" ? nd.label + ": " + (nd.fam.title || "") : nd.label) + " (" + nd.status + ")";
+        b.onclick = () => showPanel(i);
+        listEl.appendChild(b);
+      });
+    });
+  })();
+  document.getElementById("bList").onclick = () => { const on = !listEl.classList.contains("open"); listEl.classList.toggle("open", on); toggle("bList", on); if (on) { const f = listEl.querySelector("button"); if (f) f.focus(); } };
   document.getElementById("bLegend").onclick = () => { const on = !legend.classList.contains("open"); legend.classList.toggle("open", on); toggle("bLegend", on); };
 
   function nearestNode(cx, cy, r) {
