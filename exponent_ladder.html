@@ -67,11 +67,11 @@
 variables n. They do not all answer the same question, so every line carries its objective. DECIDE: is there a
 satisfying assignment? The 2-CNF and Horn backdoor lines are exponents for SAT decision only: branch on the backdoor,
 then decide each 2-CNF or Horn leaf in polynomial time. For exact counting they do not apply: after branching, each leaf
-is #2-SAT or #Horn, which is #P-complete (Valiant 1979), so those lines can never be exact-count exponents. COUNT: how
+is #2-SAT or #Horn, which is #P-complete (Valiant 1979), so those lines cannot be exact-count exponents unless FP = #P. COUNT: how
 many satisfying assignments? The elimination-width line is a counting exponent (dynamic programming along the
 elimination order counts), and the 378 scale is a counting runtime-scale analogy. Section 4 counts quantum oracle
 queries, a different model again. If k is about log2 n, then 2^k is about n: that is the floor, a reference line where
-P lives. If k = n, the method tries every assignment: that is brute force, the ceiling. Both axes are logarithmic; n
+P lives. If k = n, the method tries every assignment: that is brute force, the ceiling. The n axis is doubly logarithmic (log10 of log10 n), and so is the k axis in the ladder view; the ceiling view plots k/n on a log scale. n
 runs from 10 to 10^25000, and every value is computed from log10 n, never by forming n itself.</p>
 <p id="gfx" class="dim"></p>
 <div id="err" role="alert"></div>
@@ -153,7 +153,7 @@ runs from 10 to 10^25000, and every value is computed from log10 n, never by for
 <footer>
 <p>Grounding: card 378's runtime scale is the Lean's runtimeScale n = n f(n) with f(n) = (ln ln(n+16))^2 / sqrt(ln(n+16))
 (openai/math statement revision 7ef5c0cc5ca4b0e072b7a050fca09ab24bc6fa3a); the theorem gives A only existentially. The
-A &gt;= 258 reading is a source reading of that revision, not a build. The measured lines and the impostor's outcomes are
+A &gt;= 258 reading is a source reading of that revision, not a build; its derivation and provenance are on <a href="eth_a_threshold.html">eth_a_threshold.html</a>, which this page does not restate. The measured lines and the impostor's outcomes are
 Fixpoint's run results, hard-coded here. Nothing is loaded from elsewhere.</p>
 </footer>
 </main>
@@ -184,7 +184,7 @@ const DATA = (function () {
     },
     measuredScope: "These measured lines establish nothing about other backdoor notions or about every formula: they are minimum sizes, or one heuristic's width, on sampled random 3-CNF at ratio 4.26 only.",
     s378: { objective: "count", label: "k = A n f(n): 378 runtime scale (analogy, not a count of exception clauses). f(n) = (ln ln(n+16))^2 / sqrt(ln(n+16)), natural logs, the +16 kept; A is an illustrative slider (default 1), the theorem gives A only existentially." },
-    construct: { A: 258, objective: "count", label: "k = 258 n f(n): what this proof constructs, A >= 258 (a lower bound, not an exact A; 256 = 8 x 32 analysis constant plus 1 + At, At >= 1; source reading of openai/math 7ef5c0cc5, not built)." },
+    construct: { A: 258, objective: "count", label: "k = 258 n f(n): what this proof constructs, this proof's A >= 258 (what its constants give, not best possible; the derivation is on eth_a_threshold.html)." },
     impostor: {
       provenance: "Fixpoint's runs (hard-coded run results, not rerun on this page)",
       rows: [
@@ -683,9 +683,9 @@ if (typeof document !== "undefined") (function () {
   function syncC() {
     $("construct").setAttribute("aria-pressed", String(S.construct));
     $("cNote").hidden = !S.construct;
-    $("cNote").textContent = "What this proof constructs: A >= 258 (a lower bound, not an exact A; 256 = 8 x 32 analysis constant plus 1 + At, At >= 1; source reading of openai/math 7ef5c0cc5, not built). " +
-      "At A = 258 the bound stays above brute force until about log10 n = 9.2467 x 10^9 (recomputed here: " + (M.cross(258) / 1e9).toFixed(4) + " x 10^9), far off this scale, so the plot shows an arrow there, not the crossing; a larger A pushes it further. " +
-      "And a bound is only a bound: time <= U and U > 2^n implies nothing about the real time versus 2^n.";
+    $("cNote").textContent = "What this proof constructs: this proof's A >= 258 (what its constants give, not best possible; the derivation is on eth_a_threshold.html). " +
+      "At A = 258 the curve stays above brute force until about log10 n = " + (M.cross(258) / 1e9).toFixed(4) + " x 10^9 (computed here, by bisection), far off this scale, so the plot shows an arrow there, not the crossing; a larger A pushes it further. " +
+      "Like the 378 line, this curve is a runtime scale drawn on the k axis by analogy, not a count; and a runtime bound U > 2^n would imply nothing about the real time versus 2^n.";
     syncLegend();
   }
 
@@ -699,7 +699,7 @@ if (typeof document !== "undefined") (function () {
       rows.push(R(m.short, m.objective, inside ? "measured" : "extrapolated", M.kLine(m.c, x)));
     }
     rows.push(R("378 scale, A = " + (S.preset === "critical" ? "e^2/16" : S.A.toFixed(3)), D.s378.objective, "analogy", M.k378(x, S.A)));
-    if (S.construct) rows.push(R("construct, A = 258", D.construct.objective, "lower bound on A", M.k378(x, 258)));
+    if (S.construct) rows.push(R("construct, A = 258", D.construct.objective, "this proof's A >= 258, not best possible", M.k378(x, 258)));
     $("rN").textContent = "At n = " + nText(x) + " (log10 n = " + (x < 1e4 ? x.toFixed(4) : x.toFixed(1)) + "), the P floor log2 n = " + fmtL(lf) + " bits.";
     $("tR").innerHTML = readoutTableHTML(M.rcols, rows, x, lf);
   }
@@ -753,8 +753,8 @@ if (typeof document !== "undefined") (function () {
       const xr = sx(UMAX) - 2, yr = S.view === "ceil" ? mt + 16 : sy(VW.v(M.k378(D.XMAX, 258), D.XMAX)) - 14;
       P.push({ k: "t", a: [xr, yr], b: [xr - 12, yr - 6], d: [xr - 12, yr + 6], c: CON }); L(xr - 40, yr, xr - 12, yr, CON, 2);
       if (S.view === "ceil") { const xu = sx(UMIN + 0.55 * (UMAX - UMIN)); P.push({ k: "t", a: [xu, mt + 2], b: [xu - 6, mt + 12], d: [xu + 6, mt + 12], c: CON });
-        T.push({ x: xu + 10, y: mt + 8, s: narrow ? "A >= 258: off the top" : "A >= 258 curve: about 130 n to 560 n here, off the top", c: css(CON), sz: 11, bg: true }); }
-      T.push({ x: xr - 44, y: yr + (S.view === "ceil" ? 14 : -12), s: narrow ? "below 2^n only at log10 n ~ 9.2467 x 10^9" : "A = 258: below brute force only past log10 n = 9.2467 x 10^9 (off scale)", al: "right", c: css(CON), sz: 11, bg: true });
+        T.push({ x: xu + 10, y: mt + 8, s: narrow ? "A >= 258: off the top" : "A >= 258 curve: about " + Math.round(258 * Math.min(M.fX(D.XMIN), M.fX(D.XMAX)) / 10) * 10 + " n to " + Math.round(258 * FMAX / 10) * 10 + " n here, off the top", c: css(CON), sz: 11, bg: true }); }
+      T.push({ x: xr - 44, y: yr + (S.view === "ceil" ? 14 : -12), s: narrow ? "below 2^n only at log10 n ~ " + (M.cross(258) / 1e9).toFixed(4) + " x 10^9" : "A = 258: below brute force only past log10 n = " + (M.cross(258) / 1e9).toFixed(4) + " x 10^9 (off scale)", al: "right", c: css(CON), sz: 11, bg: true });
     }
     // floor leaving the zoomed view
     if (S.view === "ceil") { const ex = fpts.findIndex(p => p[2] < VW.vmin); if (ex > 0) { const p = fpts[ex - 1];
