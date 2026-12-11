@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The p-derivation as a flow on Z/p^N</title>
+<style>
+  :root { --bg: #0d0f1a; --ink: #eef0f8; --dim: #9aa3b8; --faint: #2a3050; --gold: #f6c453; --cyan: #5fe0d8;
+    --btn: #1c2036; --btnline: #39406e; --panel: #12152488;
+    --s0: #1757ac; --s1: #257de0; --s2: #519ced; --s3: #9dc8f7; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f6f4ee; --ink: #1b1d2a; --dim: #5b6275; --faint: #d6d2c6; --gold: #a86f00; --cyan: #0f8a84;
+      --btn: #ebe8df; --btnline: #c4beae; --panel: #ffffff99;
+      --s0: #84b9f3; --s1: #338ced; --s2: #1b64be; --s3: #0e3d7e; }
+  }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Georgia, "Times New Roman", serif; }
+  main { display: flex; flex-wrap: wrap; gap: 18px; padding: 14px 16px 24px; align-items: flex-start; }
+  #stage { position: relative; flex: 1 1 560px; max-width: 760px; }
+  canvas { display: block; width: 100%; aspect-ratio: 1 / 1; touch-action: none; cursor: crosshair; }
+  #side { flex: 1 1 340px; max-width: 520px; }
+  h1 { margin: 0 0 4px; font-size: 26px; font-weight: normal; }
+  p { margin: 6px 0; font-size: 13.5px; color: var(--dim); line-height: 1.45; }
+  .g { color: var(--gold); } .c { color: var(--cyan); } .ink { color: var(--ink); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: center; }
+  .row span.l { font-size: 13px; color: var(--dim); min-width: 74px; }
+  button { background: var(--btn); color: var(--ink); border: 1px solid var(--btnline); border-radius: 6px;
+    padding: 6px 11px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--btnline); border-color: var(--gold); }
+  #legend { font-size: 13px; margin: 8px 0; }
+  #legend div { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+  #legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+  #readout { font-size: 13.5px; line-height: 1.5; min-height: 130px; border-left: 3px solid var(--btnline);
+    padding: 6px 10px; margin: 10px 0; background: var(--panel); }
+  #readout b { font-weight: normal; color: var(--gold); }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+  .spec { border: 1px dashed var(--btnline); padding: 6px 10px; border-radius: 6px; }
+  #err { background: #5a1020; color: #fff; padding: 12px; border-radius: 6px; display: none; font: 14px monospace; margin: 8px 16px; }
+</style>
+</head>
+<body>
+<div id="err"></div>
+<main>
+  <div id="stage"><canvas id="c" aria-label="Radial p-adic tree of residues with arrows x to x^p; gold threads mark the Teichmuller points"></canvas></div>
+  <div id="side">
+    <h1>The p-derivation as a flow on Z/p<sup>N</sup></h1>
+    <div class="row"><span class="l">prime p</span><span id="bp"></span></div>
+    <div class="row"><span class="l">N</span><span id="bN"></span></div>
+    <div class="row"><span class="l">colour by</span>
+      <button id="mV" aria-pressed="true">v<sub>p</sub>(&delta;<sub>p</sub> x)</button>
+      <button id="mS" aria-pressed="false">steps to a Teichm&uuml;ller point</button></div>
+    <div class="row"><span class="l">arrows</span><button id="bAll" aria-pressed="true">all x &rarr; x<sup>p</sup></button></div>
+    <div id="legend"></div>
+    <div id="readout"></div>
+    <p class="ink" id="facts"></p>
+    <p>Ring k of the tree is Z/p<sup>k</sup>: each residue's p children are its lifts, and the rim holds the
+    residues mod p<sup>N+1</sup>, the precision at which &delta;<sub>p</sub>(x) = (x &minus; x<sup>p</sup>)/p is defined mod p<sup>N</sup>.
+    Each arrow is one step of the Frobenius lift x &rarr; x<sup>p</sup>, bent through the deepest node that x and x<sup>p</sup> share.
+    That node sits on ring v<sub>p</sub>(x &minus; x<sup>p</sup>) = v<sub>p</sub>(&delta;<sub>p</sub> x) + 1, so an arrow that hugs the rim
+    is p-adically short and &delta;<sub>p</sub> is highly divisible there; an arrow that dives to ring 1 has &delta;<sub>p</sub>(x) a unit.
+    The <span class="g">gold threads</span> are the Teichm&uuml;ller points, x<sup>p</sup> = x, exactly one above each residue mod p
+    (Hensel): there the arrow is a loop and &delta;<sub>p</sub> vanishes. That is the role p-th powers play for d/dt in characteristic p:
+    d/dt kills exactly the image of Frobenius, F<sub>p</sub>[t<sup>p</sup>], and Mason&ndash;Stothers fails exactly on those;
+    &delta;<sub>p</sub> kills exactly the fixed points of the Frobenius lift. The difference is size: the char-p constants are a whole
+    subring, the constants of &delta;<sub>p</sub> are p points at every level, and not closed under addition, because of the
+    Witt carry &delta;<sub>2</sub>(a + b) = &delta;<sub>2</sub>(a) + &delta;<sub>2</sub>(b) &minus; ab.
+    Hover a rim residue for its orbit; click to pin it.</p>
+    <p class="spec"><span class="ink">Speculative, and labelled so:</span> reading the Teichm&uuml;ller points as the &ldquo;Frobenius
+    images&rdquo; on which a Z-version of Mason&ndash;Stothers would degenerate is today's debate framing, not a theorem. Everything
+    else on this page is computed, and the page checks its numbers against an embedded table before it draws
+    (tools/check_pderivation_visuals.py recomputes that table independently).</p>
+  </div>
+</main>
+<script type="application/json" id="expected">{"2,1":{"teich":[0,1],"hv":[2,2],"hs":[2,2],"digest":751198747,"fibre":true,"unitMismatch":0},"2,2":{"teich":[0,1],"hv":[4,2,2],"hs":[2,4,2],"digest":539289241,"fibre":true,"unitMismatch":2},"2,3":{"teich":[0,1],"hv":[8,4,2,2],"hs":[2,6,8,0],"digest":569405904,"fibre":true,"unitMismatch":4},"2,4":{"teich":[0,1],"hv":[16,8,4,2,2],"hs":[2,6,8,16,0],"digest":293287730,"fibre":true,"unitMismatch":8},"3,1":{"teich":[0,1,8],"hv":[6,3],"hs":[3,6],"digest":46291020,"fibre":true,"unitMismatch":0},"3,2":{"teich":[0,1,26],"hv":[18,6,3],"hs":[3,12,12],"digest":752092712,"fibre":true,"unitMismatch":0},"3,3":{"teich":[0,1,80],"hv":[54,18,6,3],"hs":[3,12,30,36],"digest":927898335,"fibre":true,"unitMismatch":0},"3,4":{"teich":[0,1,242],"hv":[162,54,18,6,3],"hs":[3,30,66,36,108],"digest":33007496,"fibre":true,"unitMismatch":0},"5,1":{"teich":[0,1,7,18,24],"hv":[20,5],"hs":[5,20],"digest":739056566,"fibre":true,"unitMismatch":0},"5,2":{"teich":[0,1,57,68,124],"hv":[100,20,5],"hs":[5,40,80],"digest":678818277,"fibre":true,"unitMismatch":0},"5,3":{"teich":[0,1,182,443,624],"hv":[500,100,20,5],"hs":[5,140,80,400],"digest":824516336,"fibre":true,"unitMismatch":0},"5,4":{"teich":[0,1,1068,2057,3124],"hv":[2500,500,100,20,5],"hs":[5,640,80,400,2000],"digest":531556192,"fibre":true,"unitMismatch":0},"7,1":{"teich":[0,1,18,19,30,31,48],"hv":[42,7],"hs":[7,42],"digest":689015488,"fibre":true,"unitMismatch":0},"7,2":{"teich":[0,1,18,19,324,325,342],"hv":[294,42,7],"hs":[7,84,252],"digest":796045183,"fibre":true,"unitMismatch":0},"7,3":{"teich":[0,1,1047,1048,1353,1354,2400],"hv":[2058,294,42,7],"hs":[7,378,252,1764],"digest":497507253,"fibre":true,"unitMismatch":0},"7,4":{"teich":[0,1,1353,1354,15453,15454,16806],"hv":[14406,2058,294,42,7],"hs":[7,2436,252,1764,12348],"digest":671455611,"fibre":true,"unitMismatch":0}}</script>
+<script id="math">
+"use strict";
+/* the mathematics, no drawing: x -> x^p and delta_p on Z/p^(N+1) */
+const FLOW = (function () {
+  function vp(n, p) { let k = 0; while (n % p === 0) { n /= p; k++; } return k; }
+  function powmod(b, e, m) { let r = 1 % m; b %= m; while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; } return r; }
+  function table(p, N) {
+    const M = p ** (N + 1);
+    const fx = new Int32Array(M), d = new Int32Array(M), v = new Int32Array(M), st = new Int32Array(M);
+    for (let x = 0; x < M; x++) {
+      fx[x] = powmod(x, p, M);
+      const dd = ((x - fx[x]) % M + M) % M / p;          // delta_p(x) mod p^N, from x - x^p mod p^(N+1)
+      d[x] = dd; v[x] = dd === 0 ? N : vp(dd, p);
+    }
+    for (let x = 0; x < M; x++) { let y = x, k = 0; while (fx[y] !== y) { y = fx[y]; k++; } st[x] = k; }
+    const teich = [], hv = new Array(N + 1).fill(0), hs = new Array(N + 1).fill(0), fib = new Int32Array(p ** N);
+    let digest = 0, unitMismatch = 0;
+    for (let x = 0; x < M; x++) {
+      if (fx[x] === x) teich.push(x);
+      hv[v[x]]++; hs[st[x]]++; fib[d[x]]++;
+      for (const val of [fx[x], d[x], v[x], st[x]]) digest = (digest * 31 + val) % 1000000007;
+      if (x % p !== 0 && st[x] !== N - v[x]) unitMismatch++;
+    }
+    const fibre = fib.every(n => n === p);
+    return { p, N, M, fx, d, v, st, teich, hv, hs, digest, fibre, unitMismatch };
+  }
+  return { table, powmod, vp };
+})();
+</script>
+<script>
+"use strict";
+(function () {
+  const err = document.getElementById("err");
+  function fail(msg) { err.style.display = "block"; err.textContent = "Refusing to draw: " + msg; throw new Error(msg); }
+  let EXPECTED;
+  try { EXPECTED = JSON.parse(document.getElementById("expected").textContent); } catch (e) { fail("embedded table missing"); }
+  const cache = {};
+  function get(p, N) {
+    const key = p + "," + N;
+    if (!cache[key]) {
+      const t = FLOW.table(p, N), e = EXPECTED[key];
+      const same = e && JSON.stringify([t.teich, t.hv, t.hs, t.digest, t.fibre, t.unitMismatch]) ===
+        JSON.stringify([e.teich, e.hv, e.hs, e.digest, e.fibre, e.unitMismatch]);
+      if (!same) fail("live computation for p=" + p + ", N=" + N + " differs from the checked table");
+      cache[key] = t;
+    }
+    return cache[key];
+  }
+  for (const k of Object.keys(EXPECTED)) { const [p, N] = k.split(",").map(Number); get(p, N); } // check all 16 up front
+
+  const state = { p: 5, N: 2, mode: "v", all: true, hover: null, pin: null };
+  const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+  let S = 0, dpr = 1, R = 0, layer = null, layerKey = "";
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const sup = n => String(n).split("").map(ch => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+ch]).join("");
+
+  function buttons(id, vals, keyName) {
+    const host = document.getElementById(id);
+    for (const val of vals) {
+      const b = document.createElement("button"); b.textContent = val; b.setAttribute("aria-pressed", String(state[keyName] === val));
+      b.onclick = () => { state[keyName] = val; state.pin = null; state.hover = null;
+        for (const o of host.children) o.setAttribute("aria-pressed", String(o === b));
+        const M = state.p ** (state.N + 1); state.all = M <= 3125;
+        document.getElementById("bAll").setAttribute("aria-pressed", String(state.all)); redraw(true); };
+      host.appendChild(b);
+    }
+  }
+  buttons("bp", [2, 3, 5, 7], "p"); buttons("bN", [1, 2, 3, 4], "N");
+  const mV = document.getElementById("mV"), mS = document.getElementById("mS"), bAll = document.getElementById("bAll");
+  mV.onclick = () => { state.mode = "v"; mV.setAttribute("aria-pressed", "true"); mS.setAttribute("aria-pressed", "false"); redraw(true); };
+  mS.onclick = () => { state.mode = "s"; mS.setAttribute("aria-pressed", "true"); mV.setAttribute("aria-pressed", "false"); redraw(true); };
+  bAll.onclick = () => { state.all = !state.all; bAll.setAttribute("aria-pressed", String(state.all)); redraw(true); };
+
+  /* class -> colour. v mode: class v in 0..N, N = Teichmuller (gold). steps mode: class s in 0..N, 0 = Teichmuller. */
+  function ramp(n) { const r = [css("--s0"), css("--s1"), css("--s2"), css("--s3")];
+    return [[r[2]], [r[0], r[3]], [r[0], r[2], r[3]], r][n - 1]; }
+  function classOf(t, x) { return state.mode === "v" ? t.v[x] : t.st[x]; }
+  function colourOf(t, cls) {
+    const N = t.N, r = ramp(N);
+    if (state.mode === "v") return cls === N ? css("--gold") : r[cls];
+    return cls === 0 ? css("--gold") : r[N - cls];       // fewer steps = brighter, matching N - v on units
+  }
+
+  /* geometry: digit-reversed angular order puts each residue's lifts in one contiguous arc */
+  function frac(r, k, p) { let f = 0, s = 1 / p; for (let i = 0; i < k; i++) { f += (r % p) * s; r = Math.floor(r / p); s /= p; } return f + p ** -k / 2; }
+  function ringR(k, N) { return R * 0.84 * k / (N + 1); }
+  function pos(r, k, t) { const a = -Math.PI / 2 + 2 * Math.PI * frac(r, k, t.p), rr = ringR(k, t.N);
+    return [S / 2 + rr * Math.cos(a), S / 2 + rr * Math.sin(a)]; }
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1; const w = canvas.clientWidth;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(w * dpr); S = canvas.width; R = S / 2 - 14 * dpr; redraw(true);
+  }
+
+  function arrow(c, t, x, colour, width, alpha) {
+    const a = pos(x, t.N + 1, t);
+    c.globalAlpha = alpha; c.strokeStyle = colour; c.fillStyle = colour; c.lineWidth = width;
+    if (t.fx[x] === x) { c.beginPath(); c.arc(a[0], a[1], 5 * dpr, 0, 2 * Math.PI); c.stroke(); c.globalAlpha = 1; return; }
+    const b = pos(t.fx[x], t.N + 1, t), L = t.v[x] + 1, m = pos(x % (t.p ** L), L, t);
+    c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(m[0], m[1], b[0], b[1]); c.stroke();
+    const ang = Math.atan2(b[1] - m[1], b[0] - m[0]), h = (3 + 2.2 * width) * dpr;
+    c.beginPath(); c.moveTo(b[0], b[1]);
+    c.lineTo(b[0] - h * Math.cos(ang - 0.4), b[1] - h * Math.sin(ang - 0.4));
+    c.lineTo(b[0] - h * Math.cos(ang + 0.4), b[1] - h * Math.sin(ang + 0.4)); c.closePath(); c.fill();
+    c.globalAlpha = 1;
+  }
+
+  function buildLayer(t) {
+    const L = document.createElement("canvas"); L.width = S; L.height = S; const c = L.getContext("2d");
+    const { p, N, M } = t;
+    // tree edges
+    c.strokeStyle = css("--faint"); c.lineWidth = Math.max(0.5, (M > 3000 ? 0.4 : 1) * dpr);
+    c.beginPath();
+    for (let k = 1; k <= N + 1; k++) { const pk = p ** k, pk1 = p ** (k - 1);
+      for (let r = 0; r < pk; r++) { const a = pos(r % pk1, k - 1, t), b = pos(r, k, t); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); } }
+    c.stroke();
+    // rim band coloured by class
+    const r0 = R * 0.87, r1 = R;
+    for (let x = 0; x < M; x++) {
+      const f = frac(x, N + 1, p), w = 2 * Math.PI / M, a = -Math.PI / 2 + 2 * Math.PI * f;
+      c.fillStyle = colourOf(t, classOf(t, x)); c.beginPath();
+      c.arc(S / 2, S / 2, r1, a - w / 2, a + w / 2 + (M > 400 ? 0.002 : 0)); c.arc(S / 2, S / 2, r0, a + w / 2, a - w / 2, true); c.closePath(); c.fill();
+    }
+    if (M <= 400) { c.strokeStyle = css("--bg"); c.lineWidth = 1.5 * dpr;     // surface gap between wedges
+      for (let x = 0; x < M; x++) { const a = -Math.PI / 2 + 2 * Math.PI * (frac(x, N + 1, p) + 0.5 / M);
+        c.beginPath(); c.moveTo(S / 2 + r0 * Math.cos(a), S / 2 + r0 * Math.sin(a)); c.lineTo(S / 2 + r1 * Math.cos(a), S / 2 + r1 * Math.sin(a)); c.stroke(); } }
+    // all arrows, coloured by class
+    if (state.all) { const w = M > 3000 ? 0.35 : M > 400 ? 0.6 : 1.1, al = M > 3000 ? 0.18 : M > 400 ? 0.35 : 0.75;
+      for (let x = 0; x < M; x++) if (t.fx[x] !== x) arrow(c, t, x, colourOf(t, classOf(t, x)), w, al); }
+    // gold Teichmuller threads
+    c.strokeStyle = css("--gold"); c.lineWidth = 2.6 * dpr;
+    for (const w of t.teich) { c.beginPath(); for (let k = 1; k <= N + 1; k++) { const a = pos(w % p ** (k - 1), k - 1, t), b = pos(w % p ** k, k, t);
+      if (k === 1) c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); } c.stroke();
+      const q = pos(w, N + 1, t); c.beginPath(); c.arc(q[0], q[1], 4 * dpr, 0, 2 * Math.PI); c.fillStyle = css("--gold"); c.fill(); }
+    // nodes for small trees, labels on ring 1
+    c.fillStyle = css("--dim"); c.font = (11 * dpr) + "px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle";
+    for (let r = 0; r < p; r++) { const q = pos(r, 1, t), a = -Math.PI / 2 + 2 * Math.PI * frac(r, 1, p);
+      c.fillText(String(r), q[0] + 14 * dpr * Math.cos(a + Math.PI / 2) , q[1] + 14 * dpr * Math.sin(a + Math.PI / 2)); }
+    return L;
+  }
+
+  function orbit(t, x) { const o = [x]; while (t.fx[o[o.length - 1]] !== o[o.length - 1] && o.length < 40) o.push(t.fx[o[o.length - 1]]); return o; }
+  function digits(x, p, n) { const d = []; for (let i = 0; i < n; i++) { d.push(x % p); x = Math.floor(x / p); } return d; }
+
+  function redraw(full) {
+    if (!S) return;
+    const t = get(state.p, state.N), key = [state.p, state.N, state.mode, state.all, S, css("--bg")].join("|");
+    if (full || key !== layerKey) { layer = buildLayer(t); layerKey = key; legend(t); facts(t); }
+    ctx.clearRect(0, 0, S, S); ctx.drawImage(layer, 0, 0);
+    const sel = state.pin ?? state.hover;
+    if (sel && sel.k === t.N + 1) {
+      const o = orbit(t, sel.r);
+      for (const x of o) arrow(ctx, t, x, css("--ink"), 2.2, 1);
+      for (const x of o) { const q = pos(x, t.N + 1, t); ctx.beginPath(); ctx.arc(q[0], q[1], 5 * dpr, 0, 2 * Math.PI);
+        ctx.fillStyle = colourOf(t, classOf(t, x)); ctx.fill(); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = css("--ink"); ctx.stroke(); }
+    } else if (sel) {
+      const q = pos(sel.r, sel.k, t); ctx.beginPath(); ctx.arc(q[0], q[1], 6 * dpr, 0, 2 * Math.PI); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = css("--ink"); ctx.stroke();
+    }
+    readout(t, sel);
+  }
+
+  function legend(t) {
+    const N = t.N, rows = [];
+    if (state.mode === "v") {
+      for (let v = 0; v <= N; v++) rows.push([colourOf(t, v), v === N ? "&delta;<sub>p</sub>(x) &equiv; 0 mod p" + sup(N) + " (Teichm&uuml;ller)" : "v<sub>p</sub>(&delta;<sub>p</sub> x) = " + v, t.hv[v]]);
+    } else {
+      for (let s = 0; s <= N; s++) rows.push([colourOf(t, s), s === 0 ? "0 steps (Teichm&uuml;ller)" : s + (s === 1 ? " step" : " steps"), t.hs[s]]);
+    }
+    document.getElementById("legend").innerHTML = rows.map(([c, l, n]) =>
+      `<div><i style="background:${c}"></i><span>${l}</span><span style="color:var(--dim)">&nbsp;&middot; ${n} of ${t.M}</span></div>`).join("");
+  }
+
+  function facts(t) {
+    const { p, N } = t;
+    let s = `Teichm&uuml;ller points mod ${p}${sup(N + 1)}: <span class="g">{${t.teich.join(", ")}}</span>, one over each residue mod ${p}. `;
+    s += `&delta;<sub>${p}</sub>: Z/${p}${sup(N + 1)} &rarr; Z/${p}${sup(N)} is exactly ${p}-to-1 (x &minus; x<sup>${p}</sup> carries each residue disc mod ${p} isometrically onto ${p}Z<sub>${p}</sub>), `;
+    s += `so the class counts above are the valuation law of a uniformly random residue mod ${p}${sup(N)}. `;
+    s += p === 2 ? (t.unitMismatch ? `At p = 2 the two colourings differ on ${t.unitMismatch} units, the x &equiv; 3 mod 4 (x<sup>2</sup> jumps to 1 mod 8). `
+      : `At this N the two colourings agree on units. `)
+      : `On units, steps = N &minus; v<sub>p</sub>(&delta;<sub>p</sub> x), so switching colourings repaints only the multiples of ${p}. `;
+    document.getElementById("facts").innerHTML = s;
+  }
+
+  function readout(t, sel) {
+    const el = document.getElementById("readout"), { p, N } = t;
+    if (!sel) { el.innerHTML = `<span style="color:var(--dim)">Hover a residue on the rim (or a node on an inner ring).</span>`; return; }
+    if (sel.k === N + 1) {
+      const x = sel.r, o = orbit(t, x), mod = `${p}${sup(N + 1)}`;
+      el.innerHTML = `<b>x = ${x}</b> mod ${mod} &nbsp;<span style="color:var(--dim)">(base-${p} digits, lowest first: ${digits(x, p, N + 1).join(" ")})</span><br>` +
+        `x<sup>${p}</sup> &equiv; ${t.fx[x]} mod ${mod}; &nbsp;v<sub>${p}</sub>(x) = ${x === 0 ? "&ge; " + (N + 1) : FLOW.vp(x, p)}<br>` +
+        `&delta;<sub>${p}</sub>(x) &equiv; ${t.d[x]} mod ${p}${sup(N)}: ` +
+        (t.fx[x] === x ? `<span class="g">zero, a Teichm&uuml;ller point</span>` : `v<sub>${p}</sub>(&delta;<sub>${p}</sub> x) = ${t.v[x]}, so the arrow bends through ring ${t.v[x] + 1}`) + `<br>` +
+        `steps to a Teichm&uuml;ller point: ${t.st[x]} &nbsp;(${o.join(" &rarr; ")})` +
+        (state.pin ? `<br><span style="color:var(--dim)">pinned; click again to release</span>` : "");
+    } else {
+      const k = sel.k, r = sel.r, w = t.teich.find(w => w % p ** k === r);
+      el.innerHTML = `<b>node ${r} mod ${p}${sup(k)}</b> (ring ${k}), its ${p} children are ${Array.from({ length: p }, (_, j) => r + j * p ** k).join(", ")} mod ${p}${sup(k + 1)}<br>` +
+        (w !== undefined ? `contains the Teichm&uuml;ller point <span class="g">${w}</span> (r<sup>${p}</sup> &equiv; r mod ${p}${sup(k)})` : `contains no Teichm&uuml;ller point (r<sup>${p}</sup> &ne; r mod ${p}${sup(k)})`);
+    }
+  }
+
+  function pick(ev) {
+    const b = canvas.getBoundingClientRect(), x = (ev.clientX - b.left) * dpr - S / 2, y = (ev.clientY - b.top) * dpr - S / 2;
+    const t = get(state.p, state.N), rho = Math.hypot(x, y);
+    let f = (Math.atan2(y, x) + Math.PI / 2) / (2 * Math.PI); f -= Math.floor(f);
+    let k;
+    if (rho > R * 1.02) return null;
+    if (rho > ringR(t.N + 0.5, t.N)) k = t.N + 1; else { k = Math.round(rho / ringR(1, t.N)); if (k < 1) return null; }
+    const n = Math.min(t.p ** k - 1, Math.floor(f * t.p ** k));      // position in digit-reversed order
+    let r = 0, j = n; for (let i = 0; i < k; i++) { r = r * t.p + (j % t.p); j = Math.floor(j / t.p); } // reverse digits
+    return { k, r };
+  }
+  canvas.addEventListener("pointermove", ev => { state.hover = pick(ev); redraw(false); });
+  canvas.addEventListener("pointerleave", () => { state.hover = null; redraw(false); });
+  canvas.addEventListener("click", ev => { const s = pick(ev);
+    state.pin = (state.pin && s && state.pin.k === s.k && state.pin.r === s.r) ? null : s; redraw(false); });
+  window.addEventListener("resize", resize);
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => redraw(true));
+  resize();
+})();
+</script>
+</body>

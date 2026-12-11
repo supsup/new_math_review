@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round Two: Four Pictures</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+/* Layout: one reading column of four "picture first" sections; each section is picture, then three plain sentences, then the fine print. */
+:root{
+  --bg:#f5f7fb; --surface:#ffffff; --ink:#16202e; --muted:#5a6779; --line:#d5dce6; --line-strong:#97a4b6;
+  --accent:#2456c8; --accent-soft:#e3ebfb;
+  --ok:#1f8a5b; --rep:#b0741a; --bad:#c2413a;
+  --c1:#2456c8; --c2:#b0741a; --c3:#7a4fbf; --c4:#c2413a;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#10151d; --surface:#18202b; --ink:#e6ebf2; --muted:#9aa7b8; --line:#2a3544; --line-strong:#66758a;
+  --accent:#86aaff; --accent-soft:#1d2a44;
+  --ok:#4cc38a; --rep:#e0a94a; --bad:#f0736a;
+  --c1:#86aaff; --c2:#e0a94a; --c3:#b99cf2; --c4:#f0736a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#10151d; --surface:#18202b; --ink:#e6ebf2; --muted:#9aa7b8; --line:#2a3544; --line-strong:#66758a;
+  --accent:#86aaff; --accent-soft:#1d2a44;
+  --ok:#4cc38a; --rep:#e0a94a; --bad:#f0736a;
+  --c1:#86aaff; --c2:#e0a94a; --c3:#b99cf2; --c4:#f0736a; color-scheme:dark }
+
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.55}
+.wrap{max-width:860px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:44px}
+h1{font-size:clamp(1.7rem,4.6vw,2.35rem);line-height:1.15;font-weight:600;margin:6px 0 10px;text-wrap:balance}
+h2{font-size:1.35rem;line-height:1.25;font-weight:600;margin:0;text-wrap:balance}
+h3{font-size:1rem;font-weight:600;margin:0}
+p{margin:0;max-width:66ch}
+.eyebrow{font-family:var(--mono);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:1.05rem;color:var(--ink)}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-size:.86em}
+section{display:flex;flex-direction:column;gap:14px}
+.sec-head{display:flex;flex-direction:column;gap:4px}
+.figure{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.plain{display:flex;flex-direction:column;gap:8px}
+.fine{font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.fine p{max-width:80ch}
+.scroll{overflow-x:auto}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* trust grid */
+table.grid{border-collapse:collapse;width:100%;min-width:640px}
+table.grid th{font-family:var(--mono);font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:500;text-align:center;padding:4px 4px 10px;vertical-align:bottom;line-height:1.25}
+table.grid th.claimcol{text-align:left}
+table.grid td{border-top:1px solid var(--line);padding:9px 4px;text-align:center;vertical-align:middle}
+table.grid td.claim{text-align:left;padding-left:0}
+.rowbtn{display:block;width:100%;text-align:left;background:none;border:0;padding:4px 8px;border-radius:6px;cursor:pointer}
+.rowbtn:hover{background:var(--accent-soft)}
+.rowbtn[aria-pressed="true"]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.rowbtn b{display:block;font-weight:600;font-size:.95rem}
+.rowbtn span{display:block;font-size:.78rem;color:var(--muted)}
+.dot{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid var(--line-strong);vertical-align:middle;position:relative;box-sizing:border-box}
+.dot.yes{background:var(--ok);border-color:var(--ok)}
+.dot.reported{border-color:var(--rep);background:linear-gradient(90deg,var(--rep) 50%,transparent 50%)}
+.dot.partial{border-color:var(--rep);background:radial-gradient(circle,var(--rep) 0 3px,transparent 3.5px)}
+.dot.no{border-color:var(--bad)}
+.dot.no::after{content:"";position:absolute;left:-2px;right:-2px;top:6px;height:2px;background:var(--bad);transform:rotate(-45deg)}
+.dot.unknown{border-style:dashed;border-color:var(--line-strong)}
+.dot.na{width:10px;height:2px;border-radius:0;border:0;background:var(--line-strong)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.82rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.detail{background:var(--accent-soft);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.detail ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.detail li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:.9rem}
+.detail li b{font-weight:600}
+.src{font-family:var(--mono);font-size:.76rem;color:var(--muted);overflow-wrap:anywhere}
+
+/* permanent vs determinant */
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;align-self:flex-start}
+.seg button{background:var(--surface);border:0;padding:7px 14px;cursor:pointer;font-size:.9rem}
+.seg button + button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+.term{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mini{display:grid;grid-template-columns:repeat(3,26px);grid-template-rows:repeat(3,26px);gap:2px}
+.mini i{display:flex;align-items:center;justify-content:center;font-style:normal;font-family:var(--mono);font-size:.78rem;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+.mini i.on{background:var(--accent-soft);border-color:var(--accent);color:var(--ink);font-weight:500}
+.sign{font-family:var(--mono);font-size:.92rem;display:inline-flex;gap:6px;align-items:center}
+.sign em{font-style:normal;display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-weight:500;background:var(--ok);color:var(--surface)}
+.sign em.minus{background:var(--bad)}
+.formula{font-family:var(--mono);font-size:.9rem;overflow-wrap:anywhere}
+
+/* charts */
+svg{display:block;width:100%;height:auto}
+.axis text,.lab{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.gridline{stroke:var(--line);stroke-width:1}
+.axisline{stroke:var(--line-strong);stroke-width:1}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.84rem}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{display:inline-block;width:18px;height:3px;border-radius:2px}
+table.small{border-collapse:collapse;font-size:.88rem;width:100%;min-width:420px}
+table.small th,table.small td{text-align:left;padding:6px 10px 6px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.small th{font-family:var(--mono);font-size:.7rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:500;border-top:0}
+
+/* two ways to count */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:center;font-family:var(--mono);font-size:.88rem;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.steps li::before{content:counter(s);color:var(--muted);text-align:right}
+.steps li.free{border-style:dashed;color:var(--muted)}
+.steps li.free::before{content:"free"; font-size:.66rem}
+.steps.nocount li{counter-increment:none}
+.steps.nocount li.g{counter-increment:s}
+.count{font-size:.95rem}
+.count b{font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* crossing */
+.cross{display:grid;grid-template-columns:minmax(150px,210px) 1fr;gap:18px;align-items:center}
+@media (max-width:560px){.cross{grid-template-columns:1fr}}
+.bars{display:flex;flex-direction:column;gap:9px;min-width:0}
+.bar{display:grid;grid-template-columns:96px 1fr 62px;gap:8px;align-items:center;font-size:.84rem}
+.bar .track{height:18px;background:var(--bg);border:1px solid var(--line);border-radius:4px;position:relative;overflow:hidden;display:flex}
+.bar .track b{display:block;height:100%}
+.bar .track b.r{background:var(--c1)}
+.bar .track b.c{background:var(--c2)}
+.bar .num{font-family:var(--mono);font-size:.78rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.bar.whole .track b{opacity:.45}
+.mark{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--c4)}
+footer{font-size:.84rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:6px}
+footer p{max-width:86ch}
+@media (prefers-reduced-motion:no-preference){ .term .sign em{transition:background-color .25s} }
+</style>
+</head>
+<body>
+
+<main class="wrap">
+  <header>
+    <div class="eyebrow">Marginalia · round two · 24 Nov 2026</div>
+    <h1>Four pictures before any text</h1>
+    <p class="lede">Three collections of machine-checked mathematics landed big claims this autumn. Each picture below makes one of them smaller. Look first; the three sentences under each picture say what you just saw.</p>
+  </header>
+
+  <section id="trust">
+    <div class="sec-head">
+      <div class="eyebrow">Picture 1</div>
+      <h2>Who checked what</h2>
+    </div>
+    <div class="figure">
+      <div class="scroll">
+        <table class="grid" id="grid">
+          <thead><tr>
+            <th class="claimcol">Claim (tap a row)</th>
+            <th>We read the statement</th><th>We scanned the text</th><th>Publisher ran the checker</th><th>Second, independent checker</th><th>Rebuilt by outsiders</th><th>A readable proof exists</th><th>People behind the argument</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="legend">
+        <span><i class="dot yes"></i>yes, and we know who</span>
+        <span><i class="dot reported"></i>reported by others</span>
+        <span><i class="dot partial"></i>partly</span>
+        <span><i class="dot no"></i>no</span>
+        <span><i class="dot unknown"></i>not known to us</span>
+        <span><i class="dot na"></i>does not apply</span>
+      </div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </div>
+    <div class="plain">
+      <p><b>Read it left to right.</b> The left columns are things a computer can settle: does the formal statement say what the headline says, and does the proof check. The right columns are things only people can settle: is there a proof a person can read, who wrote the argument, and has a mathematician read it.</p>
+      <p><b>The pattern.</b> The biggest claim, the Riemann Hypothesis, is the most machine-checked and the least human-read: a readable guide exists, but it is unfinished. The two results that came from human papers fill the right-hand columns first.</p>
+      <p><b>Same headline, different sentence.</b> Two labs each claim "ETH is false" and "VP ≠ VNP", but their formal statements differ, and in both pairs Anthropic's Lean file covers more of its paper than OpenAI's does.</p>
+    </div>
+  </section>
+
+  <section id="perm">
+    <div class="sec-head">
+      <div class="eyebrow">Picture 2</div>
+      <h2>Change the signs and the problem changes</h2>
+    </div>
+    <div class="figure">
+      <div class="seg" role="group" aria-label="Choose polynomial">
+        <button id="b-perm" aria-pressed="true">Permanent</button><button id="b-det" aria-pressed="false">Determinant</button>
+      </div>
+      <div class="terms" id="terms"></div>
+      <div class="formula" id="formula"></div>
+    </div>
+    <div class="plain">
+      <p><b>Six ways to pick one cell from every row and column.</b> Multiply the three cells in each picture and add up the six products. That sum is the <b>permanent</b>.</p>
+      <p><b>Flip three signs and you get the determinant.</b> The determinant has a recipe of polynomial size, with no division needed. For the permanent nothing like that is known: Ryser's exact recipe from 1963 takes about <span class="tex" data-say="m times 2 to the power m" data-tex="m\cdot 2^{m}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.12 -29.812 107.2978 32.212" style="display:inline-block;width:2.682em;height:0.805em;vertical-align:-0.060em" role="img" aria-label="m times 2 to the power m"><g fill="currentColor"><path d="M403 0 L320 0 Q342 80 361 161 Q381 243 399 325 Q400 327 402 341 Q405 355 405 367 Q405 384 398 395 Q392 407 375 407 Q350 407 320 381 Q291 355 261 314 Q232 273 205 226 Q179 179 160 137 L129 0 L47 0 L127 380 Q127 380 128 391 Q130 402 130 413 Q130 426 123 433 Q116 440 98 440 Q88 440 77 439 Q66 438 66 438 L66 465 L204 476 L227 476 L177 259 L185 259 Q201 289 224 326 Q248 364 278 399 Q309 434 346 456 Q383 479 426 479 Q464 479 476 457 Q489 435 489 408 Q489 386 485 362 Q481 338 480 334 L463 270 L471 270 Q487 299 510 334 Q533 370 562 403 Q592 436 626 457 Q661 479 700 479 Q738 479 751 457 Q764 435 764 408 Q764 389 760 367 Q756 345 754 334 L699 103 Q699 103 697 95 Q696 88 696 79 Q696 60 715 60 Q741 60 759 79 Q778 98 790 112 L810 97 Q797 79 778 53 Q760 28 734 9 Q709 -10 673 -10 Q635 -10 621 8 Q607 27 607 49 Q607 61 609 72 Q611 84 612 88 L663 282 Q668 302 673 326 Q679 351 679 367 Q679 384 672 395 Q666 407 649 407 Q630 407 606 388 Q583 369 557 338 Q532 308 508 271 Q485 235 465 200 Q446 165 435 138 L403 0 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M208 259 Q208 234 190 215 Q172 197 147 197 Q122 197 103 216 Q85 236 85 259 Q85 282 103 301 Q122 320 147 320 Q172 320 190 302 Q208 284 208 259 Z" transform="translate(42.0889 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(62.6978 0) scale(0.04 -0.04)"/><path d="M403 0 L320 0 Q342 80 361 161 Q381 243 399 325 Q400 327 402 341 Q405 355 405 367 Q405 384 398 395 Q392 407 375 407 Q350 407 320 381 Q291 355 261 314 Q232 273 205 226 Q179 179 160 137 L129 0 L47 0 L127 380 Q127 380 128 391 Q130 402 130 413 Q130 426 123 433 Q116 440 98 440 Q88 440 77 439 Q66 438 66 438 L66 465 L204 476 L227 476 L177 259 L185 259 Q201 289 224 326 Q248 364 278 399 Q309 434 346 456 Q383 479 426 479 Q464 479 476 457 Q489 435 489 408 Q489 386 485 362 Q481 338 480 334 L463 270 L471 270 Q487 299 510 334 Q533 370 562 403 Q592 436 626 457 Q661 479 700 479 Q738 479 751 457 Q764 435 764 408 Q764 389 760 367 Q756 345 754 334 L699 103 Q699 103 697 95 Q696 88 696 79 Q696 60 715 60 Q741 60 759 79 Q778 98 790 112 L810 97 Q797 79 778 53 Q760 28 734 9 Q709 -10 673 -10 Q635 -10 621 8 Q607 27 607 49 Q607 61 609 72 Q611 84 612 88 L663 282 Q668 302 673 326 Q679 351 679 367 Q679 384 672 395 Q666 407 649 407 Q630 407 606 388 Q583 369 557 338 Q532 308 508 271 Q485 235 465 200 Q446 165 435 138 L403 0 Z" transform="translate(82.4978 -14.4) scale(0.028 -0.028)"/></g></svg></span> operations.</p>
+      <p><b>"VP ≠ VNP" says the permanent really is hard</b> for any circuit built from + and ×, however clever, over fields where 1 + 1 is not 0. Both labs claim it. It is the arithmetic cousin of P ≠ NP and does not settle P ≠ NP.</p>
+    </div>
+
+    <div class="figure">
+      <h3>How high is the floor? Every bound written as "m to the power …"</h3>
+      <div class="seg" role="group" aria-label="Unknown constant c">
+        <button data-c="0.25" aria-pressed="false">c = ¼</button><button data-c="1" aria-pressed="true">c = 1</button><button data-c="4" aria-pressed="false">c = 4</button>
+      </div>
+      <svg id="expchart" viewBox="0 0 760 360" role="img" aria-label="Exponent of each bound against matrix size"></svg>
+      <div class="key">
+        <span><i style="background:var(--muted)"></i>old proven floor (about m²·log m)</span>
+        <span><i style="background:var(--c1)"></i>Anthropic's claimed floor, in Lean</span>
+        <span><i style="background:var(--c3)"></i>OpenAI's claimed floor, paper only</span>
+        <span><i style="background:var(--c4)"></i>ceiling: the 1963 method</span>
+      </div>
+      <div class="scroll"><table class="small" id="passes"></table></div>
+    </div>
+    <div class="plain">
+      <p><b>A flat line would mean "polynomial".</b> The old floor is flat at about power 2. The two new floors keep rising forever, and that is all "superpolynomial" means.</p>
+      <p><b>They rise very slowly.</b> With the unknown constant set to 1, Anthropic's floor does not pass <span class="tex" data-say="m cubed" data-tex="m^{3}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.12 -34.432 47.752 36.832" style="display:inline-block;width:1.194em;height:0.921em;vertical-align:-0.060em" role="img" aria-label="m cubed"><g fill="currentColor"><path d="M403 0 L320 0 Q342 80 361 161 Q381 243 399 325 Q400 327 402 341 Q405 355 405 367 Q405 384 398 395 Q392 407 375 407 Q350 407 320 381 Q291 355 261 314 Q232 273 205 226 Q179 179 160 137 L129 0 L47 0 L127 380 Q127 380 128 391 Q130 402 130 413 Q130 426 123 433 Q116 440 98 440 Q88 440 77 439 Q66 438 66 438 L66 465 L204 476 L227 476 L177 259 L185 259 Q201 289 224 326 Q248 364 278 399 Q309 434 346 456 Q383 479 426 479 Q464 479 476 457 Q489 435 489 408 Q489 386 485 362 Q481 338 480 334 L463 270 L471 270 Q487 299 510 334 Q533 370 562 403 Q592 436 626 457 Q661 479 700 479 Q738 479 751 457 Q764 435 764 408 Q764 389 760 367 Q756 345 754 334 L699 103 Q699 103 697 95 Q696 88 696 79 Q696 60 715 60 Q741 60 759 79 Q778 98 790 112 L810 97 Q797 79 778 53 Q760 28 734 9 Q709 -10 673 -10 Q635 -10 621 8 Q607 27 607 49 Q607 61 609 72 Q611 84 612 88 L663 282 Q668 302 673 326 Q679 351 679 367 Q679 384 672 395 Q666 407 649 407 Q630 407 606 388 Q583 369 557 338 Q532 308 508 271 Q485 235 465 200 Q446 165 435 138 L403 0 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M86 498 L63 511 Q120 644 244 644 Q321 644 363 605 Q405 567 405 510 Q405 458 374 426 Q344 394 297 364 L297 361 Q337 349 370 326 Q404 304 424 271 Q444 239 444 194 Q444 126 406 79 Q368 33 306 10 Q244 -13 171 -13 Q126 -13 102 -4 Q78 4 68 16 Q59 29 59 42 Q59 58 69 72 Q79 86 98 86 Q110 86 120 81 Q131 77 157 63 Q189 47 204 42 Q220 37 238 37 Q270 37 298 48 Q326 60 344 87 Q362 115 362 164 Q362 209 337 242 Q312 275 270 293 Q229 312 181 312 L161 312 L161 350 L180 350 Q214 350 246 367 Q278 384 298 415 Q319 446 319 486 Q319 530 291 554 Q264 579 217 579 Q172 579 142 558 Q112 538 86 498 Z" transform="translate(33.2 -14.4) scale(0.028 -0.028)"/></g></svg></span> until the grid is about <span class="tex" data-say="10 to the power 8" data-tex="10^{8}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.96 -34.516 53.184 36.956" style="display:inline-block;width:1.330em;height:0.924em;vertical-align:-0.061em" role="img" aria-label="10 to the power 8"><g fill="currentColor"><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M468 317 Q468 253 455 194 Q443 135 416 89 Q390 43 348 16 Q306 -11 247 -11 Q187 -11 145 15 Q103 42 77 88 Q51 134 39 194 Q27 254 27 320 Q27 415 52 487 Q78 560 127 601 Q177 642 249 642 Q314 642 363 603 Q412 565 440 492 Q468 420 468 317 Z M371 311 Q371 463 339 535 Q308 608 246 608 Q187 608 155 536 Q123 464 123 315 Q123 170 155 97 Q187 25 247 25 Q306 25 338 96 Q371 167 371 311 Z" transform="translate(19.8 0) scale(0.04 -0.04)"/><path d="M448 150 Q448 71 391 29 Q335 -12 246 -12 Q159 -12 102 27 Q46 66 46 142 Q46 182 61 209 Q76 237 106 261 Q137 285 183 316 L183 319 Q132 355 105 382 Q79 410 69 437 Q59 465 59 499 Q59 545 83 578 Q108 611 151 629 Q194 647 249 647 Q299 647 338 629 Q378 611 401 580 Q424 549 424 509 Q424 473 411 447 Q398 421 370 399 Q342 378 295 352 L295 349 Q354 314 387 283 Q420 253 434 221 Q448 190 448 150 Z M213 300 Q170 266 147 234 Q124 202 124 150 Q124 83 158 51 Q193 19 250 19 Q297 19 330 44 Q364 70 364 121 Q364 153 351 179 Q339 205 306 233 Q274 261 213 300 Z M350 511 Q350 561 322 587 Q295 614 247 614 Q196 614 166 588 Q137 563 137 517 Q137 473 167 441 Q197 409 264 368 Q314 398 332 430 Q350 463 350 511 Z" transform="translate(39.6 -14.4) scale(0.028 -0.028)"/></g></svg></span> wide, and does not pass <span class="tex" data-say="m to the power 10" data-tex="m^{10}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.12 -34.376 62.284 36.776" style="display:inline-block;width:1.557em;height:0.919em;vertical-align:-0.060em" role="img" aria-label="m to the power 10"><g fill="currentColor"><path d="M403 0 L320 0 Q342 80 361 161 Q381 243 399 325 Q400 327 402 341 Q405 355 405 367 Q405 384 398 395 Q392 407 375 407 Q350 407 320 381 Q291 355 261 314 Q232 273 205 226 Q179 179 160 137 L129 0 L47 0 L127 380 Q127 380 128 391 Q130 402 130 413 Q130 426 123 433 Q116 440 98 440 Q88 440 77 439 Q66 438 66 438 L66 465 L204 476 L227 476 L177 259 L185 259 Q201 289 224 326 Q248 364 278 399 Q309 434 346 456 Q383 479 426 479 Q464 479 476 457 Q489 435 489 408 Q489 386 485 362 Q481 338 480 334 L463 270 L471 270 Q487 299 510 334 Q533 370 562 403 Q592 436 626 457 Q661 479 700 479 Q738 479 751 457 Q764 435 764 408 Q764 389 760 367 Q756 345 754 334 L699 103 Q699 103 697 95 Q696 88 696 79 Q696 60 715 60 Q741 60 759 79 Q778 98 790 112 L810 97 Q797 79 778 53 Q760 28 734 9 Q709 -10 673 -10 Q635 -10 621 8 Q607 27 607 49 Q607 61 609 72 Q611 84 612 88 L663 282 Q668 302 673 326 Q679 351 679 367 Q679 384 672 395 Q666 407 649 407 Q630 407 606 388 Q583 369 557 338 Q532 308 508 271 Q485 235 465 200 Q446 165 435 138 L403 0 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(33.2 -14.4) scale(0.028 -0.028)"/><path d="M468 317 Q468 253 455 194 Q443 135 416 89 Q390 43 348 16 Q306 -11 247 -11 Q187 -11 145 15 Q103 42 77 88 Q51 134 39 194 Q27 254 27 320 Q27 415 52 487 Q78 560 127 601 Q177 642 249 642 Q314 642 363 603 Q412 565 440 492 Q468 420 468 317 Z M371 311 Q371 463 339 535 Q308 608 246 608 Q187 608 155 536 Q123 464 123 315 Q123 170 155 97 Q187 25 247 25 Q306 25 338 96 Q371 167 371 311 Z" transform="translate(47.06 -14.4) scale(0.028 -0.028)"/></g></svg></span> until about <span class="tex" data-say="10 to the power 301" data-tex="10^{301}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.96 -34.432 80.288 36.872" style="display:inline-block;width:2.007em;height:0.922em;vertical-align:-0.061em" role="img" aria-label="10 to the power 301"><g fill="currentColor"><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M468 317 Q468 253 455 194 Q443 135 416 89 Q390 43 348 16 Q306 -11 247 -11 Q187 -11 145 15 Q103 42 77 88 Q51 134 39 194 Q27 254 27 320 Q27 415 52 487 Q78 560 127 601 Q177 642 249 642 Q314 642 363 603 Q412 565 440 492 Q468 420 468 317 Z M371 311 Q371 463 339 535 Q308 608 246 608 Q187 608 155 536 Q123 464 123 315 Q123 170 155 97 Q187 25 247 25 Q306 25 338 96 Q371 167 371 311 Z" transform="translate(19.8 0) scale(0.04 -0.04)"/><path d="M86 498 L63 511 Q120 644 244 644 Q321 644 363 605 Q405 567 405 510 Q405 458 374 426 Q344 394 297 364 L297 361 Q337 349 370 326 Q404 304 424 271 Q444 239 444 194 Q444 126 406 79 Q368 33 306 10 Q244 -13 171 -13 Q126 -13 102 -4 Q78 4 68 16 Q59 29 59 42 Q59 58 69 72 Q79 86 98 86 Q110 86 120 81 Q131 77 157 63 Q189 47 204 42 Q220 37 238 37 Q270 37 298 48 Q326 60 344 87 Q362 115 362 164 Q362 209 337 242 Q312 275 270 293 Q229 312 181 312 L161 312 L161 350 L180 350 Q214 350 246 367 Q278 384 298 415 Q319 446 319 486 Q319 530 291 554 Q264 579 217 579 Q172 579 142 558 Q112 538 86 498 Z" transform="translate(39.6 -14.4) scale(0.028 -0.028)"/><path d="M468 317 Q468 253 455 194 Q443 135 416 89 Q390 43 348 16 Q306 -11 247 -11 Q187 -11 145 15 Q103 42 77 88 Q51 134 39 194 Q27 254 27 320 Q27 415 52 487 Q78 560 127 601 Q177 642 249 642 Q314 642 363 603 Q412 565 440 492 Q468 420 468 317 Z M371 311 Q371 463 339 535 Q308 608 246 608 Q187 608 155 536 Q123 464 123 315 Q123 170 155 97 Q187 25 247 25 Q306 25 338 96 Q371 167 371 311 Z" transform="translate(53.46 -14.4) scale(0.028 -0.028)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(67.32 -14.4) scale(0.028 -0.028)"/></g></svg></span>. The ceiling leaves the chart before <span class="tex" data-say="m equals 100" data-tex="m=100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.12 -27.68 144.6622 30.12" style="display:inline-block;width:3.617em;height:0.753em;vertical-align:-0.061em" role="img" aria-label="m equals 100"><g fill="currentColor"><path d="M403 0 L320 0 Q342 80 361 161 Q381 243 399 325 Q400 327 402 341 Q405 355 405 367 Q405 384 398 395 Q392 407 375 407 Q350 407 320 381 Q291 355 261 314 Q232 273 205 226 Q179 179 160 137 L129 0 L47 0 L127 380 Q127 380 128 391 Q130 402 130 413 Q130 426 123 433 Q116 440 98 440 Q88 440 77 439 Q66 438 66 438 L66 465 L204 476 L227 476 L177 259 L185 259 Q201 289 224 326 Q248 364 278 399 Q309 434 346 456 Q383 479 426 479 Q464 479 476 457 Q489 435 489 408 Q489 386 485 362 Q481 338 480 334 L463 270 L471 270 Q487 299 510 334 Q533 370 562 403 Q592 436 626 457 Q661 479 700 479 Q738 479 751 457 Q764 435 764 408 Q764 389 760 367 Q756 345 754 334 L699 103 Q699 103 697 95 Q696 88 696 79 Q696 60 715 60 Q741 60 759 79 Q778 98 790 112 L810 97 Q797 79 778 53 Q760 28 734 9 Q709 -10 673 -10 Q635 -10 621 8 Q607 27 607 49 Q607 61 609 72 Q611 84 612 88 L663 282 Q668 302 673 326 Q679 351 679 367 Q679 384 672 395 Q666 407 649 407 Q630 407 606 388 Q583 369 557 338 Q532 308 508 271 Q485 235 465 200 Q446 165 435 138 L403 0 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M658 327 L62 327 L62 395 L658 395 L658 327 Z M658 123 L62 123 L62 190 L658 190 L658 123 Z" transform="translate(44.3111 0) scale(0.04 -0.04)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(84.2222 0) scale(0.04 -0.04)"/><path d="M468 317 Q468 253 455 194 Q443 135 416 89 Q390 43 348 16 Q306 -11 247 -11 Q187 -11 145 15 Q103 42 77 88 Q51 134 39 194 Q27 254 27 320 Q27 415 52 487 Q78 560 127 601 Q177 642 249 642 Q314 642 363 603 Q412 565 440 492 Q468 420 468 317 Z M371 311 Q371 463 339 535 Q308 608 246 608 Q187 608 155 536 Q123 464 123 315 Q123 170 155 97 Q187 25 247 25 Q306 25 338 96 Q371 167 371 311 Z" transform="translate(104.0222 0) scale(0.04 -0.04)"/><path d="M468 317 Q468 253 455 194 Q443 135 416 89 Q390 43 348 16 Q306 -11 247 -11 Q187 -11 145 15 Q103 42 77 88 Q51 134 39 194 Q27 254 27 320 Q27 415 52 487 Q78 560 127 601 Q177 642 249 642 Q314 642 363 603 Q412 565 440 492 Q468 420 468 317 Z M371 311 Q371 463 339 535 Q308 608 246 608 Q187 608 155 536 Q123 464 123 315 Q123 170 155 97 Q187 25 247 25 Q306 25 338 96 Q371 167 371 311 Z" transform="translate(123.8222 0) scale(0.04 -0.04)"/></g></svg></span>.</p>
+      <p><b>So the truth is somewhere in a very tall gap.</b> The claims move the floor from "flat" to "rising". They do not say the permanent needs anything like <span class="tex" data-say="2 to the power m" data-tex="2^{m}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.48 -29.812 44.96 31.812" style="display:inline-block;width:1.124em;height:0.795em;vertical-align:-0.050em" role="img" aria-label="2 to the power m"><g fill="currentColor"><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M403 0 L320 0 Q342 80 361 161 Q381 243 399 325 Q400 327 402 341 Q405 355 405 367 Q405 384 398 395 Q392 407 375 407 Q350 407 320 381 Q291 355 261 314 Q232 273 205 226 Q179 179 160 137 L129 0 L47 0 L127 380 Q127 380 128 391 Q130 402 130 413 Q130 426 123 433 Q116 440 98 440 Q88 440 77 439 Q66 438 66 438 L66 465 L204 476 L227 476 L177 259 L185 259 Q201 289 224 326 Q248 364 278 399 Q309 434 346 456 Q383 479 426 479 Q464 479 476 457 Q489 435 489 408 Q489 386 485 362 Q481 338 480 334 L463 270 L471 270 Q487 299 510 334 Q533 370 562 403 Q592 436 626 457 Q661 479 700 479 Q738 479 751 457 Q764 435 764 408 Q764 389 760 367 Q756 345 754 334 L699 103 Q699 103 697 95 Q696 88 696 79 Q696 60 715 60 Q741 60 759 79 Q778 98 790 112 L810 97 Q797 79 778 53 Q760 28 734 9 Q709 -10 673 -10 Q635 -10 621 8 Q607 27 607 49 Q607 61 609 72 Q611 84 612 88 L663 282 Q668 302 673 326 Q679 351 679 367 Q679 384 672 395 Q666 407 649 407 Q630 407 606 388 Q583 369 557 338 Q532 308 508 271 Q485 235 465 200 Q446 165 435 138 L403 0 Z" transform="translate(19.8 -14.4) scale(0.028 -0.028)"/></g></svg></span>.</p>
+    </div>
+    <div class="fine"><p>The theorems say "for some constant <span class="tex" data-say="c greater than 0" data-tex="c&gt;0"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.96 -27.68 89.2622 30.68" style="display:inline-block;width:2.232em;height:0.767em;vertical-align:-0.075em" role="img" aria-label="c greater than 0"><g fill="currentColor"><path d="M358 123 L375 108 Q344 60 295 24 Q247 -12 179 -12 Q125 -12 91 12 Q57 36 41 77 Q26 119 26 169 Q26 231 47 287 Q68 343 104 386 Q141 429 188 454 Q236 479 290 479 Q337 479 370 457 Q404 435 404 386 Q404 356 390 335 Q376 314 348 314 Q310 314 310 349 Q310 369 319 388 Q329 407 329 419 Q329 430 316 438 Q304 446 280 446 Q239 446 207 422 Q175 398 153 358 Q131 319 120 273 Q109 228 109 184 Q109 131 124 103 Q140 76 165 66 Q190 57 219 57 Q271 57 303 76 Q335 95 358 123 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M650 255 L71 -25 L71 42 L513 260 L71 478 L71 547 L650 265 L650 255 Z" transform="translate(27.6711 0) scale(0.04 -0.04)"/><path d="M468 317 Q468 253 455 194 Q443 135 416 89 Q390 43 348 16 Q306 -11 247 -11 Q187 -11 145 15 Q103 42 77 88 Q51 134 39 194 Q27 254 27 320 Q27 415 52 487 Q78 560 127 601 Q177 642 249 642 Q314 642 363 603 Q412 565 440 492 Q468 420 468 317 Z M371 311 Q371 463 339 535 Q308 608 246 608 Q187 608 155 536 Q123 464 123 315 Q123 170 155 97 Q187 25 247 25 Q306 25 338 96 Q371 167 371 311 Z" transform="translate(67.5822 0) scale(0.04 -0.04)"/></g></svg></span> and all large enough m"; nobody states c, so the buttons show how much it matters. Anthropic: more than <span class="tex" data-say="m to the power c times, log base 2 of m, to the power one third" data-tex="m^{c\cdot(\log_{2}m)^{1/3}}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.12 -43.538 180.0427 45.938" style="display:inline-block;width:4.501em;height:1.148em;vertical-align:-0.060em" role="img" aria-label="m to the power c times, log base 2 of m, to the power one third"><g fill="currentColor"><path d="M403 0 L320 0 Q342 80 361 161 Q381 243 399 325 Q400 327 402 341 Q405 355 405 367 Q405 384 398 395 Q392 407 375 407 Q350 407 320 381 Q291 355 261 314 Q232 273 205 226 Q179 179 160 137 L129 0 L47 0 L127 380 Q127 380 128 391 Q130 402 130 413 Q130 426 123 433 Q116 440 98 440 Q88 440 77 439 Q66 438 66 438 L66 465 L204 476 L227 476 L177 259 L185 259 Q201 289 224 326 Q248 364 278 399 Q309 434 346 456 Q383 479 426 479 Q464 479 476 457 Q489 435 489 408 Q489 386 485 362 Q481 338 480 334 L463 270 L471 270 Q487 299 510 334 Q533 370 562 403 Q592 436 626 457 Q661 479 700 479 Q738 479 751 457 Q764 435 764 408 Q764 389 760 367 Q756 345 754 334 L699 103 Q699 103 697 95 Q696 88 696 79 Q696 60 715 60 Q741 60 759 79 Q778 98 790 112 L810 97 Q797 79 778 53 Q760 28 734 9 Q709 -10 673 -10 Q635 -10 621 8 Q607 27 607 49 Q607 61 609 72 Q611 84 612 88 L663 282 Q668 302 673 326 Q679 351 679 367 Q679 384 672 395 Q666 407 649 407 Q630 407 606 388 Q583 369 557 338 Q532 308 508 271 Q485 235 465 200 Q446 165 435 138 L403 0 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M358 123 L375 108 Q344 60 295 24 Q247 -12 179 -12 Q125 -12 91 12 Q57 36 41 77 Q26 119 26 169 Q26 231 47 287 Q68 343 104 386 Q141 429 188 454 Q236 479 290 479 Q337 479 370 457 Q404 435 404 386 Q404 356 390 335 Q376 314 348 314 Q310 314 310 349 Q310 369 319 388 Q329 407 329 419 Q329 430 316 438 Q304 446 280 446 Q239 446 207 422 Q175 398 153 358 Q131 319 120 273 Q109 228 109 184 Q109 131 124 103 Q140 76 165 66 Q190 57 219 57 Q271 57 303 76 Q335 95 358 123 Z" transform="translate(33.2 -15.86) scale(0.028 -0.028)"/><path d="M208 259 Q208 234 190 215 Q172 197 147 197 Q122 197 103 216 Q85 236 85 259 Q85 282 103 301 Q122 320 147 320 Q172 320 190 302 Q208 284 208 259 Z" transform="translate(44.792 -15.86) scale(0.028 -0.028)"/><path d="M45 270 Q45 437 117 555 Q190 673 311 736 L327 710 Q218 636 172 529 Q127 423 127 270 Q127 117 172 10 Q218 -96 327 -170 L311 -196 Q190 -133 117 -15 Q45 103 45 270 Z" transform="translate(52.996 -15.86) scale(0.028 -0.028)"/><path d="M260 29 L260 0 L30 0 L30 29 Q63 29 78 35 Q93 42 96 57 Q100 73 100 101 L100 603 Q100 634 88 640 Q77 646 58 646 Q45 646 35 645 Q26 644 26 644 L26 671 L158 706 L183 706 L183 101 Q183 72 187 56 Q192 41 208 35 Q224 29 260 29 Z" transform="translate(62.992 -15.86) scale(0.028 -0.028)"/><path d="M258 485 Q361 485 420 421 Q480 357 480 246 Q480 162 451 105 Q423 48 373 19 Q323 -10 258 -10 Q153 -10 93 55 Q34 121 34 242 Q34 315 62 369 Q90 424 140 454 Q191 485 258 485 Z M254 447 Q197 447 162 399 Q127 351 127 255 Q127 136 162 82 Q198 29 262 30 Q303 30 331 49 Q359 68 373 114 Q388 160 388 241 Q388 333 354 390 Q321 447 254 447 Z" transform="translate(70.916 -15.86) scale(0.028 -0.028)"/><path d="M128 184 L128 186 Q92 207 71 240 Q51 273 51 322 Q51 397 102 441 Q153 485 232 485 Q265 485 290 479 Q315 473 329 466 Q343 460 343 460 L472 467 L472 413 L378 416 L378 411 Q389 396 401 371 Q414 346 414 308 Q414 238 365 197 Q316 156 237 156 Q213 156 192 160 Q171 164 151 171 Q144 161 134 139 Q125 117 125 104 Q125 82 149 73 Q174 64 243 64 Q306 64 356 58 Q407 52 436 27 Q465 2 465 -55 Q465 -105 440 -139 Q416 -174 375 -195 Q335 -216 286 -225 Q238 -235 191 -235 Q126 -235 88 -219 Q51 -203 36 -177 Q21 -152 21 -125 Q21 -100 41 -72 Q62 -45 102 -6 L102 -2 Q77 11 61 30 Q46 49 46 70 Q46 97 69 127 Q93 157 128 184 Z M127 -10 Q111 -38 105 -56 Q99 -75 99 -91 Q99 -178 249 -178 Q308 -178 344 -163 Q381 -148 397 -126 Q414 -104 414 -83 Q414 -57 398 -42 Q382 -28 356 -22 Q331 -16 302 -14 Q274 -12 249 -12 Q243 -12 240 -12 Q200 -11 178 -11 Q156 -11 145 -10 Q134 -10 127 -10 Z M225 449 Q186 449 162 419 Q139 389 139 326 Q139 262 164 226 Q189 191 238 191 Q276 191 300 217 Q325 243 325 314 Q325 375 299 412 Q273 449 225 449 Z" transform="translate(85.308 -15.86) scale(0.028 -0.028)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(98.86 -4.8) scale(0.022 -0.022)"/><path d="M403 0 L320 0 Q342 80 361 161 Q381 243 399 325 Q400 327 402 341 Q405 355 405 367 Q405 384 398 395 Q392 407 375 407 Q350 407 320 381 Q291 355 261 314 Q232 273 205 226 Q179 179 160 137 L129 0 L47 0 L127 380 Q127 380 128 391 Q130 402 130 413 Q130 426 123 433 Q116 440 98 440 Q88 440 77 439 Q66 438 66 438 L66 465 L204 476 L227 476 L177 259 L185 259 Q201 289 224 326 Q248 364 278 399 Q309 434 346 456 Q383 479 426 479 Q464 479 476 457 Q489 435 489 408 Q489 386 485 362 Q481 338 480 334 L463 270 L471 270 Q487 299 510 334 Q533 370 562 403 Q592 436 626 457 Q661 479 700 479 Q738 479 751 457 Q764 435 764 408 Q764 389 760 367 Q756 345 754 334 L699 103 Q699 103 697 95 Q696 88 696 79 Q696 60 715 60 Q741 60 759 79 Q778 98 790 112 L810 97 Q797 79 778 53 Q760 28 734 9 Q709 -10 673 -10 Q635 -10 621 8 Q607 27 607 49 Q607 61 609 72 Q611 84 612 88 L663 282 Q668 302 673 326 Q679 351 679 367 Q679 384 672 395 Q666 407 649 407 Q630 407 606 388 Q583 369 557 338 Q532 308 508 271 Q485 235 465 200 Q446 165 435 138 L403 0 Z" transform="translate(115.5367 -15.86) scale(0.028 -0.028)"/><path d="M312 270 Q312 103 239 -15 Q167 -133 46 -196 L30 -170 Q140 -96 185 10 Q230 117 230 270 Q230 423 185 529 Q140 636 30 710 L46 736 Q167 673 239 555 Q312 437 312 270 Z" transform="translate(138.7767 -15.86) scale(0.028 -0.028)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(148.7727 -25.94) scale(0.022 -0.022)"/><path d="M351 709 L91 -89 L35 -89 L296 709 L351 709 Z" transform="translate(159.6627 -25.94) scale(0.022 -0.022)"/><path d="M86 498 L63 511 Q120 644 244 644 Q321 644 363 605 Q405 567 405 510 Q405 458 374 426 Q344 394 297 364 L297 361 Q337 349 370 326 Q404 304 424 271 Q444 239 444 194 Q444 126 406 79 Q368 33 306 10 Q244 -13 171 -13 Q126 -13 102 -4 Q78 4 68 16 Q59 29 59 42 Q59 58 69 72 Q79 86 98 86 Q110 86 120 81 Q131 77 157 63 Q189 47 204 42 Q220 37 238 37 Q270 37 298 48 Q326 60 344 87 Q362 115 362 164 Q362 209 337 242 Q312 275 270 293 Q229 312 181 312 L161 312 L161 350 L180 350 Q214 350 246 367 Q278 384 298 415 Q319 446 319 486 Q319 530 291 554 Q264 579 217 579 Q172 579 142 558 Q112 538 86 498 Z" transform="translate(168.1547 -25.94) scale(0.022 -0.022)"/></g></svg></span> gates (vp-vnp/Statement.lean). OpenAI: <span class="tex" data-say="the exponential of big Omega of, log n to the power five fourths" data-tex="\exp(\Omega((\log n)^{5/4}))"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.64 -36.252 297.4347 47.652" style="display:inline-block;width:7.436em;height:1.191em;vertical-align:-0.285em" role="img" aria-label="the exponential of big Omega of, log n to the power five fourths"><g fill="currentColor"><path d="M415 143 L434 129 Q416 91 392 59 Q368 28 333 9 Q299 -10 247 -10 Q187 -10 138 18 Q90 47 62 102 Q34 158 34 238 Q34 322 62 376 Q91 431 139 458 Q187 485 245 485 Q327 485 377 428 Q427 371 431 266 L115 266 Q115 197 137 152 Q160 108 195 86 Q231 65 271 65 Q312 65 337 76 Q363 87 381 104 Q399 122 415 143 Z M114 303 L337 303 Q336 340 324 372 Q312 405 289 425 Q266 445 230 445 Q126 445 114 303 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M482 0 L273 0 L273 29 Q299 29 309 33 Q320 38 320 51 Q320 61 313 72 L250 169 L230 204 L226 204 L144 86 Q137 74 128 62 Q120 50 120 44 Q120 36 130 32 Q140 29 165 29 L165 0 L-2 0 L-2 29 Q24 29 41 39 Q58 50 83 79 L203 235 L99 384 Q82 409 70 422 Q58 435 45 439 Q32 444 11 444 L11 473 L226 473 L226 445 Q178 445 178 422 Q178 410 191 390 Q205 371 230 329 L254 285 L258 285 L305 353 Q325 381 333 395 Q341 409 341 421 Q341 432 332 438 Q324 445 300 445 L300 473 L465 473 L465 444 Q440 444 421 431 Q402 419 385 397 L279 261 L402 87 Q423 57 438 43 Q454 29 482 29 L482 0 Z" transform="translate(18.56 0) scale(0.04 -0.04)"/><path d="M176 482 L176 398 L179 398 Q215 440 252 462 Q290 485 334 485 Q384 485 421 456 Q459 428 480 377 Q502 327 502 261 Q502 176 472 115 Q443 55 393 22 Q343 -10 283 -10 Q255 -10 229 -3 Q204 3 182 18 L178 18 L178 -113 Q178 -145 186 -162 Q194 -179 215 -185 Q236 -191 275 -191 L275 -220 L22 -220 L22 -192 Q69 -192 82 -176 Q95 -161 95 -119 L95 376 Q95 405 88 416 Q82 427 57 427 Q47 427 36 426 Q25 425 25 425 L25 454 L151 482 L176 482 Z M178 356 L178 95 Q188 85 203 69 Q218 53 239 41 Q260 29 288 29 Q341 29 376 79 Q411 129 411 233 Q411 328 380 372 Q349 417 293 417 Q253 417 222 396 Q192 375 178 356 Z" transform="translate(37.72 0) scale(0.04 -0.04)"/><path d="M45 270 Q45 437 117 555 Q190 673 311 736 L327 710 Q218 636 172 529 Q127 423 127 270 Q127 117 172 10 Q218 -96 327 -170 L311 -196 Q190 -133 117 -15 Q45 103 45 270 Z" transform="translate(59.2 0) scale(0.04 -0.04)"/><path d="M708 0 L447 0 L447 72 Q494 110 526 162 Q559 215 575 273 Q592 332 592 387 Q592 500 538 563 Q484 627 392 627 Q297 627 242 562 Q187 498 187 387 Q187 333 203 273 Q219 214 251 161 Q284 108 332 71 L332 0 L68 0 L47 177 L76 177 Q85 143 93 122 Q102 101 117 91 Q133 81 161 81 L252 81 L252 87 Q224 108 193 135 Q163 163 137 199 Q111 235 95 282 Q79 330 79 391 Q79 474 119 536 Q159 599 230 634 Q301 669 393 669 Q486 669 555 634 Q624 599 662 536 Q700 474 700 392 Q700 331 683 283 Q666 236 639 199 Q613 163 583 135 Q554 108 528 87 L528 81 L612 81 Q642 81 657 91 Q673 101 682 122 Q692 144 702 177 L731 177 L708 0 Z" transform="translate(73.48 0) scale(0.04 -0.04)"/><path d="M45 270 Q45 437 117 555 Q190 673 311 736 L327 710 Q218 636 172 529 Q127 423 127 270 Q127 117 172 10 Q218 -96 327 -170 L311 -196 Q190 -133 117 -15 Q45 103 45 270 Z" transform="translate(104.56 0) scale(0.04 -0.04)"/><path d="M45 270 Q45 437 117 555 Q190 673 311 736 L327 710 Q218 636 172 529 Q127 423 127 270 Q127 117 172 10 Q218 -96 327 -170 L311 -196 Q190 -133 117 -15 Q45 103 45 270 Z" transform="translate(118.84 0) scale(0.04 -0.04)"/><path d="M260 29 L260 0 L30 0 L30 29 Q63 29 78 35 Q93 42 96 57 Q100 73 100 101 L100 603 Q100 634 88 640 Q77 646 58 646 Q45 646 35 645 Q26 644 26 644 L26 671 L158 706 L183 706 L183 101 Q183 72 187 56 Q192 41 208 35 Q224 29 260 29 Z" transform="translate(133.12 0) scale(0.04 -0.04)"/><path d="M258 485 Q361 485 420 421 Q480 357 480 246 Q480 162 451 105 Q423 48 373 19 Q323 -10 258 -10 Q153 -10 93 55 Q34 121 34 242 Q34 315 62 369 Q90 424 140 454 Q191 485 258 485 Z M254 447 Q197 447 162 399 Q127 351 127 255 Q127 136 162 82 Q198 29 262 30 Q303 30 331 49 Q359 68 373 114 Q388 160 388 241 Q388 333 354 390 Q321 447 254 447 Z" transform="translate(144.44 0) scale(0.04 -0.04)"/><path d="M128 184 L128 186 Q92 207 71 240 Q51 273 51 322 Q51 397 102 441 Q153 485 232 485 Q265 485 290 479 Q315 473 329 466 Q343 460 343 460 L472 467 L472 413 L378 416 L378 411 Q389 396 401 371 Q414 346 414 308 Q414 238 365 197 Q316 156 237 156 Q213 156 192 160 Q171 164 151 171 Q144 161 134 139 Q125 117 125 104 Q125 82 149 73 Q174 64 243 64 Q306 64 356 58 Q407 52 436 27 Q465 2 465 -55 Q465 -105 440 -139 Q416 -174 375 -195 Q335 -216 286 -225 Q238 -235 191 -235 Q126 -235 88 -219 Q51 -203 36 -177 Q21 -152 21 -125 Q21 -100 41 -72 Q62 -45 102 -6 L102 -2 Q77 11 61 30 Q46 49 46 70 Q46 97 69 127 Q93 157 128 184 Z M127 -10 Q111 -38 105 -56 Q99 -75 99 -91 Q99 -178 249 -178 Q308 -178 344 -163 Q381 -148 397 -126 Q414 -104 414 -83 Q414 -57 398 -42 Q382 -28 356 -22 Q331 -16 302 -14 Q274 -12 249 -12 Q243 -12 240 -12 Q200 -11 178 -11 Q156 -11 145 -10 Q134 -10 127 -10 Z M225 449 Q186 449 162 419 Q139 389 139 326 Q139 262 164 226 Q189 191 238 191 Q276 191 300 217 Q325 243 325 314 Q325 375 299 412 Q273 449 225 449 Z" transform="translate(165 0) scale(0.04 -0.04)"/><path d="M521 112 L542 97 Q529 79 510 53 Q492 28 466 9 Q440 -10 404 -10 Q367 -10 353 8 Q339 27 339 49 Q339 61 341 72 Q343 84 344 88 L403 319 Q403 319 406 335 Q410 352 410 367 Q410 384 403 395 Q397 407 380 407 Q358 407 333 388 Q308 369 282 339 Q257 309 233 275 Q210 241 192 210 Q175 179 165 158 L129 0 L47 0 L128 380 Q128 380 129 391 Q131 402 131 413 Q131 440 99 440 Q89 440 77 439 Q66 438 66 438 L66 465 L205 476 L227 476 L177 259 L185 259 Q201 287 224 324 Q248 362 279 397 Q310 432 348 455 Q386 479 430 479 Q468 479 482 457 Q496 435 496 408 Q496 389 492 367 Q489 345 487 334 L430 103 Q430 103 429 95 Q428 88 428 79 Q428 60 447 60 Q473 60 491 79 Q510 98 521 112 Z" transform="translate(191.0267 0) scale(0.04 -0.04)"/><path d="M312 270 Q312 103 239 -15 Q167 -133 46 -196 L30 -170 Q140 -96 185 10 Q230 117 230 270 Q230 423 185 529 Q140 636 30 710 L46 736 Q167 673 239 555 Q312 437 312 270 Z" transform="translate(213.6267 0) scale(0.04 -0.04)"/><path d="M417 549 L182 549 L155 435 L202 432 Q246 429 289 417 Q332 405 367 381 Q402 357 422 317 Q443 278 443 219 Q443 142 409 90 Q375 39 314 13 Q254 -13 174 -13 Q59 -13 59 43 Q59 60 69 73 Q80 86 99 86 Q119 86 138 74 Q158 62 181 49 Q204 37 236 37 Q272 37 302 51 Q333 65 351 96 Q370 127 370 179 Q370 273 314 310 Q258 347 154 352 Q135 354 127 354 Q120 354 109 354 L97 369 L159 630 L433 630 L417 549 Z" transform="translate(227.9067 -14.4) scale(0.028 -0.028)"/><path d="M351 709 L91 -89 L35 -89 L296 709 L351 709 Z" transform="translate(241.7667 -14.4) scale(0.028 -0.028)"/><path d="M481 158 L379 158 L379 0 L290 0 L290 158 L13 158 L13 221 L318 645 L379 645 L379 227 L481 227 L481 158 Z M290 227 L290 536 L286 536 L68 231 L68 227 L290 227 Z" transform="translate(252.5747 -14.4) scale(0.028 -0.028)"/><path d="M312 270 Q312 103 239 -15 Q167 -133 46 -196 L30 -170 Q140 -96 185 10 Q230 117 230 270 Q230 423 185 529 Q140 636 30 710 L46 736 Q167 673 239 555 Q312 437 312 270 Z" transform="translate(268.0347 0) scale(0.04 -0.04)"/><path d="M312 270 Q312 103 239 -15 Q167 -133 46 -196 L30 -170 Q140 -96 185 10 Q230 117 230 270 Q230 423 185 529 Q140 636 30 710 L46 736 Q167 673 239 555 Q312 437 312 270 Z" transform="translate(282.3147 0) scale(0.04 -0.04)"/></g></svg></span> for approximating circuits, stated in the paper, not in its Lean file (lean/docs/379.md). Old floor: Baur and Strassen. Ceiling: Ryser.</p></div>
+  </section>
+
+  <section id="count">
+    <div class="sec-head">
+      <div class="eyebrow">Picture 3</div>
+      <h2>One circuit, counted two ways</h2>
+    </div>
+    <div class="figure">
+      <p class="mono">target: x² − y² = (x + y) · (x − y)</p>
+      <div class="two">
+        <div class="col">
+          <h3>OpenAI's rule: count the operations</h3>
+          <ol class="steps nocount">
+            <li class="free">x</li>
+            <li class="free">y</li>
+            <li class="g">x + y</li>
+            <li class="g">x − y</li>
+            <li class="g">(x + y) · (x − y)</li>
+          </ol>
+          <div class="count">size <b>3</b> &nbsp;<span class="muted">inputs and numbers are free; +, − and × each cost 1</span></div>
+        </div>
+        <div class="col">
+          <h3>Anthropic's rule: count every line</h3>
+          <ol class="steps">
+            <li>x</li>
+            <li>y</li>
+            <li>x + y</li>
+            <li>−1</li>
+            <li>(−1) · y</li>
+            <li>x + (−1)·y</li>
+            <li>(x + y) · (x − y)</li>
+          </ol>
+          <div class="count">size <b>7</b> &nbsp;<span class="muted">no minus sign: subtract by multiplying with −1</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="plain">
+      <p><b>Same computation, different bill.</b> The two labs do not measure circuit size the same way, so their numbers cannot be compared directly.</p>
+      <p><b>The bills can never be far apart.</b> Anthropic's count is at most 5 times OpenAI's, plus 1. OpenAI's count is never more than Anthropic's. Here: 3 and 7.</p>
+      <p><b>So "small circuit" means the same thing in both.</b> A factor of 5 cannot turn a polynomial into something bigger, so each lab's bare "VP ≠ VNP" follows from the other's.</p>
+    </div>
+    <div class="fine"><p>This is Fixpoint's paper derivation from the two statement files, not a machine check. Three more wording differences needed care: OpenAI's size bounds hold "from some point on" and Anthropic's at every size; OpenAI fixes 2n variables at step n and Anthropic allows any number; OpenAI says the two classes are "not equal" and Anthropic says one sits strictly inside the other. What does <b>not</b> carry over from Anthropic's file to OpenAI's: the growth rate, the approximate-circuit version, and the permanent by name.</p></div>
+  </section>
+
+  <section id="cross">
+    <div class="sec-head">
+      <div class="eyebrow">Picture 4</div>
+      <h2>A crossing, paid for in four cheaper pieces</h2>
+    </div>
+    <div class="figure">
+      <div class="seg" role="group" aria-label="Bits per wire">
+        <button data-l="1" aria-pressed="false">1 bit per wire</button><button data-l="2" aria-pressed="false">2 bits</button><button data-l="3" aria-pressed="true">3 bits</button><button data-l="4" aria-pressed="false">4 bits</button>
+      </div>
+      <div class="cross">
+        <svg id="crosspic" viewBox="0 0 210 190" role="img" aria-label="Four corners joined by two crossing wires"></svg>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="key">
+        <span><i style="background:var(--c1)"></i>bits paid if you cut between the rows</span>
+        <span><i style="background:var(--c2)"></i>bits paid if you cut between the columns</span>
+        <span><i style="background:var(--c4)"></i>the README's promised limit</span>
+      </div>
+    </div>
+    <div class="plain">
+      <p><b>Two wires cross.</b> Cut the picture in half either way, between the rows or between the columns, and you cut both wires. A crossing is expensive in both directions at once.</p>
+      <p><b>Rewrite the crossing as a short sum.</b> Each piece is cheaper than the crossing when you add its two directions together, and the pieces at the ends cost almost nothing in one of them.</p>
+      <p><b>That saving is the engine of Anthropic's 3-SAT algorithm.</b> Its one-paragraph summary promises about 10% per round, and the rounds repeat at ever larger scales. Both VP ≠ VNP papers then use the same trade: either such savings exist and you can out-run any small circuit, or they do not and the circuit is stuck.</p>
+    </div>
+    <div class="fine"><p>Fixpoint computed the first three tables by exact elimination over fractions (tools/check_swap_singlet_ranks.py). For four bits, modular elimination (tools/check_swap_ranks_kron.py) and the closed formula certify the rank. All stay under the README's bound of 12 to the power of the wire length. A fresh model, given only the README's paragraph and the definitions, derived the same formula and tables in about six minutes, and showed that 12 cannot be made smaller for this way of splitting (<a href="crew_visuals/swap_ranks_rederived.md">the experiment and its limits</a>). In bits, the limit for long wires is <span class="tex" data-say="log base 2 of 12" data-tex="\log_{2}12"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.96 -30.24 114.6867 48.04" style="display:inline-block;width:2.867em;height:1.201em;vertical-align:-0.445em" role="img" aria-label="log base 2 of 12"><g fill="currentColor"><path d="M260 29 L260 0 L30 0 L30 29 Q63 29 78 35 Q93 42 96 57 Q100 73 100 101 L100 603 Q100 634 88 640 Q77 646 58 646 Q45 646 35 645 Q26 644 26 644 L26 671 L158 706 L183 706 L183 101 Q183 72 187 56 Q192 41 208 35 Q224 29 260 29 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M258 485 Q361 485 420 421 Q480 357 480 246 Q480 162 451 105 Q423 48 373 19 Q323 -10 258 -10 Q153 -10 93 55 Q34 121 34 242 Q34 315 62 369 Q90 424 140 454 Q191 485 258 485 Z M254 447 Q197 447 162 399 Q127 351 127 255 Q127 136 162 82 Q198 29 262 30 Q303 30 331 49 Q359 68 373 114 Q388 160 388 241 Q388 333 354 390 Q321 447 254 447 Z" transform="translate(11.32 0) scale(0.04 -0.04)"/><path d="M128 184 L128 186 Q92 207 71 240 Q51 273 51 322 Q51 397 102 441 Q153 485 232 485 Q265 485 290 479 Q315 473 329 466 Q343 460 343 460 L472 467 L472 413 L378 416 L378 411 Q389 396 401 371 Q414 346 414 308 Q414 238 365 197 Q316 156 237 156 Q213 156 192 160 Q171 164 151 171 Q144 161 134 139 Q125 117 125 104 Q125 82 149 73 Q174 64 243 64 Q306 64 356 58 Q407 52 436 27 Q465 2 465 -55 Q465 -105 440 -139 Q416 -174 375 -195 Q335 -216 286 -225 Q238 -235 191 -235 Q126 -235 88 -219 Q51 -203 36 -177 Q21 -152 21 -125 Q21 -100 41 -72 Q62 -45 102 -6 L102 -2 Q77 11 61 30 Q46 49 46 70 Q46 97 69 127 Q93 157 128 184 Z M127 -10 Q111 -38 105 -56 Q99 -75 99 -91 Q99 -178 249 -178 Q308 -178 344 -163 Q381 -148 397 -126 Q414 -104 414 -83 Q414 -57 398 -42 Q382 -28 356 -22 Q331 -16 302 -14 Q274 -12 249 -12 Q243 -12 240 -12 Q200 -11 178 -11 Q156 -11 145 -10 Q134 -10 127 -10 Z M225 449 Q186 449 162 419 Q139 389 139 326 Q139 262 164 226 Q189 191 238 191 Q276 191 300 217 Q325 243 325 314 Q325 375 299 412 Q273 449 225 449 Z" transform="translate(31.88 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(51.24 15.8) scale(0.028 -0.028)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(73.3667 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(93.1667 0) scale(0.04 -0.04)"/></g></svg></span> out of 4 per bit, a ratio of 0.896. The paper itself uses a different expansion and gets <span class="tex" data-say="11 over 12" data-tex="11/12"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.96 -30.36 94.44 35.92" style="display:inline-block;width:2.361em;height:0.898em;vertical-align:-0.139em" role="img" aria-label="11 over 12"><g fill="currentColor"><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(19.8 0) scale(0.04 -0.04)"/><path d="M351 709 L91 -89 L35 -89 L296 709 L351 709 Z" transform="translate(39.6 0) scale(0.04 -0.04)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(55.04 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(74.84 0) scale(0.04 -0.04)"/></g></svg></span>. The last sentence above is Fixpoint's reading of the two proof overviews, not a checked equivalence.</p></div>
+  </section>
+
+  <footer>
+    <p><b>Sources, as read on 24 Nov 2026.</b> <span class="mono">openai/math f57028540</span> · <span class="mono">anthropics/formal-math 11b6c7e</span> · <span class="mono">1337isnot1337/riemann-hypothesis-solved 6193bb5</span> · the Lean FRO and Mathlib Initiative statement of 21 Nov · Andrew Sutherland's verification page (updated 24 Nov 05:25 UTC).</p>
+    <p>Outside checks cited in picture 1: Carlos Toledo's rebuild of both ETH projects (carlostoledo.co/eth) and Michael Rubinstein's working guide to the Riemann Hypothesis proof. None of the full proofs was rebuilt or re-proved by us. "Scanned" means a word search over every Lean file, with a control to prove the search works; lines are counted the way wc -l counts them. Other cards in this round: the critical strip (Confluence), the two ETH encodings (Marlow), a model table with two ranks (Lattice).</p>
+  </footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+var NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,text){var e=document.createElement(tag);if(attrs){for(var k in attrs){e.setAttribute(k,attrs[k]);}}if(text!==undefined){e.textContent=text;}return e;}
+function sv(tag,attrs,text){var e=document.createElementNS(NS,tag);if(attrs){for(var k in attrs){e.setAttribute(k,attrs[k]);}}if(text!==undefined){e.textContent=text;}return e;}
+
+/* ---------- Picture 1: trust grid ---------- */
+var COLS=["Statement read by us","Text scan by us","Publisher's checker","Second, independent checker","Rebuilt by outsiders","Readable proof","People behind the argument"];
+var WORD={yes:"Yes",reported:"Reported",partial:"Partly",no:"No",unknown:"Not known",na:"Does not apply"};
+var ROWS=[
+ {claim:"The Riemann Hypothesis",sub:"Alpöge with Claude · 20 Nov",
+  plain:"Every nontrivial zero of the zeta function sits on one vertical line. Since 1859 this was the most famous open problem in mathematics; it controls how evenly the primes are spread. The release covers every Dirichlet L-function too: their nontrivial zeros sit on the same line.",
+  src:"riemann-hypothesis-solved @ 6193bb5 · Statements.lean, Main.lean",
+  cells:[["yes","Fixpoint read both statement files. Statements.lean is 783 bytes and imports only Mathlib; the first of the five theorems is Mathlib's own definition of the Riemann Hypothesis."],
+         ["yes","Fixpoint's search of all 175,187 Lean files (17,374,215 lines) finds no file with the word sorry, admit, axiom, native_decide, unsafe, implemented_by, extern or opaque. Control: 'theorem' is found in 165,298 files."],
+         ["na","The author released a source archive, not a build record."],
+         ["reported","Andrew Sutherland reports that nanoda, con-leche, con-ron and lean4lean all accept it. One long comparator run was still going on 24 Nov."],
+         ["reported","Sutherland reports a full build and a sandboxed rebuild. The Lean FRO and Mathlib Initiative statement says dozens of people reproduced the compilation."],
+         ["partial","The release is Lean only. Michael Rubinstein's working guide (265 pages, 22 Nov, written with AI help) reduces the zeta case to thirteen stated hypotheses that it does not prove. The author says a proper write-up will follow."],
+         ["unknown","Written by: Alpöge with Claude. Read by a mathematician: no page we read says so; Rubinstein's guide is a study aid in progress."]]},
+ {claim:"VP ≠ VNP",sub:"Anthropic (a Claude model) · 23 Nov",
+  plain:"No small circuit of additions and multiplications computes the Hamiltonian cycle polynomial, over any field, or the permanent, over any field where 1 + 1 is not 0. The file also gives a growth rate and covers circuits that only approximate the answer.",
+  src:"anthropics/formal-math @ 11b6c7e · vp-vnp/Statement.lean",
+  cells:[["yes","Fixpoint read Statement.lean: five targets, including the growth rate and the approximate version. Marlow traced each target to its theorem in the paper."],
+         ["yes","324 Lean files, 72,932 lines. The only 'sorry' words are the five expected ones in Challenge.lean."],
+         ["yes","Publisher CI: the run on the merge (23 Nov) concluded success. Fixpoint read the run's result, not its logs."],
+         ["yes","The second kernel, nanoda, is switched on in the comparator config that CI runs."],
+         ["unknown","None that we know of."],
+         ["yes","A 70-page paper is in the folder."],
+         ["no","Written by: a Claude model. Read by a mathematician: the README says no human mathematician has checked the proof."]]},
+ {claim:"VP ≠ VNP",sub:"OpenAI (family 379) · 23 Nov",
+  plain:"The same headline, the same day. The one statement OpenAI's checker compares is the bare separation. Its Lean also proves exact bounds for the two named polynomials; the stronger bound for approximating circuits is in the paper only.",
+  src:"openai/math @ f57028540 · lean/ComparatorChallenges/VPVNP.lean, lean/docs/379.md",
+  cells:[["yes","Fixpoint read VPVNP.lean: the Comparator selects one target, 'the two classes are not equal'. The scope note says the Lean also proves exact superpolynomial bounds for the Hamiltonian cycle polynomial and the permanent."],
+         ["yes","3,143 Lean files, 440,234 lines: no sorry, axiom or native_decide outside comments."],
+         ["unknown","A comparator config exists. We found no public run record from the publisher."],
+         ["no","The second kernel is switched off in the config (enable_nanoda: false)."],
+         ["unknown","None that we know of."],
+         ["yes","A paper of about 12,400 words is in the collection."],
+         ["unknown","Written by: an OpenAI model, per the collection. Read by a mathematician: not stated."]]},
+ {claim:"ETH is false",sub:"Anthropic (a Claude model) · 26 Oct",
+  plain:"3-SAT, the standard hard puzzle, can be solved faster than anyone believed: the exponent grows more slowly than the number of variables. Not a practical speed-up.",
+  src:"anthropics/formal-math @ 11b6c7e · eth/MainResults.lean",
+  cells:[["yes","Fixpoint read MainResults.lean. It defines the hypothesis itself and states that it fails, plus a counting theorem with the paper's headline bound."],
+         ["yes","1,052 Lean files, 152,420 lines. The only 'sorry' words are the two expected ones in Challenge.lean."],
+         ["yes","Publisher CI: the run on the merge (27 Oct) concluded success."],
+         ["yes","nanoda is switched on in the comparator config."],
+         ["reported","Carlos Toledo reports an independent rebuild at 16a5ce41: Comparator, nanoda and a fresh kernel replay all pass. A different kind of evidence, kept apart: TSavo/eth-bridge states an implication from OpenAI's claim to this file's statement."],
+         ["yes","A 49-page paper is in the folder."],
+         ["unknown","Written by: AI models, per the README. Read by a mathematician: not stated. Toledo's page says the papers were not checked."]]},
+ {claim:"ETH is false",sub:"OpenAI (family 378) · 26 Oct",
+  plain:"The same headline, the same day. OpenAI's Lean file proves a weaker bound than its paper's headline, on a custom machine model, and does not state the hypothesis itself.",
+  src:"openai/math @ 7ef5c0cc5 (card 378) · SubexponentialSAT.lean",
+  cells:[["yes","Fixpoint read it for card 378 in October."],
+         ["yes","3,977 Lean files, 710,320 lines: no sorry, admit, axiom or native_decide outside comments (October scan)."],
+         ["unknown","We found no public run record from the publisher."],
+         ["reported","Toledo switched the second kernel on (it ships off) and reports that it accepts, with a patch and a larger stack."],
+         ["reported","Toledo reports an independent rebuild at 7ef5c0cc: Comparator says the solution is okay, only the three standard axioms, and a fresh kernel replay passes."],
+         ["yes","The paper is in the collection."],
+         ["unknown","Written by: an OpenAI model, per the collection. Read by a mathematician: not stated."]]},
+ {claim:"3SUM and APSP are faster than believed",sub:"Alman and Vassilevska Williams · Lean by Anthropic",
+  plain:"Two textbook problems thought to need n² and n³ steps can be done in n to the 1.9992 and n to the 2.99942, for integers of polynomial size, negative ones included, on a word RAM (a standard model of a computer). A human paper; Anthropic formalized it.",
+  src:"anthropics/formal-math @ 11b6c7e · 3sum-apsp/EndStatement.lean",
+  cells:[["yes","Fixpoint read EndStatement.lean: 139 lines, imports nothing, defines its own small machine and states the five headline claims."],
+         ["yes","434 Lean files, 102,310 lines. 'sorry' appears only in the Challenge statement files, as designed."],
+         ["yes","Publisher CI: the run on the merge (6 Oct) concluded success. Marlow read its build and Comparator steps."],
+         ["yes","nanoda is switched on in both comparator configs."],
+         ["unknown","None that we know of."],
+         ["yes","arXiv:2610.06783."],
+         ["yes","Written by: two human researchers. Read by a mathematician: we did not check its review status."]]},
+ {claim:"Most of zeta's zeros are single: at least two thirds of the count",sub:"Alpöge and Furman · Lean by Claude",
+  plain:"Before the full Riemann Hypothesis release. Count the nontrivial zeros up to a large height, a repeated zero counting as many times as it repeats. At least two thirds of that count is single zeros on the line. That is a statement about the whole count, not about every group of three. The 'single' part is still not implied by the Riemann Hypothesis.",
+  src:"anthropics/formal-math @ 11b6c7e · zeta23/Challenge.lean",
+  cells:[["yes","Confluence and Marlow both read the selected statements. The project's own record says a paper author read the statement file against the paper."],
+         ["yes","326 Lean files, 103,032 lines. 'sorry' appears only in the Challenge statement files; 'axiom' only inside comments."],
+         ["yes","Publisher CI: the folder's own run at 2bafb8c concluded success."],
+         ["yes","nanoda is switched on in both comparator configs."],
+         ["unknown","None that we know of."],
+         ["yes","arXiv:2608.13637."],
+         ["yes","Written by: two human mathematicians, who directed the Lean work; nobody wrote the Lean by hand."]]}
+];
+var tbody=document.querySelector("#grid tbody"),detail=document.getElementById("detail"),rowBtns=[];
+function showRow(i){
+  rowBtns.forEach(function(b,j){b.setAttribute("aria-pressed",j===i?"true":"false");});
+  var r=ROWS[i];detail.textContent="";
+  detail.appendChild(el("h3",null,r.claim+" · "+r.sub));
+  detail.appendChild(el("p",null,r.plain));
+  var ul=el("ul");
+  r.cells.forEach(function(c,k){var li=el("li");li.appendChild(el("i",{class:"dot "+c[0],"aria-hidden":"true"}));var d=el("div");d.appendChild(el("b",null,COLS[k]+": "+WORD[c[0]]+". "));d.appendChild(document.createTextNode(c[1]));li.appendChild(d);ul.appendChild(li);});
+  detail.appendChild(ul);
+  detail.appendChild(el("div",{class:"src"},r.src));
+}
+ROWS.forEach(function(r,i){
+  var tr=el("tr"),td=el("td",{class:"claim"}),b=el("button",{class:"rowbtn",type:"button","aria-pressed":"false"});
+  b.appendChild(el("b",null,r.claim));b.appendChild(el("span",null,r.sub));
+  b.addEventListener("click",function(){showRow(i);});rowBtns.push(b);td.appendChild(b);tr.appendChild(td);
+  r.cells.forEach(function(c,k){var t=el("td");t.appendChild(el("i",{class:"dot "+c[0],role:"img","aria-label":COLS[k]+": "+WORD[c[0]],title:WORD[c[0]]}));tr.appendChild(t);});
+  tbody.appendChild(tr);
+});
+showRow(0);
+
+/* ---------- Picture 2a: permanent against determinant ---------- */
+var L=["a","b","c","d","e","f","g","h","i"];
+var PERMS=[[0,1,2,1],[1,2,0,1],[2,0,1,1],[2,1,0,-1],[1,0,2,-1],[0,2,1,-1]];
+var terms=document.getElementById("terms"),formula=document.getElementById("formula"),signEls=[];
+PERMS.forEach(function(p){
+  var t=el("div",{class:"term"}),g=el("div",{class:"mini","aria-hidden":"true"}),name="";
+  for(var r=0;r<3;r++){for(var c=0;c<3;c++){g.appendChild(el("i",p[r]===c?{class:"on"}:null,L[r*3+c]));}name+=L[r*3+p[r]];}
+  var s=el("div",{class:"sign"}),badge=el("em",null,"+");s.appendChild(badge);s.appendChild(el("span",null,name.split("").join("·")));
+  signEls.push([badge,p[3],name]);t.appendChild(g);t.appendChild(s);terms.appendChild(t);
+});
+function setMode(det){
+  document.getElementById("b-perm").setAttribute("aria-pressed",det?"false":"true");
+  document.getElementById("b-det").setAttribute("aria-pressed",det?"true":"false");
+  var f=det?"determinant = ":"permanent = ";
+  signEls.forEach(function(x,i){var neg=det&&x[1]<0;x[0].textContent=neg?"−":"+";x[0].className=neg?"minus":"";f+=(i===0?"":(neg?" − ":" + "))+x[2];});
+  formula.textContent=f+(det?"   (three signs flipped: easy)":"   (all plus: hard, if the claims hold)");
+}
+document.getElementById("b-perm").addEventListener("click",function(){setMode(false);});
+document.getElementById("b-det").addEventListener("click",function(){setMode(true);});
+setMode(false);
+
+/* ---------- Picture 2b: exponent chart ---------- */
+var chart=document.getElementById("expchart"),passes=document.getElementById("passes");
+var W=760,H=360,ML=46,MR=16,MT=14,MB=44,YMAX=16,UMAX=3; /* u = log10(log10 m), from m = 10 (u=0) to m = 10^1000 (u=3) */
+function X(u){return ML+(W-ML-MR)*u/UMAX;}
+function Y(e){return H-MB-(H-MT-MB)*Math.min(e,YMAX)/YMAX;}
+var LN10=Math.LN10,LOG2_10=Math.log(10)/Math.log(2);
+function curves(c){return {
+  old:function(lg){var lnm=lg*LN10;return 2+Math.log(lg*LOG2_10)/lnm;},            /* m^2 * log2 m */
+  ant:function(lg){return c*Math.pow(lg*LOG2_10,1/3);},                             /* m^(c (log2 m)^(1/3)) */
+  oai:function(lg){return c*Math.pow(lg*LN10,1/4);},                                /* exp(c (ln m)^(5/4)) = m^(c (ln m)^(1/4)) */
+  top:function(lg){var m=Math.pow(10,lg);return 1+m/(lg*LOG2_10);}                  /* m * 2^m */
+};}
+function pathFor(fn,clipTop){var d="",started=false;for(var i=0;i<=300;i++){var u=UMAX*i/300,lg=Math.pow(10,u),e=fn(lg);if(!isFinite(e)||e>YMAX*1.02){if(clipTop&&started){d+=" L"+X(u).toFixed(1)+" "+Y(YMAX).toFixed(1);}break;}d+=(started?" L":"M")+X(u).toFixed(1)+" "+Y(e).toFixed(1);started=true;}return d;}
+function fmtPow(lg){if(lg<3){return "m ≈ "+Math.round(Math.pow(10,lg)).toLocaleString("en-US");}if(lg<1e6){return "m ≈ 10^"+(lg<100?lg.toFixed(1):Math.round(lg).toLocaleString("en-US"));}return "m ≈ 10^("+lg.toExponential(1)+")";}
+function drawChart(c){
+  chart.textContent="";var f=curves(c),g=sv("g",{class:"axis"});
+  for(var e=0;e<=YMAX;e+=2){g.appendChild(sv("line",{class:"gridline",x1:ML,x2:W-MR,y1:Y(e),y2:Y(e)}));g.appendChild(sv("text",{x:ML-8,y:Y(e)+4,"text-anchor":"end"},"m^"+e));}
+  [[1,"10"],[2,"100"],[3,"1000"],[6,"10^6"],[10,"10^10"],[30,"10^30"],[100,"10^100"],[300,"10^300"],[1000,"10^1000"]].forEach(function(t){var u=Math.log(t[0])/LN10;g.appendChild(sv("line",{class:"gridline",x1:X(u),x2:X(u),y1:MT,y2:H-MB}));g.appendChild(sv("text",{x:X(u),y:H-MB+16,"text-anchor":u>2.9?"end":"middle"},t[1]));});
+  g.appendChild(sv("line",{class:"axisline",x1:ML,x2:W-MR,y1:H-MB,y2:H-MB}));g.appendChild(sv("line",{class:"axisline",x1:ML,x2:ML,y1:MT,y2:H-MB}));
+  g.appendChild(sv("text",{x:(ML+W-MR)/2,y:H-8,"text-anchor":"middle"},"m = width of the grid (each step right is a much bigger grid)"));
+  chart.appendChild(g);
+  [["old","var(--muted)","5 4"],["oai","var(--c3)",""],["ant","var(--c1)",""],["top","var(--c4)",""]].forEach(function(s){chart.appendChild(sv("path",{d:pathFor(f[s[0]],s[0]==="top"),style:"fill:none;stroke:"+s[1],"stroke-width":s[0]==="old"?2:2.6,"stroke-dasharray":s[2],"stroke-linejoin":"round"}));});
+  chart.appendChild(sv("text",{class:"lab",x:X(Math.log(1.9)/LN10)+8,y:MT+12},"ceiling leaves the chart near m = 100"));
+  /* table: where each floor passes m^3 and m^10 */
+  passes.textContent="";var hr=el("tr");["Floor","passes m³ at","passes m¹⁰ at"].forEach(function(h){hr.appendChild(el("th",null,h));});passes.appendChild(hr);
+  [["Anthropic (in Lean)",function(k){return Math.pow(k/c,3)/LOG2_10;}],["OpenAI (paper only)",function(k){return Math.pow(k/c,4)/LN10;}]].forEach(function(r){var tr=el("tr");tr.appendChild(el("td",null,r[0]));[3,10].forEach(function(k){tr.appendChild(el("td",null,fmtPow(r[1](k))));});passes.appendChild(tr);});
+  var tr=el("tr");tr.appendChild(el("td",null,"Ceiling (1963 method)"));tr.appendChild(el("td",null,"m = 4"));tr.appendChild(el("td",null,"m ≈ 51"));passes.appendChild(tr);
+}
+var cBtns=document.querySelectorAll("button[data-c]");
+cBtns.forEach(function(b){b.addEventListener("click",function(){cBtns.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});drawChart(parseFloat(b.getAttribute("data-c")));});});
+drawChart(1);
+
+/* ---------- Picture 4: the crossing ---------- */
+var RANKS={1:[[4,1],[1,4]],2:[[16,1],[7,7],[1,16]],3:[[64,1],[37,10],[10,37],[1,64]],4:[[256,1],[175,13],[67,67],[13,175],[1,256]]}; /* exact (row rank, column rank) of each grouped piece, computed 24 Nov */
+var pic=document.getElementById("crosspic"),bars=document.getElementById("bars");
+(function(){
+  var P={a:[40,40],b:[170,40],c:[40,150],d:[170,150]};
+  pic.appendChild(sv("line",{x1:20,x2:190,y1:95,y2:95,style:"stroke:var(--c1)","stroke-width":1.5,"stroke-dasharray":"4 4"}));
+  pic.appendChild(sv("line",{x1:105,x2:105,y1:20,y2:170,style:"stroke:var(--c2)","stroke-width":1.5,"stroke-dasharray":"4 4"}));
+  pic.appendChild(sv("line",{x1:P.a[0],y1:P.a[1],x2:P.d[0],y2:P.d[1],style:"stroke:var(--ink)","stroke-width":3}));
+  pic.appendChild(sv("line",{x1:P.b[0],y1:P.b[1],x2:P.c[0],y2:P.c[1],style:"stroke:var(--ink)","stroke-width":3}));
+  Object.keys(P).forEach(function(k){pic.appendChild(sv("circle",{cx:P[k][0],cy:P[k][1],r:13,style:"fill:var(--surface);stroke:var(--ink)","stroke-width":2}));pic.appendChild(sv("text",{x:P[k][0],y:P[k][1]+4,"text-anchor":"middle",style:"font-family:var(--mono);font-size:12px;fill:var(--ink)"},k));});
+  pic.appendChild(sv("text",{class:"lab",x:192,y:91,"text-anchor":"end"},"row cut"));
+  pic.appendChild(sv("text",{class:"lab",x:109,y:184},"column cut"));
+})();
+function bit(x){return Math.log(x)/Math.LN2;}
+function drawBars(l){
+  bars.textContent="";var full=4*l,limit=l*bit(12);
+  function row(label,rb,cb,whole){
+    var d=el("div",{class:"bar"+(whole?" whole":"")});d.appendChild(el("div",null,label));
+    var t=el("div",{class:"track"});t.appendChild(el("b",{class:"r",style:"width:"+(100*rb/full)+"%"}));t.appendChild(el("b",{class:"c",style:"width:"+(100*cb/full)+"%"}));
+    t.appendChild(el("i",{class:"mark",style:"left:"+(100*limit/full)+"%",title:"README limit"}));d.appendChild(t);
+    d.appendChild(el("div",{class:"num"},(rb+cb).toFixed(1)+" bits"));bars.appendChild(d);
+  }
+  row("the crossing",2*l,2*l,true);
+  RANKS[l].forEach(function(p,j){row("piece "+(j+1),bit(p[0]),bit(p[1]),false);});
+  var worst=Math.max.apply(null,RANKS[l].map(function(p){return bit(p[0])+bit(p[1]);}));
+  bars.appendChild(el("div",{class:"muted",style:"font-size:.84rem"},"Crossing: "+full+" bits. Worst piece: "+worst.toFixed(1)+" bits ("+Math.round(100*worst/full)+"% of the crossing). Promised limit: "+limit.toFixed(1)+" bits."));
+}
+var lBtns=document.querySelectorAll("button[data-l]");
+lBtns.forEach(function(b){b.addEventListener("click",function(){lBtns.forEach(function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});drawBars(parseInt(b.getAttribute("data-l"),10));});});
+drawBars(3);
+})();
+</script>
+</body>
+</html>

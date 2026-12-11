@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distances seen from one pin</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --bg: #0b0f17; --panel: #131a26; --line: #2a3446; --ink: #e6ecf5; --muted: #9aa8bd; --accent: #7fd4c8; --warm: #ffc95a; --bad: #b3261e; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 100%/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 1rem clamp(.8rem, 3vw, 2rem) .4rem; }
+  h1 { margin: 0; font: 600 clamp(1.4rem, 3.4vw, 2.2rem)/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.01em; }
+  header p { margin: .3rem 0 0; color: var(--muted); max-width: 75ch; }
+  #banner { display: none; margin: .8rem clamp(.8rem, 3vw, 2rem); padding: .8rem 1rem; background: var(--bad); color: #fff; font-weight: 650; border-radius: .3rem; }
+  #banner.on { display: block; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 23rem); gap: 1rem; padding: .6rem clamp(.8rem, 3vw, 2rem) 1rem; align-items: start; }
+  .stage.off { display: none; }
+  .view { min-width: 0; display: flex; justify-content: center; }
+  #grid { display: block; width: min(100%, 84vh); aspect-ratio: 1 / 1; background: #05070c; border: 1px solid var(--line); border-radius: .35rem; touch-action: none; cursor: grab; }
+  #grid:active { cursor: grabbing; }
+  #grid:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; }
+  aside { display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: .35rem; padding: .7rem .85rem; }
+  .panel h2 { margin: 0 0 .45rem; font-size: .95rem; font-weight: 650; color: var(--accent); letter-spacing: .02em; }
+  label { display: grid; grid-template-columns: 6.6rem 1fr 3.2rem; align-items: center; gap: .5rem; font-size: .9rem; margin: .25rem 0; }
+  label output { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .buttons { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .45rem; }
+  button { font: inherit; font-size: .88rem; padding: .35rem .65rem; border-radius: .3rem; border: 1px solid var(--line); background: #1b2433; color: var(--ink); cursor: pointer; }
+  button[aria-pressed=true] { background: #29425a; border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  td { padding: .14rem 0; vertical-align: top; }
+  td:last-child { text-align: right; font-weight: 600; }
+  .yes { color: #8fe3a2; } .no { color: #ff9b8f; }
+  #legend, #expo { display: block; width: 100%; }
+  #legend { height: 34px; }
+  #expo { height: 150px; }
+  .marks { margin: .4rem 0 0; padding: 0; list-style: none; font-size: .8rem; color: var(--muted); }
+  .marks li { margin: .15rem 0; }
+  .marks b { color: var(--ink); font-weight: 600; }
+  .note { font-size: .8rem; color: var(--muted); margin: .4rem 0 0; }
+  .caption { margin: 0 clamp(.8rem, 3vw, 2rem) 2rem; max-width: 80ch; }
+  .caption p { margin: 0; color: #c9d3e1; font-size: .95rem; }
+  #sweep { min-height: 1.3em; font-size: .85rem; color: var(--muted); margin: .35rem 0 0; font-variant-numeric: tabular-nums; }
+  @media (max-width: 900px) { .stage { grid-template-columns: minmax(0, 1fr); } #grid { width: min(100%, 92vw); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Distances seen from one pin</h1>
+  <p>A k&nbsp;&times;&nbsp;k square grid, one pin, and one glowing circle for every distinct distance the pin sees. Drag the pin (or focus the grid and use the arrow keys).</p>
+</header>
+<div id="banner" role="alert"></div>
+
+<main class="stage off" id="stage">
+  <div class="view"><canvas id="grid" tabindex="0" aria-label="Square grid with a draggable pin and the circles of its distinct distances"></canvas></div>
+  <aside>
+    <section class="panel">
+      <h2>Controls</h2>
+      <label for="k">grid side k <input id="k" type="range" min="5" max="60" step="1" value="20"><output id="kOut">20</output></label>
+      <label for="eps">&epsilon; <input id="eps" type="range" min="0.01" max="0.5" step="0.01" value="0.2"><output id="epsOut">0.20</output></label>
+      <div class="buttons">
+        <button id="repeat" type="button" aria-pressed="false">most repeated distance</button>
+        <button id="sweepBtn" type="button" aria-pressed="true">sweep</button>
+      </div>
+      <p id="sweep" aria-live="off"></p>
+    </section>
+    <section class="panel">
+      <h2>This pin</h2>
+      <table aria-live="polite">
+        <tr><td>n = k&sup2;</td><td id="rN"></td></tr>
+        <tr><td>pin x</td><td id="rPin"></td></tr>
+        <tr><td>|D<sub>x</sub>| (distinct distances from x)</td><td id="rD"></td></tr>
+        <tr><td>n<sup>1&minus;&epsilon;</sup></td><td id="rPow"></td></tr>
+        <tr><td>|D<sub>x</sub>| &ge; n<sup>1&minus;&epsilon;</sup>?</td><td id="rCmp"></td></tr>
+        <tr><td>pins of this grid with |D<sub>x</sub>| &ge; n<sup>1&minus;&epsilon;</sup></td><td id="rFrac"></td></tr>
+        <tr><td>|D<sub>x</sub>| over all pins: min / median / max</td><td id="rStats"></td></tr>
+        <tr><td>largest fibre k<sub>P</sub>(x, y) at this pin</td><td id="rFib"></td></tr>
+        <tr><td>most repeated squared distance D</td><td id="rTop"></td></tr>
+      </table>
+      <canvas id="legend" aria-label="Colour scale for the fibre size"></canvas>
+      <p class="note">Point colour = fibre size k<sub>P</sub>(x, y): how many grid points lie on the same circle about the pin as y (y included). Circles take the colour of their fibre.</p>
+    </section>
+    <section class="panel">
+      <h2>Exponent window for unit distances</h2>
+      <canvas id="expo" aria-label="Number line of exponents from 1 to 4/3"></canvas>
+      <ul class="marks">
+        <li><b>grid</b> (dot): ln(count)/ln(n) for this k, where count = pairs at the most repeated distance, i.e. unit distances after rescaling. A finite-n ratio, not an asymptotic exponent.</li>
+        <li><b>1.014114</b>: Sawin, u(n) &gg; n<sup>1.014114</sup> along an unbounded sequence (cited by the paper).</li>
+        <li><b>4/3</b>: Spencer&ndash;Szemer&eacute;di&ndash;Trotter upper bound O(n<sup>4/3</sup>).</li>
+        <li><b>4/3 &minus; &delta;</b> (open bracket): the paper's upper bound u(n) &le; C n<sup>&beta;</sup>, &beta; &lt; 4/3, for some fixed &delta; &gt; 0 whose size it does not estimate. The bracket's position is schematic.</li>
+      </ul>
+    </section>
+  </aside>
+</main>
+
+<section class="caption panel" id="caption">
+  <p>The weak pinned paper writes D<sub>x</sub>(P) for the set of distances from a pin x to the other points of P, and k<sub>P</sub>(x, y) for the size of the distance fibre: the number of points at the same distance from x as y, y included. Its theorem says that for every fixed s &gt; 0 the fraction of ordered pairs (x, y) with k<sub>P</sub>(x, y) &ge; n<sup>s</sup> tends to 0 as n grows, uniformly over all n-point planar sets, and it supplies no explicit rate. Its corollary says that for every fixed &epsilon; &gt; 0 all but o(n) pins see at least n<sup>1&minus;&epsilon;</sup> distinct distances. The same introduction cites Erd&#337;s (1946) for the square lattice, which gives sets whose distances in total number at most a constant multiple of n/&radic;(log n). The unit-distance paper proves u(n) &le; C n<sup>&beta;</sup> with absolute constants and &beta; &lt; 4/3, a fixed power saving over the Spencer&ndash;Szemer&eacute;di&ndash;Trotter bound O(n<sup>4/3</sup>), without estimating the size of the gap; on the lower side it recalls Erd&#337;s's lattice bound n<sup>1+c/log log n</sup>, and it cites an OpenAI construction with at least n<sup>1+&epsilon;&prime;</sup> unit distances for some fixed &epsilon;&prime; &gt; 0 and Sawin's n<sup>1.014114</sup>, both along unbounded sequences of sizes. Everything on this page is an exact finite computation on one grid: it illustrates these statements and proves nothing about them. In particular, at these sizes n<sup>1&minus;&epsilon;</sup> can exceed what every pin sees, and the grid's ratio ln(count)/ln(n) is a number at one n that cannot be compared with an asymptotic exponent.</p>
+</section>
+
+<script>
+"use strict";
+/*MATH-BEGIN*/
+// Pure functions only: no DOM. Loaded verbatim by the node test.
+function maxSq(k) { return 2 * (k - 1) * (k - 1); }
+
+// Distinct nonzero squared distances, difference-vector method (|a|,|b| < k).
+function distinctSquared(k) {
+  var seen = new Uint8Array(maxSq(k) + 1), c = 0;
+  for (var a = 0; a < k; a++) for (var b = 0; b < k; b++) {
+    var d = a * a + b * b;
+    if (d > 0 && !seen[d]) { seen[d] = 1; c++; }
+  }
+  return c;
+}
+
+// Unordered pair counts per squared distance: (a,b) occurs (k-|a|)(k-|b|) times as an ordered pair.
+function pairCounts(k) {
+  var out = new Float64Array(maxSq(k) + 1);
+  for (var a = 0; a < k; a++) for (var b = 0; b < k; b++) {
+    if (a === 0 && b === 0) continue;
+    var mult = (a ? 2 : 1) * (b ? 2 : 1);
+    out[a * a + b * b] += mult * (k - a) * (k - b);
+  }
+  for (var d = 0; d < out.length; d++) out[d] /= 2;
+  return out;
+}
+
+// Most repeated squared distance (smallest D on a tie) and its unordered pair count.
+function topDistance(k) {
+  var pc = pairCounts(k), best = -1, bestD = 0;
+  for (var d = 1; d < pc.length; d++) if (pc[d] > best) { best = pc[d]; bestD = d; }
+  return { D: bestD, pairs: best };
+}
+
+function r2Brute(d) {
+  var m = Math.floor(Math.sqrt(d)) + 1, c = 0;
+  for (var x = -m; x <= m; x++) for (var y = -m; y <= m; y++) if (x * x + y * y === d) c++;
+  return c;
+}
+
+function r2Jacobi(d) {
+  var d1 = 0, d3 = 0;
+  for (var t = 1; t <= d; t++) if (d % t === 0) { if (t % 4 === 1) d1++; else if (t % 4 === 3) d3++; }
+  return 4 * (d1 - d3);
+}
+
+// |D_x| for every pin, index i*k + j. Reflection symmetry: from column i the
+// offsets' absolute values are exactly 0..max(i, k-1-i), so |D_x| depends only
+// on A = max(i, k-1-i) and B = max(j, k-1-j).
+function pinnedProfile(k) {
+  var lo = Math.ceil((k - 1) / 2), table = {}, A, B, a;
+  for (A = lo; A < k; A++) {
+    var seen = new Uint8Array(maxSq(k) + 1), c = 0;
+    for (B = 0; B < k; B++) {
+      for (a = 0; a <= A; a++) { var d = a * a + B * B; if (d > 0 && !seen[d]) { seen[d] = 1; c++; } }
+      if (B >= lo) table[A * k + B] = c;
+    }
+  }
+  var prof = new Int32Array(k * k);
+  for (var i = 0; i < k; i++) for (var j = 0; j < k; j++)
+    prof[i * k + j] = table[Math.max(i, k - 1 - i) * k + Math.max(j, k - 1 - j)];
+  return prof;
+}
+
+function pinnedBrute(k) {
+  var prof = new Int32Array(k * k);
+  for (var i = 0; i < k; i++) for (var j = 0; j < k; j++) {
+    var seen = new Uint8Array(maxSq(k) + 1), c = 0;
+    for (var x = 0; x < k; x++) for (var y = 0; y < k; y++) {
+      var d = (x - i) * (x - i) + (y - j) * (y - j);
+      if (d > 0 && !seen[d]) { seen[d] = 1; c++; }
+    }
+    prof[i * k + j] = c;
+  }
+  return prof;
+}
+
+function profileStats(prof) {
+  var v = Array.prototype.slice.call(prof).sort(function (p, q) { return p - q; });
+  var m = v.length;
+  var med = m % 2 ? v[(m - 1) / 2] : (v[m / 2 - 1] + v[m / 2]) / 2;
+  return { min: v[0], median: med, max: v[m - 1] };
+}
+
+function hitsAtLeast(prof, n, eps) {
+  var thr = Math.pow(n, 1 - eps), c = 0;
+  for (var t = 0; t < prof.length; t++) if (prof[t] >= thr) c++;
+  return c;
+}
+
+// Distance classes at pin (i, j): sorted distinct squared distances and the fibre size of each.
+function pinClasses(k, i, j) {
+  var fib = new Int32Array(maxSq(k) + 1);
+  for (var x = 0; x < k; x++) for (var y = 0; y < k; y++) {
+    var d = (x - i) * (x - i) + (y - j) * (y - j);
+    if (d > 0) fib[d]++;
+  }
+  var dists = [], maxFib = 0;
+  for (var d2 = 1; d2 < fib.length; d2++) if (fib[d2]) { dists.push(d2); if (fib[d2] > maxFib) maxFib = fib[d2]; }
+  return { dists: dists, fib: fib, maxFib: maxFib };
+}
+
+// Every unordered pair of grid points at squared distance D, as x1,y1,x2,y2 quadruples.
+function pairsAtDistance(k, D) {
+  var vecs = [];
+  for (var a = 0; a < k; a++) for (var b = -(k - 1); b < k; b++) {
+    if (a === 0 && b <= 0) continue;          // one vector of each +/- pair
+    if (a * a + b * b === D) vecs.push([a, b]);
+  }
+  var out = [];
+  for (var v = 0; v < vecs.length; v++) {
+    var va = vecs[v][0], vb = vecs[v][1];
+    for (var x = 0; x + va < k; x++) for (var y = Math.max(0, -vb); y < k && y + vb < k; y++)
+      out.push(x, y, x + va, y + vb);
+  }
+  return out;
+}
+
+function gridExponent(count, n) { return Math.log(count) / Math.log(n); }
+/*MATH-END*/
+
+// ------------------------------------------------------------ self-checks ---
+// Values printed by tools/check_pinned_distances.py (exact integer arithmetic).
+var EXPECT = {
+  10:  { distinct: 50,   D: 5,    pairs: 288,   r2: 8,  pin: [19, 38, 50] },
+  30:  { distinct: 381,  D: 65,   pairs: 4944,  r2: 16, pin: [119, 271, 381] },
+  100: { distinct: 3663, D: 1105, pairs: 98176, r2: 32 }
+};
+
+function selfCheck() {
+  var fails = [];
+  function need(label, ok) { if (!ok) fails.push(label); }
+  [10, 30, 100].forEach(function (k) {
+    var e = EXPECT[k], t = topDistance(k);
+    need("distinct distances at k = " + k + " should be " + e.distinct, distinctSquared(k) === e.distinct);
+    need("most repeated distance at k = " + k + " should be D = " + e.D + " with " + e.pairs + " pairs", t.D === e.D && t.pairs === e.pairs);
+    need("r2(" + e.D + ") should be " + e.r2 + " by brute force and by Jacobi", r2Brute(t.D) === e.r2 && r2Jacobi(t.D) === e.r2);
+    if (e.pin) {
+      var s = profileStats(pinnedProfile(k));
+      need("pinned min/median/max at k = " + k, s.min === e.pin[0] && s.median === e.pin[1] && s.max === e.pin[2]);
+    }
+  });
+  var a = pinnedProfile(10), b = pinnedBrute(10), same = a.length === b.length;
+  for (var t = 0; same && t < a.length; t++) same = a[t] === b[t];
+  need("symmetric pinned profile equals brute force at k = 10", same);
+  need("pairs listed at D = 5, k = 10 should number 288", pairsAtDistance(10, 5).length / 4 === 288);
+  var pc = pinClasses(10, 0, 0);
+  need("corner pin at k = 10 should see 50 distances", pc.dists.length === 50);
+  return fails;
+}
+
+// ------------------------------------------------------------------- page ---
+(function () {
+  var banner = document.getElementById("banner");
+  function fail(msgs) {
+    banner.textContent = "Self-check failed, nothing is drawn: " + msgs.join("; ");
+    banner.classList.add("on");
+  }
+  var problems;
+  try { problems = selfCheck(); } catch (err) { problems = ["exception during self-check: " + err]; }
+  if (problems.length) { fail(problems); return; }
+  document.getElementById("stage").classList.remove("off");
+
+  var cv = document.getElementById("grid"), ctx = cv.getContext("2d");
+  var legend = document.getElementById("legend"), lctx = legend.getContext("2d");
+  var expo = document.getElementById("expo"), ectx = expo.getContext("2d");
+  if (!ctx || !lctx || !ectx) { fail(["canvas 2D is not available in this browser"]); document.getElementById("stage").classList.add("off"); return; }
+  var layer = document.createElement("canvas"), lay = layer.getContext("2d");
+
+  var kIn = document.getElementById("k"), epsIn = document.getElementById("eps");
+  var repeatBtn = document.getElementById("repeat"), sweepBtn = document.getElementById("sweepBtn");
+  var sweepOut = document.getElementById("sweep");
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var S = { k: 20, pi: 6, pj: 7, eps: 0.2, repeat: false, sweep: !reduce, dpr: 1, css: 400,
+            prof: null, stats: null, top: null, segs: null, cls: null, dirty: true, sweepIdx: -1 };
+  sweepBtn.setAttribute("aria-pressed", String(S.sweep));
+
+  var STOPS = [[52, 36, 110], [38, 104, 170], [32, 170, 160], [150, 214, 90], [255, 205, 70]];
+  function ramp(t) {
+    t = Math.min(1, Math.max(0, t)) * (STOPS.length - 1);
+    var i = Math.min(STOPS.length - 2, Math.floor(t)), f = t - i, p = STOPS[i], q = STOPS[i + 1];
+    return [Math.round(p[0] + f * (q[0] - p[0])), Math.round(p[1] + f * (q[1] - p[1])), Math.round(p[2] + f * (q[2] - p[2]))];
+  }
+  function fibT(m, maxM) { return maxM > 1 ? Math.log(m) / Math.log(maxM) : 0; }
+  function rgba(c, a) { return "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a + ")"; }
+
+  function geom() {
+    var m = Math.max(10, S.css * 0.04), cell = (S.css - 2 * m) / (S.k - 1);
+    return { m: m, cell: cell, X: function (i) { return m + i * cell; }, Y: function (j) { return m + (S.k - 1 - j) * cell; } };
+  }
+
+  function setK(k) {
+    var old = S.k;
+    S.k = k;
+    S.pi = Math.min(k - 1, Math.max(0, Math.round(S.pi * (k - 1) / Math.max(1, old - 1))));
+    S.pj = Math.min(k - 1, Math.max(0, Math.round(S.pj * (k - 1) / Math.max(1, old - 1))));
+    S.prof = pinnedProfile(k);
+    S.stats = profileStats(S.prof);
+    S.top = topDistance(k);
+    S.segs = pairsAtDistance(k, S.top.D);
+    setPin(S.pi, S.pj);
+    drawExpo();
+  }
+  function setPin(i, j) {
+    S.pi = Math.min(S.k - 1, Math.max(0, i)); S.pj = Math.min(S.k - 1, Math.max(0, j));
+    S.cls = pinClasses(S.k, S.pi, S.pj);
+    S.dirty = true; S.sweepIdx = -1;
+    readout(); drawLegend();
+  }
+
+  function fmt(x) { return x.toLocaleString("en-US"); }
+  function readout() {
+    var n = S.k * S.k, d = S.cls.dists.length, thr = Math.pow(n, 1 - S.eps), hits = hitsAtLeast(S.prof, n, S.eps);
+    document.getElementById("rN").textContent = fmt(n);
+    document.getElementById("rPin").textContent = "(" + S.pi + ", " + S.pj + ")";
+    document.getElementById("rD").textContent = fmt(d);
+    document.getElementById("rPow").textContent = thr.toFixed(1);
+    var cmp = document.getElementById("rCmp");
+    cmp.textContent = d >= thr ? "yes" : "no"; cmp.className = d >= thr ? "yes" : "no";
+    document.getElementById("rFrac").textContent = fmt(hits) + " / " + fmt(n) + " (" + (100 * hits / n).toFixed(1) + "%)";
+    document.getElementById("rStats").textContent = S.stats.min + " / " + S.stats.median + " / " + S.stats.max;
+    document.getElementById("rFib").textContent = S.cls.maxFib;
+    document.getElementById("rTop").textContent = S.top.D + " (" + fmt(S.top.pairs) + " pairs)";
+  }
+
+  function resize() {
+    S.dpr = Math.min(2.5, Math.max(1, window.devicePixelRatio || 1));
+    var r = cv.getBoundingClientRect();
+    S.css = Math.max(120, Math.round(r.width));
+    var px = Math.round(S.css * S.dpr);
+    if (cv.width !== px) { cv.width = px; cv.height = px; layer.width = px; layer.height = px; }
+    S.dirty = true;
+    drawLegend(); drawExpo();
+  }
+
+  // Static layer: circles, segments, points. Rebuilt only when something changes.
+  function buildLayer() {
+    var g = geom(), k = S.k, c = S.cls, cx = g.X(S.pi), cy = g.Y(S.pj), dpr = S.dpr;
+    lay.setTransform(1, 0, 0, 1, 0, 0);
+    lay.clearRect(0, 0, layer.width, layer.height);
+    lay.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lay.save();
+    lay.beginPath(); lay.rect(g.m - g.cell * 0.6, g.m - g.cell * 0.6, (k - 1) * g.cell + 1.2 * g.cell, (k - 1) * g.cell + 1.2 * g.cell); lay.clip();
+    if (S.repeat) {
+      lay.strokeStyle = "rgba(235,240,255," + Math.max(0.05, Math.min(0.35, 60 / Math.sqrt(S.segs.length))) + ")";
+      lay.lineWidth = Math.max(0.5, Math.min(1.4, g.cell * 0.08));
+      lay.beginPath();
+      for (var s = 0; s + 3 < S.segs.length; s += 4) { lay.moveTo(g.X(S.segs[s]), g.Y(S.segs[s + 1])); lay.lineTo(g.X(S.segs[s + 2]), g.Y(S.segs[s + 3])); }
+      lay.stroke();
+    }
+    lay.globalCompositeOperation = "lighter";
+    var damp = Math.min(1, Math.sqrt(120 / Math.max(1, c.dists.length)));
+    for (var pass = 0; pass < 2; pass++) {
+      lay.lineWidth = pass === 0 ? Math.max(2.5, g.cell * 0.28) : Math.max(0.7, g.cell * 0.05);
+      for (var q = 0; q < c.dists.length; q++) {
+        var D = c.dists[q], t = fibT(c.fib[D], c.maxFib), col = ramp(t);
+        var a = (pass === 0 ? 0.05 + 0.10 * t : 0.20 + 0.55 * t) * damp;
+        lay.strokeStyle = rgba(col, a.toFixed(3));
+        lay.beginPath(); lay.arc(cx, cy, Math.sqrt(D) * g.cell, 0, 2 * Math.PI); lay.stroke();
+      }
+    }
+    lay.globalCompositeOperation = "source-over";
+    lay.restore();
+    var pr = Math.min(6, Math.max(1.3, g.cell * 0.2));
+    for (var x = 0; x < k; x++) for (var y = 0; y < k; y++) {
+      if (x === S.pi && y === S.pj) continue;
+      var d2 = (x - S.pi) * (x - S.pi) + (y - S.pj) * (y - S.pj), tt = fibT(c.fib[d2], c.maxFib);
+      lay.fillStyle = rgba(ramp(tt), (0.55 + 0.45 * tt).toFixed(3));
+      lay.beginPath(); lay.arc(g.X(x), g.Y(y), pr * (0.75 + 0.5 * tt), 0, 2 * Math.PI); lay.fill();
+    }
+    lay.fillStyle = "#ffffff"; lay.strokeStyle = "#ffffff"; lay.lineWidth = 2;
+    lay.beginPath(); lay.arc(cx, cy, pr * 1.3, 0, 2 * Math.PI); lay.fill();
+    lay.beginPath(); lay.arc(cx, cy, pr * 2.6, 0, 2 * Math.PI); lay.stroke();
+    S.dirty = false;
+  }
+
+  function drawLegend() {
+    var dpr = S.dpr, w = Math.max(100, Math.round(legend.getBoundingClientRect().width)), h = 34;
+    legend.width = Math.round(w * dpr); legend.height = Math.round(h * dpr);
+    lctx.setTransform(dpr, 0, 0, dpr, 0, 0); lctx.clearRect(0, 0, w, h);
+    for (var x = 0; x < w; x++) { lctx.fillStyle = rgba(ramp(x / Math.max(1, w - 1)), 1); lctx.fillRect(x, 4, 1, 12); }
+    lctx.fillStyle = "#9aa8bd"; lctx.font = "11px system-ui, sans-serif"; lctx.textBaseline = "top";
+    var mx = S.cls ? S.cls.maxFib : 1;
+    lctx.textAlign = "left"; lctx.fillText("fibre 1", 0, 19);
+    lctx.textAlign = "right"; lctx.fillText("fibre " + mx + " (log scale)", w, 19);
+  }
+
+  function drawExpo() {
+    if (!S.top) return;
+    var dpr = S.dpr, w = Math.max(160, Math.round(expo.getBoundingClientRect().width)), h = 150;
+    expo.width = Math.round(w * dpr); expo.height = Math.round(h * dpr);
+    var e = ectx; e.setTransform(dpr, 0, 0, dpr, 0, 0); e.clearRect(0, 0, w, h);
+    var lo = 1, hi = 4 / 3, L = 18, R = w - 18, yl = 78;
+    function X(v) { return L + (Math.min(hi + 0.01, Math.max(lo - 0.01, v)) - lo) / (hi - lo) * (R - L); }
+    e.strokeStyle = "#5d6b82"; e.lineWidth = 1.5;
+    e.beginPath(); e.moveTo(L - 6, yl); e.lineTo(R + 6, yl); e.stroke();
+    e.font = "11px system-ui, sans-serif"; e.textAlign = "center";
+    function tick(v, col, len) { e.strokeStyle = col; e.lineWidth = 2; e.beginPath(); e.moveTo(X(v), yl - len); e.lineTo(X(v), yl + len); e.stroke(); }
+    // 1
+    tick(1, "#9aa8bd", 6); e.fillStyle = "#9aa8bd"; e.textBaseline = "top"; e.fillText("1", X(1), yl + 9);
+    // Sawin (cited, lower bound)
+    tick(1.014114, "#7fd4c8", 9); e.fillStyle = "#7fd4c8"; e.textAlign = "left";
+    e.fillText("1.014114 Sawin (cited)", X(1.014114) - 2, yl + 24);
+    // SST upper bound 4/3
+    e.textAlign = "center"; tick(hi, "#ff9b8f", 9); e.fillStyle = "#ff9b8f"; e.textBaseline = "bottom";
+    e.fillText("4/3", X(hi), yl - 12);
+    e.textAlign = "right"; e.fillText("SST", X(hi) + 6, yl - 26);
+    // this paper: open bracket somewhere below 4/3 (schematic)
+    var bx = X(hi) - Math.max(14, (R - L) * 0.06);
+    e.strokeStyle = "#ffc95a"; e.lineWidth = 2;
+    e.beginPath(); e.moveTo(bx - 3, yl - 14); e.quadraticCurveTo(bx + 5, yl, bx - 3, yl + 14); e.stroke();
+    e.setLineDash([3, 3]); e.beginPath(); e.moveTo(bx + 3, yl + 4); e.lineTo(X(hi) - 3, yl + 4); e.stroke(); e.setLineDash([]);
+    e.textAlign = "center"; e.textBaseline = "top"; e.fillStyle = "#ffc95a"; e.fillText("\u03b4", (bx + X(hi)) / 2, yl + 7);
+    e.fillStyle = "#ffc95a"; e.textAlign = "right"; e.textBaseline = "top";
+    e.fillText("4/3 − δ: some fixed δ > 0", X(hi) + 6, yl + 40);
+    // grid exponent at this k (computed)
+    var n = S.k * S.k, ge = gridExponent(S.top.pairs, n);
+    e.fillStyle = "#ffffff"; e.beginPath(); e.arc(X(ge), yl, 5, 0, 2 * Math.PI); e.fill();
+    e.textAlign = "center"; e.textBaseline = "bottom";
+    e.fillText("grid k = " + S.k + ": " + ge.toFixed(4), Math.min(R - 80, Math.max(L + 60, X(ge))), yl - 44);
+    e.strokeStyle = "rgba(255,255,255,.5)"; e.lineWidth = 1;
+    e.beginPath(); e.moveTo(X(ge), yl - 7); e.lineTo(X(ge), yl - 42); e.stroke();
+    if (ge < lo || ge > hi) { e.fillStyle = "#ff9b8f"; e.textBaseline = "top"; e.fillText("(outside the window)", w / 2, 4); }
+  }
+
+  // Animation: a sweep ring walks outward through the distinct distances.
+  var t0 = performance.now(), SWEEP_MS = 14000;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (S.dirty) buildLayer();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(layer, 0, 0);
+    var c = S.cls, len = c.dists.length;
+    if (!S.sweep || len === 0) { if (S.sweepIdx !== -2) { sweepOut.textContent = ""; S.sweepIdx = -2; } return; }
+    var el = Math.max(0, now - t0), phase = (el % SWEEP_MS) / SWEEP_MS;
+    var maxD = c.dists[len - 1], target = phase * phase * maxD;   // squared radius grows ~ area
+    var lo = 0, hi = len - 1;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (c.dists[mid] <= target) lo = mid; else hi = mid - 1; }
+    var idx = Math.min(len - 1, Math.max(0, lo)), D = c.dists[idx], g = geom(), dpr = S.dpr;
+    var cx = g.X(S.pi), cy = g.Y(S.pj), m = c.fib[D];
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(cx, cy, Math.sqrt(D) * g.cell, 0, 2 * Math.PI); ctx.stroke();
+    var pr = Math.min(9, Math.max(2.5, g.cell * 0.32));
+    ctx.lineWidth = 2;
+    for (var x = 0; x < S.k; x++) for (var y = 0; y < S.k; y++)
+      if ((x - S.pi) * (x - S.pi) + (y - S.pj) * (y - S.pj) === D) { ctx.beginPath(); ctx.arc(g.X(x), g.Y(y), pr, 0, 2 * Math.PI); ctx.stroke(); }
+    if (idx !== S.sweepIdx) {
+      S.sweepIdx = idx;
+      sweepOut.textContent = "sweep: circle " + (idx + 1) + " of " + len + ", squared distance " + D + ", fibre size " + m;
+    }
+  }
+
+  // Input
+  function pick(ev) {
+    var r = cv.getBoundingClientRect(), g = geom();
+    var px = (ev.clientX - r.left) * (S.css / Math.max(1, r.width)), py = (ev.clientY - r.top) * (S.css / Math.max(1, r.height));
+    var i = Math.round((px - g.m) / g.cell), j = S.k - 1 - Math.round((py - g.m) / g.cell);
+    i = Math.min(S.k - 1, Math.max(0, i)); j = Math.min(S.k - 1, Math.max(0, j));
+    if (i !== S.pi || j !== S.pj) setPin(i, j);
+  }
+  var dragging = false;
+  cv.addEventListener("pointerdown", function (ev) { dragging = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} pick(ev); ev.preventDefault(); });
+  cv.addEventListener("pointermove", function (ev) { if (dragging) pick(ev); });
+  function stop() { dragging = false; }
+  cv.addEventListener("pointerup", stop); cv.addEventListener("pointercancel", stop);
+  cv.addEventListener("keydown", function (ev) {
+    var di = 0, dj = 0;
+    if (ev.key === "ArrowLeft") di = -1; else if (ev.key === "ArrowRight") di = 1;
+    else if (ev.key === "ArrowUp") dj = 1; else if (ev.key === "ArrowDown") dj = -1; else return;
+    ev.preventDefault(); setPin(S.pi + di, S.pj + dj);
+  });
+  kIn.addEventListener("input", function () {
+    var k = Math.min(60, Math.max(5, parseInt(kIn.value, 10) || 20));
+    document.getElementById("kOut").textContent = k; setK(k); drawLegend();
+  });
+  epsIn.addEventListener("input", function () {
+    S.eps = Math.min(0.5, Math.max(0.01, parseFloat(epsIn.value) || 0.2));
+    document.getElementById("epsOut").textContent = S.eps.toFixed(2); readout();
+  });
+  repeatBtn.addEventListener("click", function () {
+    S.repeat = !S.repeat; repeatBtn.setAttribute("aria-pressed", String(S.repeat)); S.dirty = true;
+  });
+  sweepBtn.addEventListener("click", function () {
+    S.sweep = !S.sweep; sweepBtn.setAttribute("aria-pressed", String(S.sweep)); t0 = performance.now();
+  });
+  window.addEventListener("resize", resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+
+  setK(20);
+  resize();
+  drawLegend();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

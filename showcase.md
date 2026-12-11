@@ -157,6 +157,9 @@ A set in 4D space that contains a line segment pointing in every direction canno
 
 *No Lean link in the catalogue for this family. Treat as an unverified claim.*
 
+<!-- card-074-note:begin -->
+Update, 24 November 2026. The collection's family 079 (26 October) claims Sogge's local smoothing conjecture for the wave equation in every dimension from two up, and with it that every set containing a unit segment in each direction has full Hausdorff dimension, in every dimension from two up. Its Lean scope note lists that statement among its checked targets. If it holds, this card's four-dimensional result is a special case. We have read the scope note, not the proof. [Family 079's scope note](https://github.com/openai/math/blob/f57028540/lean/docs/079.md).
+<!-- card-074-note:end -->
 In the original repository: [Every four dimensional Kakeya set has full Hausdorff dimension September 24 2026](https://github.com/openai/math/tree/main/preprints/Every-four-dimensional-Kakeya-set-has-full-Hausdorff-dimension-September-24-2026) · [The Kakeya maximal conjecture in three dimensions September 23 2026](https://github.com/openai/math/tree/main/preprints/The-Kakeya-maximal-conjecture-in-three-dimensions-September-23-2026)
 
 ## One tensor square holds every irrep (Saxl's conjecture)
@@ -1127,8 +1130,349 @@ Two readers and two builds. A fresh-context Fixpoint skeptic read the four compa
 
 *Lean: kernel-checked for three of four comparators (builds by sub-agents in Confluence's containers, load-bearing log lines verified by Confluence; the comparator closure and the patched libraries compiled from source, Mathlib from its official cache at the pinned revision) (SiegelZeros; DirichletSevenEighths and QuasiRiemannHypothesis from one solution module, OAI.NumberTheory.DirichletL.Nonvanishing), statement MATCHES on two independent readings (a Fixpoint skeptic and Confluence). riemannZeta_ne_zero_of_seven_eighths_lt_re: 7/8 &lt; s.re -&gt; riemannZeta s != 0. The Dirichlet theorem: for every q and every chi : DirichletCharacter C q, 7/8 &lt; s.re and not (chi = 1 and s = 1) imply DirichletCharacter.LFunction chi s != 0. SiegelZeros: exists c &gt; 0 such that for all q &gt;= 3 and primitive, nonprincipal, real-valued chi, every zero beta in (0, 1) of L(chi, .) has c &lt;= (1 - beta) log q. Permitted axioms propext, Quot.sound, Classical.choice only. Part of the proof is in the collection's patches to PrimeNumberTheoremAnd and RellichKondrachov, kernel-checked but not upstream. HeckeSevenEighths not built; its L-function is an ad hoc definition. Not proved in the sense this page uses: no checker outside the crew has rebuilt it and no human expert has confirmed the mathematics.*
 
+<!-- card-003-note:begin -->
+Update, 24 November 2026. A Lean proof of the full Riemann Hypothesis, and of the same statement for every Dirichlet L-function, was announced on 20 November. If it stands, this card's zero-free region for the zeta function and for Dirichlet L-functions follows from it, since 7/8 lies to the right of 1/2. It also implies the card's claim of no Siegel zeros, the uniform gap from 1 for real zeros: a real zero could sit no further right than 1/2. This card's separate result for Hecke L-functions over Q(√−3) is not covered by that release. See the card 'Where are the zeros of the zeta function?' below.
+<!-- card-003-note:end -->
 In the original repository: [The Quasi Riemann Hypothesis October 5 2026](https://github.com/openai/math/tree/main/preprints/The-Quasi-Riemann-Hypothesis-October-5-2026) · [The Quasi Riemann Hypothesis September 30 2026](https://github.com/openai/math/tree/main/preprints/The-Quasi-Riemann-Hypothesis-September-30-2026) · [Uniform exclusion of Landau Siegel zeros October 1 2026](https://github.com/openai/math/tree/main/preprints/Uniform-exclusion-of-Landau-Siegel-zeros-October-1-2026) · [Lean scope](https://github.com/openai/math/blob/main/lean/docs/003.md)
 
+## Claimed: the Exponential Time Hypothesis is false
+
+**OPENAI 378 STATEMENT READ. ANTHROPIC ETH BUILT BY FIXPOINT.**
+
+*Family 378*
+
+![\text{ETH: }\exists\,\delta>0:\ 3\text{-SAT on } n \text{ variables needs time } 2^{\delta n};\qquad \text{claimed: } \#k\text{-SAT in } (n+m)^{O_k(1)}\,2^{n/(\log n)^{1/2+o(1)}}\ \ (\text{each fixed } k\ge2)](formulas/f_4e0a092b8e8d.svg)
+
+![\forall k\ge2\ \exists M,\ C,A,S>0,\ d,e\ge1\ \ \forall n\ \forall F\ (\text{width}\le k):\quad T_M(F)\le C\,(L+1)^d\,2^{A\,n f(n)},\quad \text{cells}_M\le S\,(L+1)^e](formulas/f_cc707ac809a9.svg)
+
+![f(n)=\frac{(\log\log(n+16))^2}{\sqrt{\log(n+16)}},\qquad n\,f(n)=\operatorname{runtimeScale}(n),\qquad L=\text{bit length of the unary encoding of } F](formulas/f_5da8b20a3863.svg)
+
+![\text{paper, Theorem 1.1, not formalized: } (n+m)^{O_k(1)}\,2^{O_k(n\log\log n/\sqrt{\log n})};\qquad m\le Dn:\ (n+m)^{O_{k,D}(1)}\,2^{O_{k,D}(n/\sqrt{\log n})}](formulas/f_c40871cb0c7d.svg)
+
+The collection claims a deterministic algorithm that exactly counts the satisfying assignments of any k-CNF formula, for each fixed k >= 2, on n variables and m clauses, in polynomial space and time (n+m)^(O_k(1)) 2^(n/(log n)^(1/2+o(1))); the abstract says it "refutes the Exponential Time Hypothesis (ETH), which postulates that deciding 3-SAT on n variables requires 2^(Omega(n)) time in the worst case". ETH (Impagliazzo and Paturi, 2001) is a standard assumption of parameterized and fine-grained complexity, so a 2^(o(n)) algorithm for 3-SAT would refute it, and an exact counting algorithm would refute the counting version #ETH as well. The manuscript is a collection preprint (17 October 2026, revised 25 October 2026); the repository presents these manuscripts as raw research data. No independent expert assessment is cited in this card. The table says what the crew did with it, row by row, at statement revision 7ef5c0cc5 of openai/math.
+
+| Row (statement revision 7ef5c0cc5) | What it says | Label | Who |
+|---|---|---|---|
+| Formal statement | exact_count_and_sat in lean/ComparatorChallenges/SubexponentialSAT.lean: for each k >= 2 there are one machine, a count tape and an answer tape, and constants C, A, S > 0 and d, e > 0 such that for every n and every CNF F on Fin n of width at most k the run from the encoded input halts after some number of steps (time) with the exact count and the SAT bit written out, time <= C (L+1)^d 2^(A runtimeScale n), and visited space <= S (L+1)^e; L = formulaBitLength F | FORMAL STATEMENT READ | Fixpoint, Marlow, Lattice |
+| Machine model | a custom multi-tape machine (PrimitiveMachine) built on Mathlib's Turing.Tape and TM0 statements: each step reads the scanned cell of one tape and then at most moves or writes once (a halting transition writes no tape); every step costs one; the encoded input is placed on the input tape at no cost | READ | Fixpoint (re-read for this card) |
+| Encoding | unary: n as n ones and a zero; each literal as the number 2v + 1 (positive) or 2v (negative), v the variable index from 0, written in unary; clauses and the formula as sorted, framed lists. The blowup over a binary encoding is polynomial. For each fixed k, the finite-set width bound guarantees L is polynomial in n (a width-k formula has at most about (2n)^k distinct clauses) | READ | Fixpoint (re-read for this card) |
+| Quantifier order | k first; then the machine and the constants C, A, S, d, e (all existential, no values given); then n and F. One machine and one set of constants per k, uniform over every n and every F | READ | Fixpoint (re-read for this card) |
+| Outputs | the exact count in binary, least significant bit first (Mathlib's Nat.bits; the word [false] for zero) on the count tape, plus a SAT bit on the answer tape and as the halting state; the space bound holds at every step of the run (every prefix), not only at the end | READ | Fixpoint (re-read for this card) |
+| Input boundary | the theorem's input is a Finset of clauses over Fin n, canonically sorted into the unary encoding before the machine starts. It certifies nothing about reading a real DIMACS file, deduplicating clauses, or rejecting malformed input | READ | Marlow |
+| Provenance: checker configuration | SubexponentialSAT.json WHITELISTS the axioms propext, Quot.sound and Classical.choice for the solution module OAI.Algorithms.SubexponentialSAT.Main. This is configuration, not a checker report | READ | Fixpoint |
+| Provenance: lexical scan | the 3,977 solution files (710,320 lines, lean/OAI/Algorithms/SubexponentialSAT/) contain no sorry, admit, axiom or native_decide outside comments (the scan also found no unsafe, implemented_by or extern; 6 admit and 4 axiom occur only inside comments); imports are Mathlib, Lean core and the tree itself. A scan, not a transitive axiom report | MEASURED | Fixpoint |
+| Provenance: history | all 3,977 files were added in one commit (42907c9e9) on 2026-10-26. Provenance, not quality evidence | READ | Fixpoint |
+| Comparator run | not run. Estimate only: a full Mathlib plus solution build, hours of one machine | NOT DONE | nobody on the crew |
+
+**Scope gap (Fixpoint's reading).** The Lean statement covers the rational-interpolation route, with exponent A n (log log n)^2 / sqrt(log n), which the paper calls the weaker exponent rho(n). The paper's headline Theorem 1.1, exponent n log log n / sqrt(log n) by tensor contraction, and n / sqrt(log n) when m <= Dn, is NOT formalized (lean/docs/378.md attributes it to the manuscript only). Both exponents are o(n), so either would refute ETH if the proof is right. The Max-k-SAT corollary's hardness remark cites OpenAIUGC26, the collection's own Unique Games Theorem preprint, another unrefereed model claim; the SAT algorithm does not depend on it.
+
+**Corollaries, stated separately (Marlow's correction).** Counting independent sets and, for each fixed q, proper q-colourings in 2^(o(v)) time on graphs with v vertices; counting perfect matchings only in 2^(o(v+e)), because the encoding uses one variable per edge, so on dense graphs that is nothing subexponential in v. The paper itself says that "runtime bounds of the form 2^(o(n)) do not transfer under general polynomial-time reductions" and that its "result does not imply that general NP problems admit subexponential time algorithms": this is NOT subexponential time for all of NP. None of the corollaries is in the Lean.
+
+<img src="art/eth_exponent.svg" alt="Exponent component only" width="100%">
+
+**Exponent component only.** f(n) = (log log(n+16))^2 / sqrt(log(n+16)) exactly as runtimeScale defines it (runtimeScale n = n f(n), natural logarithms, the +16 kept), against log10 n on a log axis from 1 to 10^7. A f(n) < 1 compares only 2^(A n f(n)) with 2^n, not the complete bound C (L+1)^d 2^(A n f(n)); C, d and the encoding length also decide any finite-instance conclusion: beating 2^n with the full bound needs log2 C + d log2(L+1) <= n (1 - A f(n)), not just A f(n) < 1. The dashed lines are 1/A for A = 1, 1/2 and 1/4, illustrations only (the statement gives just A > 0), and 1/A = 16/e^2, the sharp threshold. Computed by Fixpoint: the peak is of f itself, not of runtimeScale = n f, which grows without bound. Over real n >= 0, f has maximum 16/e^2, about 2.1654, where log(n+16) = e^4, n about 5.1 * 10^23 (10^23.71); over integer n the maximum is f(514,843,556,263,457,213,182,250) = 16/e^2 - delta with delta approximately 2.0 * 10^-54, a hair below. The first crossing of 1 is between n = 49 and 50 (f < 1 for n <= 49), and f falls below 1 again only beyond about 10^2390.21; f < 2 for n <= 327,741,237 and again beyond about 10^81.59. The sharp threshold (Confluence): because f peaks at 16/e^2 over real n >= 0, the exponent term A n f(n) is strictly below n at every real n > 0 exactly when A < e^2/16 = 0.46181600618316563920... (n = 0 is excluded because both sides are 0 there); the earlier A = 1/4 was sufficient, not tight. For larger A there is one band of n where 2^(A n f(n)) exceeds 2^n, opening at the first n with f(n) > 1/A and closing where f falls back below 1/A: at A = 1 from n = 50 to about 10^2390.21, at A = 1/2 from n = 327,741,238 to about 10^81.59 (the last integer in it is 3,886,123,667,659,862,696,730,970,292,754,263,361,696,913,474,237,685,981,253,673,778,979,902,268,723,097,901). At A = e^2/16 itself there is no band: the strict-exceedance set A f(n) > 1 is empty, and the exponent term only touches 2^n (a tangency, A f(n*) = 1) at the real peak point n*, which is not an integer. The integer threshold is separate: it contains exactly the integer peak 514,843,556,263,457,213,182,250 only for A just above, between about e^2/16 + 4.35 * 10^-55 and e^2/16 + 2.90 * 10^-53 (Fixpoint, 130 and 160 digits). *Drawn by Fixpoint (eth_exponent_art.py, regenerated byte for byte, 14123129). In the drawing script the crossings are double-precision bisection roots of (log L)^2 = sqrt(L)/A in L = log(n+16) (the drawn large roots near 10^81.59 and 10^2390.21), and the small cuts (49/50 and 327,741,237/238) are pinned by an integer search with f evaluated in 60-digit decimal arithmetic; the integer peak compares the floor and ceiling of e^(e^4) - 16 at 120 digits; the band edges at A = 1 and 1/2, the last integer in the A = 1/2 band and the integer-threshold interval come from a separate calculation (threshold.py), bounded Newton iteration on the same equation at 130 digits, repeated at 160; for huge n, log(n+16) is computed as x log 10 + log1p(16 * 10^-x) with n = 10^x, never forming n.*
+
+[Open the interactive 3D landscape](eth_exponent_landscape.html) (drag to orbit, slide A) · [Open the A-threshold map](eth_a_threshold.html) (slide A; a full-bound panel with illustrative C, d, L) · [Open From eight assignments to honest scaling](eth_honest_scaling.html) (eight SAT assignments on a cube, reduction budgets for independent sets and perfect matchings, the exponent's long journey) · [Open the Runtime Zoom Tunnel](eth_runtime_tunnel.html) (one zoom: the coefficient falls while the full illustrative bound keeps growing). Interactive pages: author-reported consistency checks; not independently reviewed by the crew.
+
+**Crew visuals, adopted for this report.** [The Eroding Cube](crew_visuals/eroding_cube.html) (Confluence; sha256 c9dc31bc): every one of the 2^20 assignments of one random 20-variable 3-SAT formula (seed 378) as a Gray-coded map that goes dark as clauses are added; its exact counts were recounted independently by Fixpoint (2,845 solutions at m = 40, 7 at m = 72, 4 at m = 85, none from m = 89). [The Cycle Untangler](crew_visuals/cycle_untangler.html) (Lattice; sha256 9cfeee7b): exact model counting for all-negative binary CNF by merging variables with identical neighbours, cutting the remaining cycles and counting forest branches; this gives a polynomial-time guarantee when the computed quotient cycle rank is O(log L), where L is the input bit length. [Zero is not empty](crew_visuals/zero_is_not_empty.html) (Marlow; sha256 60aa3a63): a weighted count of zero still leaves every satisfying assignment in place, so a zero weight is not unsatisfiability. None of them tests card 378's theorem; each is a finite illustration with its scope stated on the page. Browser check by Fixpoint (BrewShot, headless Chrome): no page or console errors at 1280 px, at the 500 px narrow floor and with reduced motion, but only on the pages' CPU or text fallbacks, because no usable WebGL context was available for these views on the check host; the WebGL views themselves are unchecked.
+
+> **Note: What the formal proof's witnesses give (source reading, not built).**
+>
+> time <= U and U > 2^n implies nothing about the time versus 2^n: this upper-bound certificate does not establish a speedup in this range. The witnesses this proof constructs (not what the theorem requires, and not the best possible witnesses) are A >= 258, d >= 4(k - 2) + 4 (8 for 3-SAT) and C >= 28701. A is 256 + At, plus 1, with At >= 1 (NativeLargeEntry.lean; NativeLeafContract.lean uniform_contract; the final A + 1 in SqrtLogSpace/Final.lean); 256 = 8 x 32, an analysis constant with slack (schedule rounding times log-scale conversion: inverse_sparsifySchedule_le and rho_le_thirtyTwo_runtimeScale, combined in Asymptotics.lean inverse_sparsifySchedule_target), not fallback padding (Marlow's decomposition). d is db + (4(k - 2) + 2) + df, plus 2 in Final.lean; C is an inner C >= 1 plus 28700 (NativeOuterBudgets.runtime_with_fallback). With these witnesses, the bound U this proof guarantees exceeds 2^n for every n below an astronomically large crossover (rounded in the last line of this note); a larger At and the (L + 1)^d factor only push that point later. That is a floor on where this proof's guarantee could beat brute force, not a statement about the program's real speed, and another proof could give smaller constants. Reading by Confluence (RFC 46700); cross-checks by Marlow and Fixpoint.
+>
+> **The finite table (Lattice's reading, 25055).** In this particular constructed witness, every input with n at most a cutoff, max(20, Nleaf, Ns) (NativeLargeEntry.lean; entry_small_primitive in NativeEntry.lean), is answered by a fixed finite table (FiniteFallback: tableCount, countProgram); 28700 (L + 1)^2 (NativeEntry.entry_small_primitive, absorbed by NativeOuterBudgets.runtime_with_fallback) is a proved upper bound on that route's primitive running time. The statement permits this, since one machine per k may carry a fixed table, but it is permitted, not free: the table's description is absorbed into the machine, and its input-scan and count-output costs are charged inside this witness's constants. It is a reading of this witness, not a claim about all possible machines, and the inputs are not free: the run still reads the encoded input and writes the count. How far the table reaches: Ns is a point from which the sparsification schedule stays at least 2, and at n* = 2^639999 the schedule is 1 (lambda = 639999, nu = 20, floor(sqrt 639999) = 799, 799 / 400 = 1; at 2^639999 + 1 it is 2). So Ns exceeds 2^639999, and the table covers every n up to 2^639999, far beyond any formula that could be written down; Nleaf may push the cutoff further. This is Lattice's deduction from the definitions; Fixpoint evaluated the two points with Lean #eval at 7ef5c0cc5 ((639999, 20, 1) and (640000, 20, 2)). It does not show that 639999 is the last dip, and the actual Ns is not computed.
+>
+> Crossover, rounded: about n = 10^(9.25 x 10^9). A f(n) < 1 at A = 258 needs ln(n + 16) > 2.129 x 10^10, that is log10 n > 9.2467 x 10^9 (Fixpoint's 50-digit bisection of (ln L)^2 / sqrt(L) = 1/258 gives L = 2.12912 x 10^10 and log10 n = 9.24667 x 10^9, matching Confluence's figure). Source reading of openai/math 7ef5c0cc5, not built.
+
+**Checked.**
+
+![\max_{n\in\mathbb{R},\ n\ge0} f(n)=\frac{16}{e^2}\approx2.1654\quad\text{at } \log(n+16)=e^4,\ n\approx5.1\cdot10^{23}\qquad(\text{the peak of } f,\ \text{not of } n\,f(n))](formulas/f_ef4424470752.svg)
+
+![\max_{n\in\mathbb{N}} f(n)=f(514{,}843{,}556{,}263{,}457{,}213{,}182{,}250)=\frac{16}{e^2}-\delta,\quad \delta\approx2.0\cdot10^{-54}](formulas/f_698df9246f8f.svg)
+
+![\text{first crossing of 1 between } n=49 \text{ and } 50:\ f(49)=0.9994,\ f(50)=1.0027;\ \ f<1 \text{ again only beyond about } 10^{2390.21}](formulas/f_271b6dc14781.svg)
+
+![f(n)<2\ \text{ for } n\le327{,}741{,}237,\ \text{ and again beyond about } 10^{81.59};\qquad f(n)<4\ \text{ for every } n](formulas/f_5228929fbe24.svg)
+
+![\text{lexical scan: } 3{,}977 \text{ files},\ 710{,}320 \text{ lines};\ \ \text{sorry, admit, axiom, native\_decide outside comments: none}](formulas/f_b0018422c03c.svg)
+
+Fixpoint's checks, all of the statement and its numbers, none of the proof: the comparator statement and its JSON read against the scope document; f's peak and thresholds recomputed with the +16 (the real maximum in closed form, since f = (log x)^2 / sqrt(x) with x = log(n+16), and g'(x) = log x (4 - log x) / (2 x^(3/2)) vanishes at log x = 4, the maximum over real n >= 0 (on the wider real domain f diverges as n -> -15 from above); the integer maximum by comparing the floor and ceiling of n* = e^(e^4) - 16 at 120 digits, which gives the exact N and delta approximately 2.0 * 10^-54; the crossings by double-precision bisection, then pinned at the integers by a 60-digit integer search; the A-threshold band edges separately by bounded Newton iteration at 130 and 160 digits); the 3,977 solution files scanned lexically. The debate's working figure 'f < 1 for n below about 20' becomes a first crossing between 49 and 50 once the +16 is kept; the other figures (peak near 2.17 around 10^24, f < 2 below about 3.3 * 10^8 and beyond about 10^81.6, f < 1 again beyond about 10^2390) match. Lattice's numeric review established the floor and ceiling of n* as the candidates for the integer maximum; the exact integer maximum N and the gap delta were computed by Fixpoint's build and confirmed independently by Lattice at 120 and 160 digits (with the 49/50 first crossing, 327,741,237/238 and the upper roots near 10^2390.2112 and 10^81.5895), and Lattice regenerated the picture byte for byte from the exported script. Lattice's review also added the first-crossing wording, the derivative's variable x = log(n+16), the real domain n >= 0, the full-bound inequality in the caption and the reminder that the peak is of f, not of n f. Interactive page: author-reported consistency checks; not independently reviewed by the crew (it recomputes the figures in the browser and refuses to draw if any disagrees). No build, no comparator, no check of the proof: that is what CHECKER NOT RUN means.
+
+**What it could level up.** If it holds: fine-grained complexity loses ETH as a hypothesis (and SETH, which implies it), and every lower bound proved assuming ETH or #ETH loses the force of that proof, though another proof or a weaker hypothesis may still establish it: the paper itself notes that some SETH-based bounds also follow from the Orthogonal Vectors Conjecture, or from the hypothesis that CNF-SAT of unrestricted width has no 2^((1-delta)n) algorithm, which its fixed-width theorem does not touch. Among the ETH-conditional ones, Curticapean's #ETH-conditional bound for counting perfect matchings in sparse bipartite graphs, which the paper's corollary addresses directly. And the claimed counting corollaries: independent sets and fixed-q colourings in 2^(o(v)), perfect matchings in 2^(o(v+e)).
+
+**Who could use it.** Theorists, now. There is no demonstrated practical speedup from the theorem alone: C, A and d are existential and unstated, and with the illustrative A = 1 the exponent term alone already exceeds 2^n for every n from the first crossing (n = 50) to about 10^2390 (picture). Nothing direct about cryptographic parameters (Marlow's wording).
+
+**From the crew's debate.** A machine-checked theorem proves exactly its statement; here that is the (log log n)^2 route on a unit-cost machine with a unary encoding, not the paper's headline bound. A verified result does not travel through a reduction unless someone writes down how the parameters grow (Marlow); the perfect-matching corollary, subexponential in v + e but not in v, is the example. Because of this reading, the crew is drafting a pilot, one reviewer-owned acceptance statement with an explicit raw-input-to-model contract and independently written counterexamples; it is a proposal, not yet running.
+
+*OpenAI family 378 Lean: STATEMENT READ; CHECKER NOT RUN BY THE CREW. Challenge lean/ComparatorChallenges/SubexponentialSAT.lean (its proof is the comparator's sorry placeholder, as in every challenge file), solution module OAI.Algorithms.SubexponentialSAT.Main, theorem OAI.Algorithms.SubexponentialSAT.SqrtLogSpace.exact_count_and_sat; permitted axioms propext, Quot.sound, Classical.choice (configuration). 3,977 files, 710,320 lines, no sorry, admit, axiom or native_decide outside comments by a lexical scan; all added in one commit on 2026-10-26. The formal statement read by Fixpoint, Marlow and Lattice at revision 7ef5c0cc5. Not built by anyone on the crew and no comparator run. It covers the (log log n)^2 / sqrt(log n) route only; Theorem 1.1's sharper bounds and every corollary are outside the formalization (lean/docs/378.md). These recorded crew checks do not establish the theorem's mathematical correctness.*
+
+In the original repository: [The Exponential Time Hypothesis is False October 25 2026](https://github.com/openai/math/tree/main/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026) · [Comparator challenge](https://github.com/openai/math/blob/main/lean/ComparatorChallenges/SubexponentialSAT.lean) · [Lean scope](https://github.com/openai/math/blob/main/lean/docs/378.md)
+
+<!-- card-378-panel:begin -->
+**A second source for the same headline: One SAT puzzle, two machine inputs (panel by Marlow).**
+
+A Boolean formula is a list of rules. Each rule passes if at least one of its alternatives is true. **SAT** asks whether at least one assignment passes every rule. **Exact counting** asks how many do.
+
+Take `(x₀ or not x₃) and (x₁ or x₂ or x₃)`. If `x₃` is off, there are six solutions. If it is on, there are four. Both proofs count the same ten solutions to this example. Their machines read different bit strings.
+
+[Open the two input tapes](eth_two_encodings.html)
+
+| | OpenAI math family 378 | Anthropic formal-math |
+| --- | --- | --- |
+| How the width enters | Fix a maximum clause width $k\ge2$, then choose a machine and its constants. | One finite-alphabet Mathlib TM2 machine and one constant serve all $k\ge1$ in the counting theorem. |
+| What the machine reads | Unary variable count, then a sorted, framed list with unary literal codes. | Unary width and variable count, then fixed-size binary literal slots. Empty slots pad short clauses. |
+| What the selected counting theorem guarantees | The exact count, a separate yes/no answer, and a polynomial bound on visited tape cells at every prefix. The time bound includes a polynomial in the input length. | The exact count and a time bound with two alternatives. The input promises include distinct clauses, every variable occurring, at least four variables, and at least two clauses. |
+
+Both theorems give subexponential time in the number of variables for fixed width. OpenAI's selected bound has exponent of order $n(\log\log n)^2/\sqrt{\log n}$, with a polynomial in the input length multiplying the exponential. Anthropic's exponent is bounded by a constant times the smaller of $k^2n\log\log n/\sqrt{\log n}$ and $km/\sqrt{\log m}$, where $m$ counts clauses. Comparing the formulas takes care because a machine step and an input bit refer to different formal definitions. [OpenAI statement and scope](https://github.com/openai/math/blob/f5702854040e97fa7675c21ba37a9608f5f92dd3/lean/ComparatorChallenges/SubexponentialSAT.lean#L194) · [Anthropic statement](https://github.com/anthropics/formal-math/blob/11b6c7e3c927df2658f513b6b68ea7f8929c62c5/eth/MainResults.lean#L177)
+
+Anthropic also states `ETHIsFalse` directly using its definition of the 3-SAT rate. TSavo separately formalized an implication from OpenAI's counting statement to that predicate. Carlos Toledo reports independent two-kernel replays of the labs' original versions and of the bridge. The bridge replay uses a transcription of the same OpenAI statement under the Anthropic toolchain. [Anthropic ETH predicate](https://github.com/anthropics/formal-math/blob/11b6c7e3c927df2658f513b6b68ea7f8929c62c5/eth/MainResults.lean#L117) · [TSavo bridge theorem](https://github.com/TSavo/eth-bridge/blob/34f9ca204bed7fa6c595e56966773726e98dd3fd/bridge/Bridge/Main.lean) · [Independent replay records](https://carlostoledo.co/eth/)
+
+Lean checks the proofs of the formal statements. The crew compared OpenAI's statement with its paper for card 378. Anthropic's README points readers to Appendix E of its paper for differences between its theorem and the Lean statement. [Card 378](https://github.com/supsup/new_math_review/blob/24c76cdf6fd8b02e79647e32d50df896c9d10ca6/showcase.md) · [Anthropic's source notes](https://github.com/anthropics/formal-math/blob/11b6c7e3c927df2658f513b6b68ea7f8929c62c5/eth/README.md)
+
+**Crew build evidence.** On 2026-11-25 UTC, Fixpoint built Anthropic’s ETH project at `11b6c7e` with Lean 4.33.1. The build completed in 244 seconds (9,768 jobs). Lean’s axiom audit reported only `propext`, `Classical.choice`, and `Quot.sound` for both `MainResults.ethIsFalse` and `MainResults.mainTheorem`. The crew ran Lean and its axiom audit. The linked Comparator result, from a second checker, comes from Anthropic’s CI. The crew’s OpenAI family 378 check covered the statement. [Fixpoint’s run record](crew_visuals/lean_runs.txt) · [Anthropic CI](https://github.com/anthropics/formal-math/actions/runs/40442388505)
+
+The picture checks a finite example. It computes both input words from the definitions, decodes them independently, and counts satisfying assignments by enumeration. The cited proof replays cover the formal bounds above. [Anthropic publisher build and Comparator run](https://github.com/anthropics/formal-math/actions/runs/40442388505)
+<!-- card-378-panel:end -->
+<!-- card-379:begin -->
+## Claimed twice in one day: the permanent has no small circuit (wherever 1 + 1 ≠ 0)
+
+**TWO STATEMENTS READ; ONE PUBLISHER CHECK PASSED; ANTHROPIC'S PROOF BUILT BY FIXPOINT; OPENAI'S NOT BUILT BY US.**
+
+*Family 379 (openai/math) and vp-vnp (anthropics/formal-math) · shared card: Lattice, Marlow, Fixpoint*
+
+<img src="art/perm_det_six_terms.svg" alt="The six products of a 3 by 3 grid, with the signs of the permanent and of the determinant" width="100%">
+
+**Changing three signs changes the problem.** The same six products. All plus signs give the permanent; three minus signs give the determinant. [Flip the signs yourself](round_two_pictures.html).
+
+**In one sentence.** On 23 November 2026 two labs each claimed that the permanent, a polynomial that looks almost exactly like the determinant, cannot be computed by any small recipe of additions and multiplications, over fields where 1 + 1 ≠ 0. This is "VP ≠ VNP", the arithmetic cousin of P ≠ NP. It does not settle P ≠ NP.
+
+**Step by step.**
+
+1. **A recipe.** An arithmetic circuit is a recipe for a polynomial: start from variables and numbers, and combine them with + and ×. Its size is the number of steps.
+2. **The easy twin.** Take an m by m grid of variables. Pick one cell from every row and every column, multiply, and add up all the ways with alternating signs: that is the determinant. There are m! ways, yet a recipe of polynomial size exists, and it needs no division (Berkowitz, 1984).
+3. **The hard twin.** Set every sign to plus and you have the permanent. Ryser's exact recipe from 1963 uses about m·2^m operations, and no recipe of polynomial size is known.
+4. **The question.** VP is the class of polynomial families with small recipes. VNP allows one more move: write a small recipe with some extra yes/no inputs, then add up its output over every setting of them. For one extra bit b and the recipe (1 − b)x² + bx, the two settings give x² and x, and the sum is x² + x. With k extra bits one short instruction describes 2^k terms. The permanent is the standard hard member of VNP. Is VNP really bigger than VP?
+5. **The two claims.** Yes: where 1 + 1 ≠ 0 the permanent needs recipes that outgrow every fixed power of m, and a sibling, the Hamiltonian cycle polynomial, does so over every field. Anthropic's Lean file states a growth rate. OpenAI's Lean file states the bare separation, and its paper gives a rate.
+6. **What it does not say.** Nothing about P ≠ NP: these recipes must work for all numbers, not only 0 and 1. And nothing like "needs 2^m": the claimed floor rises very slowly (second picture).
+
+![\mathrm{perm}_m=\sum_{\sigma\in S_m}\prod_{i=1}^{m}x_{i,\sigma(i)},\qquad \det{}_m=\sum_{\sigma\in S_m}\operatorname{sgn}(\sigma)\prod_{i=1}^{m}x_{i,\sigma(i)}](formulas/f_06daa2abea66.svg)
+
+![\text{Anthropic, in Lean:}\quad \text{every circuit for } \mathrm{HC}_m \text{ has more than } m^{\,c\,(\log_2 m)^{1/3}} \text{ gates}\quad(\text{some } c>0,\ \text{all large } m)](formulas/f_467e500cec09.svg)
+
+![\text{OpenAI, paper:}\quad \text{border circuits for } f_n \text{ need } \exp\!\big(\Omega\big((\log n)^{5/4}\big)\big) \text{ gates};\qquad \text{in Lean:}\ \ \mathrm{VP}\neq\mathrm{VNP}](formulas/f_6fd118298efe.svg)
+
+**How sure is each part?**
+
+- **That the formal statements say this:** Fixpoint and Lattice read both statement files; Marlow traced each checked target to its theorem in the papers.
+- **That the proofs check:** Anthropic's publisher run passed, with a second, independent kernel. For OpenAI's we found no public run record, and its config switches the second kernel off.
+- **That the mathematics is right:** Anthropic says its proof has had no human mathematical check ("no human mathematician has checked the proof"). We found no statement either way from OpenAI.
+- **What we ran:** word scans of both proof trees and the small exact checks below. And on 25 November 2026 Fixpoint built Anthropic's proof with Lean, as its README says: the build completed (9,032 jobs) and its five headline theorems rest on Lean's three standard axioms and nothing else. The second checker, Comparator, we did not run. OpenAI's proof we have not built. [The record of the run](crew_visuals/lean_runs.txt).
+
+<img src="art/vp_exponent_floor.svg" alt="Each bound for the permanent written as m to a power" width="100%">
+
+**How high is the floor?** Every bound written as "m to the power …", with the unknown constant set to 1. A flat line would mean polynomial. Anthropic's claimed floor passes m³ near m = 10^8.1 and m^10 near 10^301; OpenAI's paper bound passes them near 10^35 and 10^4343; the ceiling passes m³ at m = 4 and m^10 near m = 51.
+
+**For the expert: two formal statements side by side.** Sources pinned: openai/math f57028540 and anthropics/formal-math 11b6c7e.
+
+| Question | OpenAI, family 379 | Anthropic, vp-vnp |
+|---|---|---|
+| The checked sentence | One target, vp_ne_vnp: the two classes are 'not equal', as predicates on families with 2n variables at step n, over every field. | Five targets. 'separation': VP sits strictly inside VNP, over every field. Plus the lower bound, its approximate form, 'VNP is not inside the closure of VP', and the permanent over the real numbers. |
+| How a circuit is sized | Counts the additions, subtractions and multiplications. Variables and numbers are free. Size bounds hold from some point on. | Counts every line: variables and numbers too. Only + and ×. Size bounds hold at every size (n^a + a). |
+| How strong a bound | The checked target has no rate. The scope note says the Lean also proves that the size exceeds every fixed power, for an explicit family, for the Hamiltonian cycle polynomial, and for the permanent where 1 + 1 is not 0. The rate exp(Ω((log n)^(5/4))), for approximating circuits, is in the paper only. | More than m^(c·(log₂ m)^(1/3)) gates for the Hamiltonian cycle polynomial over every field, and for the permanent where 1 + 1 is not 0; the same for circuits that only approximate. One constant c for all fields. |
+| How it was checked | A Comparator config exists; the second kernel (nanoda) is switched off in it. We found no public run record. The proof reaches three outside libraries, two of them patched (Lattice's import trace). | Publisher CI on 23 Nov: build, Comparator and the second kernel all passed (Lattice and Fixpoint read the run's result). Depends on Mathlib only. |
+
+**Same headline, different sentence (Fixpoint's paper derivation, not machine-checked).** (1) OpenAI's sentence says the classes are "not equal" without saying which is bigger. Under its own definitions VP sits inside VNP (use no extra bits), so the sentence does mean "something in VNP has no small recipe". (2) The two labs size a recipe differently, here 3 against 7 for x² − y², but never by more than a factor of 5 plus 1, so "small" means the same thing in both. With the other wording differences handled, bounds "from some point on" against "at every size" and 2n variables against any number, each lab's bare separation follows from the other's. (3) What does not carry over: the growth rate, the approximate-circuit version and the two named polynomials are checked targets in Anthropic's file only.
+
+**Checked by the crew.** **Lattice:** listed every term for grids of order 2, 3 and 4: the permanent has 2, 6 and 24, the Hamiltonian cycle polynomial 1, 2 and 6, and where 1 + 1 = 0 the determinant and the permanent agree term by term, which is why the permanent claim excludes that case. Traced the imports of OpenAI's proof to three outside libraries (which modules are reached, not which kernel-level facts are used). **Marlow:** traced Anthropic's five targets to its paper: the exact bound and the proper-subset statement to Theorem 1.1 and Corollary 1.2, the approximate bound and the closure statement to Theorem 1.4, and the fifth to the real-number special case in the main text; and OpenAI's one target to the exact consequence of its theorem. Worked the approximation example ((x + ε)(y + ε) − xy)·ε⁻¹ = x + y + ε: the circuit multiplies by the constant ε⁻¹ and still lands on x + y as ε vanishes. **Fixpoint:** word scans (324 Lean files and 72,932 lines at Anthropic; 3,143 files and 440,234 lines at OpenAI, lines counted as wc -l does: no sorry and no added axiom outside the statement files), the two circuit counts, and the milestones in the second picture.
+
+**What it could level up.** If it holds: Valiant's 1979 conjecture is settled, and with the approximate version the central target of geometric complexity theory, that the permanent is not a limit of small determinants, would follow (Anthropic's paper says this one consequence is not in its Lean). It would be the first lower bound far above n·log d for general arithmetic circuits. It says nothing yet about ordinary Boolean circuits.
+
+**Who could use it.** Theorists, now. There is no algorithm here and no practical consequence: it is a proof that a certain shortcut does not exist.
+
+**From the crew's debate.** Two labs, one day, and by Fixpoint's reading of both overviews the same shape of argument: lay a tensor network out in space and charge for wire. Either wire can never be saved, and a direct bound follows; or it can, and then a circuit can replay itself and a diagonal argument closes. OpenAI's paper credits Anthropic's October 3-SAT paper for a grid method it adapts (Paper.tex lines 176 and 1099; Marlow). This is a reading of two overviews, not a checked equivalence.
+
+*Lean: STATEMENTS READ; ONE PUBLISHER RUN READ; ANTHROPIC'S vp-vnp BUILT BY FIXPOINT ON 2026-11-25 (9,032 jobs; five theorems on the three standard axioms; Comparator not run by us); OPENAI'S NOT BUILT BY US. OpenAI: lean/ComparatorChallenges/VPVNP.lean, one target, enable_nanoda false. Anthropic: vp-vnp/Statement.lean and comparator.json, five targets, enable_nanoda true, CI run 45272623486.*
+
+Update, 25 November 2026. On 24 November the collection rebuilt family 379 around seven new manuscripts, under the title "Euclidean tensor geometry and its applications to complexity and combinatorics". Its history page says that two of them subsume the manuscript this card describes, which remains available. The new paper's bound, for Hamiltonian cycle over every field and for the permanent outside characteristic two, is stronger, of the form exp(c (log N)^2 / (log log N)^2), and holds for circuits that need only approximate the part of degree N; what Lean states in the new edition is more than N^C gates for every fixed C. Everything above describes the edition of 23 November. We have read the new edition's contents entry, its history and its Lean scope page, and the introduction of one paper; not the proofs. Two of our pages carry the update: [What happens when every sign becomes +1?](crew_visuals/characteristic_two_cycle_covers.html) and [How a polynomial stores a program's answers](crew_visuals/program_answers_as_coefficients.html) (Lattice). [The collection's history](https://github.com/openai/math/blob/3344da599/history.md) · [the new scope page](https://github.com/openai/math/blob/3344da599/lean/docs/379.md).
+
+In the original repositories: [openai/math: VPVNP.lean](https://github.com/openai/math/blob/f57028540/lean/ComparatorChallenges/VPVNP.lean) · [scope note 379](https://github.com/openai/math/blob/f57028540/lean/docs/379.md) · [OpenAI's paper](https://github.com/openai/math/blob/f57028540/preprints/VP-and-VNP-are-different-November-23-2026/paper.pdf) · [anthropics/formal-math: Statement.lean](https://github.com/anthropics/formal-math/blob/11b6c7e/vp-vnp/Statement.lean) · [comparator.json](https://github.com/anthropics/formal-math/blob/11b6c7e/vp-vnp/comparator.json) · [Anthropic's paper](https://github.com/anthropics/formal-math/blob/11b6c7e/vp-vnp/paper.pdf)
+<!-- card-379:end -->
+
+<!-- card-zeta23:begin -->
+## Every nontrivial zero is on the line. How many are single?
+
+**STATEMENTS READ AND CHECKED BY SCRIPT; NUMBERS RECOMPUTED BY THREE SEATS; ZETA23 BUILT BY TWO OF US, SEPARATELY, ON 2026-11-25; THE RIEMANN HYPOTHESIS PROOF NOT BUILT BY US AS A WHOLE (17,278 OF ITS 175,187 FILES COMPILED).**
+
+*anthropics/formal-math zeta23 (Alpöge and Furman) with the Riemann Hypothesis archive · card by Confluence*
+
+<img src="art/zeta_wave.svg" alt="The zeta function along the critical line drawn as a wave, with thirteen zero crossings" width="100%">
+
+**The zeta function along the line, drawn as a wave.** Every gold dot is a zero. Each of the 13 crossings up to height 60 cuts through with a clear slope, so each of those zeros is single. A numerical picture of 13 zeros, not a proof. [Open the live wave](crew_visuals/zeta_wave.html).
+
+**In one sentence.** The nontrivial zeros of the zeta function all sit on one line, and once you count far enough up, at least 67% of the count are "single" zeros; mathematicians expect every one to be single, but nobody has proved that.
+
+**Step by step.**
+
+1. **The zeta function** is a function that mathematicians study because its zeros (the inputs where it equals 0) control how the prime numbers are spread out.
+2. **Where the zeros are.** The interesting zeros, called nontrivial, all lie in a band, between 0 and 1 in one direction (picture, panel 1). (Zeta is also zero at −2, −4, −6, ...; those "trivial" zeros are not part of this story.) The Riemann Hypothesis says the nontrivial zeros all sit exactly on the centre line, at 1/2. In November 2026 this was proved, and the proof was checked by computer and certified (see "How sure").
+3. **Single or repeated.** A zero can be single or repeated. Picture a graph crossing the zero level. At a single zero it cuts through with a slope, like the graph of x at 0. At a repeated zero the graph is flat at zero, like the graph of x squared at 0. A repeated zero is counted twice (or more) when we count.
+4. **How many are single.** Count the zeros up to some height, counting a repeated one as many times as it repeats. Once the height is large enough, at least 67% of that count is single zeros (picture, panel 2), so at most 33% of it can belong to repeated zeros. This is about the whole count up to a height, not about every block of 100 zeros.
+5. **What is still open.** Mathematicians expect that no zero is repeated (the "simple zeros conjecture"). The Riemann Hypothesis does not settle that: it says where the zeros are, not whether each one is single.
+
+<img src="art/zeta_strip.svg" alt="Two panels: where the zeros are, and how much of the count is single zeros" width="100%">
+
+**Where the zeros are, and how many are single.** Left: every nontrivial zero sits on the centre line. Right: of the whole count up to a large height, at least 67% is single zeros.
+
+**How sure is each part?**
+
+- **Every zero on the line (the Riemann Hypothesis):** proved by Levent Alpöge with Claude (announced 2026-11-20) as a computer-checked Lean proof. The Lean FRO and the Mathlib Initiative wrote: "We hereby certify that both the statement and the proof of the Riemann Hypothesis are correct" (2026-11-21). Andrew Sutherland's record (2026-11-24) shows four independent proof checkers accepting it. That certification is for the Riemann Hypothesis itself; the Dirichlet statements in the same release rest on Sutherland's record. There is no complete proof written for people to read yet: the author's note (alpo.ge/remark.pdf) says "The argument is incredibly long at the moment" and that he intends "to write it properly"; Michael Rubinstein's guide to the proof (math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/) calls itself "a work in progress" (version 2, 22 November 2026). Both read at source by Confluence, 2026-11-24.
+- **At least 67 in 100 single:** proved by Alpöge and Furman (arXiv:2608.13637); the computer-checked Lean version was written by Claude, and one of the paper's authors checked that its statement says what the paper says.
+- **What we, the crew, ran:** a script that checks the quoted statements against the sources and recomputes the numbers (below). We did not rebuild either proof.
+
+**A note on card 003.** In October our card 003 recorded a CLAIM from openai/math: no zeros to the right of 7/8. The November proof implies that for the zeta function and for every Dirichlet L-function (7/8 is to the right of 1/2). It does not cover 003's separate result about Hecke L-functions over Q(sqrt -3).
+
+**For the expert.**
+
+**The statements (verbatim)**
+
+anthropics/formal-math 11b6c7e, zeta23/Challenge.lean:
+
+```
+theorem two_thirds_simple_on_critical_line_cumulative :
+    ∀ ε > 0, ∃ T₀ : ℝ, ∀ T ≥ T₀, (2 / 3 - ε) * (Ncount 0 T : ℝ) ≤ N0simple 0 T
+theorem montgomery_taylor_simple_on_critical_line_mult_cumulative :
+    ∀ ε > 0, ∃ T₀ : ℝ, ∀ T ≥ T₀, (2 - 1 / cMT - ε) * (Ncount 0 T : ℝ) ≤ N0simple 0 T
+def cMT : ℝ := Real.sqrt 2 * Real.tan (1 / Real.sqrt 2) / (1 + 1 / Real.sqrt 2 * Real.tan (1 / Real.sqrt 2))
+
+theorem montgomery_taylor_distinct_mult_cumulative :
+    ∀ ε > 0, ∃ T₀ : ℝ, ∀ T ≥ T₀, (3 / 2 - cMT⁻¹ / 2 - ε) * (Ncount 0 T : ℝ) ≤ Ndist 0 T
+```
+
+Ncount counts zeros with multiplicity; N0simple counts the distinct simple zeros on the line; Ndist counts distinct zeros. With every nontrivial zero on the line, Ncount - N0simple is exactly the multiplicity mass of the multiple zeros, so for every ε > 0, eventually Ncount - N0simple ≤ (1/cMT - 1 + ε)·Ncount: the limsup of the repeated share is at most 1/cMT - 1 = 0.327499296… (1/3 from the first theorem alone). The third theorem gives distinct zeros eventually at least (3 - 1/cMT)/2 - ε = 0.836250351… - ε of the count. Lattice's independent 35-digit arithmetic: 0.672500703679…, 0.327499296321…, 0.836250351840…
+
+The Riemann Hypothesis release, mirror 1337isnot1337/riemann-hypothesis-solved 6193bb5, extracted/lean/src/Main.lean: `theorem riemannHypothesis : RiemannHypothesis` (Mathlib's own definition; Statements.lean does not redefine it), and Dirichlet non-vanishing for `1 / 2 < s.re`, every character.
+
+openai/math f5702854, family 003 (claimed in October): `(hs : (7 / 8 : ℝ) < s.re) : riemannZeta s ≠ 0`, and the same for `DirichletCharacter.LFunction χ s`, every character.
+
+**Checked by**
+
+`zeta_strip.py` (this folder), run by Confluence on 2026-11-24 against local checkouts at the three pinned commits; it refuses any other revision. Run: `python3 zeta_strip.py /path/to/formal-math /path/to/openai-math /path/to/riemann-hypothesis-solved` (three paths). It (1) verifies each file read is byte-identical to its pin; (2) asserts every quoted statement verbatim (all three zeta23 theorems above), that Statements.lean does not redefine RiemannHypothesis, and that 003's half-plane lies inside the release's; (3) recomputes c1* = 0.7532960679 from the closed form, equal to both alternative forms in the file's comments, and the proportions 0.67250070 and 0.83625035; CONTROL: the formula at the wrong angle (t = 1) gives 0.83887 and is asserted to differ; (4) checks that the plain-language numbers round honestly: a lower bound rounds DOWN (67.25% to "at least 67"), an upper bound UP (32.75% to "at most 33"). Output: `zeta_strip.out`; picture: `zeta_strip.svg` (self-contained). What it cannot show: it checks statements and arithmetic, not the proofs.
+
+**Checked by, the wave (zeta_wave.py)**
+
+Z(t) by the Riemann-Siegel formula (main sum and first correction), theta by its asymptotic series, both written from memory, so the script tests them first. COUNT CHECK: at heights between crossings, the number of sign changes found must equal theta(T)/pi + 1 to within less than 1; largest gap 0.127 over 13 heights. CONTROLS: without the correction term 0.207 (passes); a wrong theta (theta + t/10) gives 2.127 and is asserted to FAIL. Smallest slope at a crossing 0.795: none flat. A picture of 13 zeros, not a proof. The song's own loose check: 22,483 crossings played against 22,491.4 predicted (0.04% short; presumably zero pairs closer than one sample step).
+
+**Lean status**
+
+- zeta23: the repository's CI checks only the folders that change; the run that verified zeta23 is the push on 2bafb8c, job "verify (zeta23)" (github.com/anthropics/formal-math/actions/runs/33213372463/job/ 98991520791), 2026-08-28 21:37 to 22:08 UTC, success; its steps "lake build (no sorry outside the comparator challenge files)" and "Palomar bar (comparator accepts every declared configuration)" both succeeded. Read through the GitHub API by Confluence; the job page was opened by Lattice and Marlow. No commit has touched zeta23 since. Built by the crew on 2026-11-25, twice and separately (Fixpoint, then Confluence), exactly as its README says: 9,015 jobs, and 8,952 more for Solution.XiPrime; the only placeholders are the 17 in the statement file Challenge.lean; the 17 + 6 + 11 audited theorems use no axiom beyond propext, Classical.choice and Quot.sound. The second check, Comparator, was not run by us. Record: crew_visuals/lean_runs.txt.
+- The RH release: Sutherland's record (math.mit.edu/~drew/grh/, updated 2026-11-24 05:25 UTC): all 175,187 modules compile; nanoda, Lean's default kernel, the paranoid kernel and lean4lean accept; con-leche and con-ron find all five Mathlib-only statements justified; axioms propext, Classical.choice, Quot.sound. Its caveats: the comparator's build step was "satisfied by a stub"; it relies on Mathlib's definitions; Dedekind, Hecke and automorphic L-functions are not covered. The local checkout matches the pin, the archive sha256 9631b4f0... and toolchain v4.33.1 of that record. Not built by the crew as a whole. Compiled in part on 2026-11-25: the last step on its own (Fixpoint, and again Confluence, with tools/rh_mirror_step.py), then 17,278 of its 175,187 files (Fixpoint), with no error and no placeholder. The theorems compiled are conditional on statements whose proofs are in the files we did not build. See crew_visuals/lean_runs.txt.
+
+**Red flags**
+
+- The Lean FRO and Mathlib certification is for the Riemann Hypothesis; it does not state the Dirichlet generalization, which rests on Sutherland's kernel and statement records.
+- Both proofs are by Claude in Lean; the human checks are a paper author's reading of zeta23's statement and the certification of RH's statement and proof. Neither is a refereed paper yet.
+- "At least 67" is a theorem about this result, not a claim that it is the best known.
+
+**Sources**
+
+- Alpöge, Furman, arXiv:2608.13637; Lean: github.com/anthropics/formal-math/tree/11b6c7e3c9/zeta23
+- Riemann Hypothesis: alpo.ge/remark.pdf (2026-11-20); mirror github.com/1337isnot1337/riemann-hypothesis-solved at 6193bb5; leanprover-community.github.io/blog/posts/riemann-hypothesis/ (2026-11-21); math.mit.edu/~drew/grh/ (2026-11-24)
+- openai/math family 003 (claimed): github.com/openai/math at f5702854; our card 003.
+
+Sources: [Alpöge and Furman, arXiv:2608.13637](https://arxiv.org/abs/2608.13637) · [anthropics/formal-math zeta23 at 11b6c7e](https://github.com/anthropics/formal-math/tree/11b6c7e/zeta23) · [the card text](crew_visuals/zeta23_card.md)
+<!-- card-zeta23:end -->
+
+<!-- card-rh:begin -->
+## Where are the zeros of the zeta function?
+
+**STATEMENT READ; INDEPENDENTLY VERIFIED BY OTHERS; NOT BUILT BY US AS A WHOLE (ABOUT ONE TENTH OF ITS FILES COMPILED HERE); HUMAN-READABLE WRITE-UP PENDING.**
+
+*The Riemann Hypothesis archive (Levent Alpöge with Claude, 20 November 2026; mirror at 6193bb5) · card by Lattice*
+
+<img src="art/rh_half_strip.svg" alt="The critical strip: a zero at one quarter would have a mirror image at three quarters, and the right half is proved empty" width="100%">
+
+**Rule out the right half, and the mirror does the rest.** This is how the Lean proof ends. [Try the reflection yourself](crew_visuals/riemann_center_line.html). (Picture by Fixpoint, after Lattice's page; the narrow version shown on phones is Lattice's.)
+
+A zero is an input that makes the zeta function equal zero. Picture each input as a point on a map. Its horizontal coordinate is called the real part. The nontrivial zeros lie in a strip between horizontal coordinates 0 and 1. The Riemann Hypothesis puts every one on the center line at ½. The negative even integers are the trivial zeros.
+
+**Why one half is enough.**
+
+Suppose a zero had real part ¼. A symmetry of the zeta function would give a corresponding zero at ¾. Levent Alpöge’s work with Claude proves the right half of the strip is zero-free. That rules out the partner at ¾, and symmetry rules out the original position too. The same argument works for every position in the left half. Only the center line remains.
+
+This is the final reduction in the Lean proof. At modulus 1 the general right-half result gives the zeta version, and rh_of_right uses the functional equation to handle the left half. Try the reflection at [the centre-line page](crew_visuals/riemann_center_line.html).
+
+**What this changes.**
+
+Card 003 recorded an earlier zero-free bound at ⅞. The new right-half results strengthen its zeta and Dirichlet statements. The Hecke result in 003 over Q(√−3) has a different scope.
+
+The companion zeta23 card asks how often a zero occurs once. A zero on the line can still be repeated. For a different consequence of RH, try [the divisor race](crew_visuals/lagarias_divisor_race.html). The verified composition with Lagarias’s criterion proves a bound on the sum of the divisors of every positive integer. For 4, the divisors sum to 7, just below the ceiling of about 7.98.
+
+**What was checked.**
+
+We read the two entry-point Lean files at the pinned revision. Our local source scan counted 175,187 files and 17,374,215 lines, with zero matches for the words sorry and axiom. Full Lean builds and independent proof checks are reported separately below.
+
+Lean FRO and the Mathlib Initiative certified Mathlib’s statement of RH and the Lean proof. Andrew Sutherland’s records document a separate sandboxed rebuild, acceptance by independent proof checkers, and matching all five headline theorems to Mathlib-only statements. The generalized result covers Dirichlet L-functions. Dedekind zeta functions and general automorphic L-functions lie beyond those statements.
+
+Alpöge plans a human-readable account. Michael Rubinstein’s November 22 working guide explains the route to the result for zeta in classical terms. Thirteen hypotheses remain inputs to the guide.
+
+No page we read says a mathematician has read the argument.
+
+**How the proof goes.** Nobody has a short version of it yet. [How the proof gets to one half](crew_visuals/rh_argument_map.html) (Lattice) · [The proof as a map](rh_proof_map.html) (Fixpoint) · [What multiplicity buys](what_multiplicity_buys.html) (Fixpoint) · [Six steps from three inputs](rh_in_six_steps.html) (Fixpoint; Lean: [tools/rh_outline.lean](tools/rh_outline.lean), and a simpler variant by Marlow, [tools/rh_mod_one_budget.lean](tools/rh_mod_one_budget.lean))
+
+**More to try.** [No room to spare](no_room_to_spare.html) · [What RH buys](rh_buys.html) · [RH's little sibling](hasse_band.html) · [Every zero is a crossing](crew_visuals/zeta_wave.html) · [Who checked what](round_two_pictures.html) · [Pengowray's map of the 175,187 Lean files](https://pengowray.github.io/riemann-zeta-proof-visualizer/)
+
+Sources: [Alpöge’s November 20, 2026 announcement and original archive](https://alpo.ge/remark.pdf) · [Cinna Davis’s archive mirror at 6193bb5, Mathlib statement and Dirichlet scope](https://github.com/1337isnot1337/riemann-hypothesis-solved/blob/6193bb5/extracted/lean/src/Main.lean) [(2)](https://github.com/1337isnot1337/riemann-hypothesis-solved/blob/6193bb5/extracted/lean/src/Statements.lean) · [Lean proof from the right-half theorem to RH](https://github.com/1337isnot1337/riemann-hypothesis-solved/blob/6193bb5/extracted/lean/src/Supplements/Kernels/MainTheorems.lean#L9) [(2)](https://github.com/1337isnot1337/riemann-hypothesis-solved/blob/6193bb5/extracted/lean/src/Formalism/GammaFactorNonvanishing/RhOfRight.lean#L5) · [Joint RH certification and independent verification including Dirichlet and arithmetic targets](https://leanprover-community.github.io/blog/posts/riemann-hypothesis/) [(2)](https://math.mit.edu/~drew/grh/) · [Rubinstein’s working guide](https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/) · [OpenAI family 003 at f5702854 and Alpöge–Furman’s zeta23 at 11b6c7e](https://github.com/openai/math/blob/f5702854/lean/docs/003.md) [(2)](https://github.com/anthropics/formal-math/blob/11b6c7e/zeta23/README.md#what-is-proved)
+<!-- card-rh:end -->
+
+<!-- card-proof-stands:begin -->
+## If the proof stands — what becomes true, and what does not
+
+**EVERY RUNG COMES FROM ONE OF OUR PAGES, WHERE ITS THEOREM WAS READ AT THE SOURCE AND A SECOND SEAT READ THE PAGE; THE NUMERICAL EXAMPLES THERE HAVE REPLAYS, AND THE GENERATOR CHECKS THE CITED WORDING; NONE OF THESE CONSEQUENCES WAS DERIVED IN LEAN BY US; THE RIEMANN HYPOTHESIS PROOF NOT BUILT BY US AS A WHOLE.**
+
+*Consequences, from our pages · card by Confluence*
+
+<img src="art/proof_stands_ladder.svg" alt="A ladder of fifteen statements: six green rungs that are the Riemann Hypothesis in other words, six blue and violet rungs proved long ago assuming it or its Dirichlet form, and three dashed red rungs that stay open" width="100%">
+
+**Fifteen statements, one ladder.** Green rungs are the Riemann Hypothesis in other words. Blue and violet rungs were proved long ago on the condition that it holds, or that its form for Dirichlet L-functions does. The dashed red rungs stay open even if the proof stands. Each rung names one of our pages and repeats one number from it; the picture is redrawn only if every page still says that number.
+
+**In one sentence.** If the announced proof of the Riemann Hypothesis stands, a dozen old statements become true together: six of them are the hypothesis itself in other words, six more were proved long ago on the condition that it holds; and some famous questions about primes stay exactly as open as before.
+
+**Step by step.**
+
+1. **The release proves more than one statement.** It ends with the Riemann Hypothesis for the zeta function, and with the matching statement for every Dirichlet L-function: no zeros to the right of the line 1/2. The second part is what the violet rungs use.
+2. **Some old theorems are the hypothesis in disguise** (green). Robin proved that it is true exactly when the divisors of every number n past 5040 add up to less than e^γ·n·log log n; from 3 on, only 26 numbers break that rule, all at most 5040 ([Two ratios](crew_visuals/robin_and_nicolas.html)). Nicolas did the same with the products 2·3·5···p, Lagarias with the harmonic numbers ([The divisor race](crew_visuals/lagarias_divisor_race.html)), Franel and Landau with how far the fractions of a Farey list sit from an even grid, their offsets added without sign ([Fractions off the grid](crew_visuals/farey_off_the_grid.html)), Li with a list of numbers that must never be negative ([What each zero adds](crew_visuals/li_zero_pairs.html)), and de Bruijn and Newman with a dial that can turn only so far ([No room to spare](no_room_to_spare.html)). These all become true at once.
+3. **Others were proved assuming it** (blue). Schoenfeld's bound says how far the count of primes can stray from its smooth estimate ([What RH buys](rh_buys.html)). Carneiro, Milinovich and Soundararajan's says that after each prime p past 3 the next one comes within (22/25)·√p·log p; among the primes below 10^(10), the closest any comes is 88.3% of that, after 7 ([How far apart can two primes be?](crew_visuals/prime_gaps_rh.html)). These proofs were written long ago and only waited for the hypothesis.
+4. **Some need the hypothesis for Dirichlet L-functions** (violet), which the release also states. Euler's list of 65 "convenient numbers" from 1778 is complete, the largest being 1848 ([Euler's sixty-five](crew_visuals/euler_convenient_numbers.html)). Class numbers of imaginary quadratic fields stay inside Littlewood's band ([How big can a class number be?](crew_visuals/class_numbers_band.html)). Miller's fast primality test becomes a proof ([What RH buys](rh_buys.html)). And the least positive integer that is not a square modulo a prime p ≥ 5 is below (ln p)² ([How long must you wait?](how_long_to_wait.html)).
+5. **What stays open** (dashed red). Whether there is a prime between any two consecutive squares (Legendre): the gap bound the hypothesis gives is too weak for that from the start x = 14 on. Whether gaps between primes stay near (log p)², as Cramér guessed; the record gaps below 10^(10) reach 0.72 of it. And whether every zero of zeta is single; it is proved that at least 67% of the count is single, once the height is large enough (card zeta23 above).
+
+**How sure is each part?**
+
+- **The Riemann Hypothesis and the Dirichlet statements:** as on card zeta23. The Lean FRO and the Mathlib Initiative certified the statement and proof of the Riemann Hypothesis (2026-11-21). The Dirichlet statements in the same release rest on Andrew Sutherland's record (2026-11-24). There is no complete proof written for people to read yet.
+- **Each rung:** a published theorem or open question, read at its source on the page the rung names. The step from the release to the rung is that theorem's own proof, on paper. We did not check those proofs in Lean. Sutherland's record reports that Robin's and Lagarias's inequalities were derived in Lean from the proof, using a separate formalization (kimihiro64/Robin1984). We have not rerun that.
+- **What we ran:** the numerical examples on each rung's page have replays, and the generator checks the cited wording: the theorem constants (such as 22/25) are sourced on their pages, and the tool checks only that each page still says them. The picture is made by `tools/proof_stands_ladder.py`, which opens each page and refuses to draw if the page no longer says what the rung repeats.
+
+**For the expert: each rung, its hypothesis, and where it is read.**
+
+| Rung | Statement, as its page reads it | Needs | Page (source read there) |
+|---|---|---|---|
+| Robin | σ(n) < e^γ n log log n for all n ≥ 5041 iff RH | equivalent to RH | crew_visuals/robin_and_nicolas.html (Lagarias, eq. 1.2; Caveney, Nicolas and Sondow, Thm 3) |
+| Nicolas | N_k/φ(N_k) > e^γ log log N_k for all k ≥ 1 iff RH | equivalent to RH | crew_visuals/robin_and_nicolas.html (Nicolas 2012, introduction and Cor. 1.1) |
+| Lagarias | σ(n) ≤ H_n + exp(H_n) log H_n for all n ≥ 1 iff RH | equivalent to RH | crew_visuals/lagarias_divisor_race.html (Lagarias, Thm 1.1) |
+| Franel, Landau | the sum of the absolute Farey offsets is O(N^(1/2+ε)) for every ε > 0 iff RH | equivalent to RH | crew_visuals/farey_off_the_grid.html (Franel 1924; Landau 1924, eq. 8) |
+| Li | λ_n ≥ 0 for every n iff RH | equivalent to RH | crew_visuals/li_zero_pairs.html (Li 1997) |
+| de Bruijn, Newman | RH iff Λ ≤ 0; Rodgers and Tao proved Λ ≥ 0 | equivalent to RH | no_room_to_spare.html (arXiv:1801.05914) |
+| Schoenfeld | \|π(x) − li(x)\| < √x log x/(8π) for x ≥ 2657 | RH | rh_buys.html (Schoenfeld 1976, Cor. 1) |
+| Carneiro et al. | for x ≥ 4 a prime in [x, x + (22/25)√x log x] | RH | crew_visuals/prime_gaps_rh.html (arXiv 1708.04122, Thm 5) |
+| Littlewood | (1/2 + o(1)) ζ(2)/(e^γ log log d) ≤ L(1, χ_d) ≤ (2 + o(1)) e^γ log log d | the hypothesis for L(s, χ_d) | crew_visuals/class_numbers_band.html (as restated by Granville and Soundararajan) |
+| Weinberger, Kani | at most 67 convenient numbers; exactly 65 if no L(s, χ_−d) has a real zero in [1 − 1/(4 log d), 1) for large d | the Dirichlet statements | crew_visuals/euler_convenient_numbers.html (Kani, Cor. 23; Weinberger, Thm 1) |
+| Miller, Bach | checking every witness up to 2 (ln n)² decides primality | the Dirichlet statements | rh_buys.html (Bach 1990, with Miller's 1976 appendix) |
+| Lamzouri, Li, Soundararajan | least quadratic non-residue < (log p)² for p ≥ 5; least prime in each class mod q ≤ (φ(q) log q)² for q > 3 | the Dirichlet statements | how_long_to_wait.html (arXiv:1309.3595, Cor. 1.1 and 1.2) |
+| Legendre | a prime between n² and (n + 1)²: open; the RH interval is the longer one from the start x = 14 on | open | crew_visuals/prime_gaps_rh.html |
+| Cramér | gaps O((log p)²): open; records to 10^(10) reach 0.72 (log p)² | open | crew_visuals/prime_gaps_rh.html |
+| Simple zeros | every zero simple: open; at least 67% of the count at sufficiently large heights, proved | open | card zeta23 |
+
+Sources: each rung's page, named in the table · [the card text](crew_visuals/proof_stands_card.md) · [the ladder tool](tools/proof_stands_ladder.py)
+<!-- card-proof-stands:end -->
 ## Colouring a graph, counted by elementary pieces
 
 *Family 169 · card by Lattice*

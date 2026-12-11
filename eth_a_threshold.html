@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETH A Threshold</title>
+<style>
+  :root { --bg: #0e1418; --ink: #e9efe9; --dim: #a9b7b4; --accent: #ffcf7a; --cool: #7fd0e6; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #ov { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 1; }
+  #hud, #panel, #bar, #err { z-index: 2; }
+  #hud { position: fixed; left: 16px; top: 12px; right: 16px; pointer-events: none; }
+  #hud h1 { margin: 0; font-size: clamp(18px, 4.4vw, 25px); font-weight: normal; }
+  #hud p { margin: 4px 0 0; font-size: 13px; color: var(--dim); max-width: 820px; line-height: 1.4; }
+  #hud p.caveat { color: var(--accent); }
+  #panel { position: fixed; right: 16px; top: 132px; width: min(330px, calc(100vw - 32px)); background: rgba(10,16,20,0.88);
+    border: 1px solid #3c5a62; border-radius: 6px; padding: 9px 11px; font-size: 13px; line-height: 1.45; color: var(--dim); }
+  #panel { max-height: calc(100vh - 150px); overflow-y: auto; box-sizing: border-box; }
+  #panel b { color: var(--ink); font-weight: normal; }
+  #panel .yes { color: #9be39b; } #panel .no { color: #ffb38a; }
+  #panel label { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 3px 0; }
+  #panel button { background: #1b2a30; color: var(--ink); border: 1px solid #3c5a62; border-radius: 5px; padding: 4px 7px; font: 12.5px Georgia, serif; cursor: pointer; }
+  #panel button[aria-pressed="true"] { background: #3c5a62; border-color: var(--accent); }
+  #panel input[type=range] { width: 110px; }
+  #panel input[aria-invalid="true"] { border-color: #ff6b6b; outline: 1px solid #ff6b6b; }
+  #panel input[type=number] { width: 84px; background: #1b2a30; color: var(--ink); border: 1px solid #3c5a62; border-radius: 4px; padding: 2px 4px; font: 13px Georgia, serif; }
+  #bar { position: fixed; left: 16px; bottom: 14px; right: 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 14px; }
+  #bar label { display: flex; align-items: center; gap: 8px; }
+  input[type=range] { width: min(240px, 42vw); }
+  #state { position: fixed; left: 16px; right: 360px; bottom: 52px; font-size: 14px; color: var(--accent); pointer-events: none; line-height: 1.4; z-index: 2; }
+  @media (max-width: 760px) { #hud p.long { display: none; } #panel { top: auto; bottom: 120px; } #lnote { display: none; } #state { right: 16px; bottom: 60px; } }
+  #err { position: fixed; inset: auto 16px 16px 16px; background: #5a1020; color: #fff; padding: 12px; border-radius: 6px; display: none; font: 14px monospace; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Map over log10 n and A of where the exponent term 2^(A n f(n)) exceeds 2^n, with the threshold A = e^2/16 marked"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+<div id="hud">
+  <h1>The A threshold: where the exponent term alone exceeds 2^n (family 378)</h1>
+  <p class="long">With f(n) = (ln ln(n+16))^2 / sqrt(ln(n+16)) exactly as runtimeScale n = n f(n) defines it, the exponent
+  term 2^(A n f(n)) exceeds 2^n exactly where A &gt; 1/f(n). The curve A = 1/f(n) is lowest at the peak of f, so the
+  exponent term is strictly below 2^n at every real n &gt; 0 exactly when A &lt; e^2/16 = 0.46181600618... (Confluence's threshold;
+  n = 0 is excluded, where both are 1). At A = e^2/16 the strict-exceedance band is empty; the exponent term only touches
+  2^n (a tangency) at the real peak point, which is not an integer. Above it, one band opens and closes;
+  the slider shows its two edges.</p>
+  <p class="caveat">Illustrative; the theorem gives only C, A, d existentially. Exponent component on the map; the panel adds
+  C, d and L (the challenge's unary input length: expected about 51 n^2 for a random 3-CNF, at least n + 2 for any formula) for log2 C + d log2(L+1) &lt;= n (1 - A f(n)).</p>
+</div>
+<div id="panel"></div>
+<div id="state" role="status"></div>
+<div id="bar">
+  <label for="sA">A = <span id="vA"></span> <input id="sA" type="range" min="0" max="1200" step="1" value="700"></label>
+  <label for="sN">n = 10^<span id="vN"></span> <input id="sN" type="range" min="0" max="1000" step="1" value="500"></label>
+</div>
+<div id="err"></div>
+<script>
+"use strict";
+/* ---------- the mathematics (no drawing) ---------- */
+const TH = (function () {
+  const LN10 = Math.log(10);
+  // ln(n + 16) for n = 10^x without forming n: x ln 10 + log1p(16 * 10^-x), an identity. For x >= 17 the
+  // correction is below double-precision resolution, so the +16 is negligible there; past x = 323 it underflows to 0.
+  const lnN16 = x => x * LN10 + Math.log1p(16 * Math.pow(10, -x));
+  const g = L => { const l = Math.log(L); return l * l / Math.sqrt(L); };   // f as a function of L = ln(n + 16)
+  const fX = x => g(lnN16(x));                                               // f at n = 10^x
+  const fN = n => g(Math.log(n + 16));                                       // f at an integer n < 2^53
+  const ASTAR = Math.exp(2) / 16;                                            // 1 / max f over real n >= 0
+  const Lpk = Math.exp(4), peakLog10n = Lpk / LN10;
+  /* ---- the input length L, from the challenge's own encoding (SubexponentialSAT.lean, namespace Encoding) ----
+     encodeNat c = c ones and a zero (c + 1 bits); frame doubles a list and adds a closing bit (2b + 1);
+     encodeList adds, per item, a 1 and the framed item, then a closing 0; literal code c = 2v + (1 if positive).
+     So a clause with k literals whose codes sum to S takes 2 S + 4 k + 1 bits, and 4 S + 8 k + 4 bits once framed
+     in the formula's list; L = (n + 1) + 1 + sum over clauses of (4 S + 8 k + 4). For k = 3 with distinct variables
+     and uniform signs the mean code is n - 1/2, so the mean framed clause is 12 n + 22 bits, and a random 3-CNF with
+     m clauses has expected L = m (12 n + 22) + n + 2 (about 51 n^2 at m = 4.26 n). The empty formula gives L = n + 2,
+     the minimum over all formulas on n variables. */
+  const ENC = (function () {   // a direct transcription, as bit lists, used only by the checks
+    const encodeNat = c => new Array(c).fill(true).concat([false]);
+    const frame = bits => bits.reduceRight((rest, b) => [true, b].concat(rest), [false]);
+    const encodeList = (enc, xs) => xs.length === 0 ? [false] : [true].concat(frame(enc(xs[0])), encodeList(enc, xs.slice(1)));
+    const encodeCNF = (n, F) => encodeNat(n).concat(encodeList(cl => encodeList(encodeNat, cl), F.map(C => C.map(([v, pos]) => 2 * v + (pos ? 1 : 0)).sort((a, b) => a - b))));
+    return { encodeCNF };
+  })();
+  const LOG2_10 = Math.log2(10);
+  const lse10 = xs => { xs = xs.filter(x => x !== null); const m = Math.max(...xs); let s = 0; for (const x of xs) s += Math.pow(10, x - m); return m + Math.log10(s); };
+  // log2(L + 1) with ln10n = log10 n (null for n = 0), never forming n.
+  // model "cnf": L = m (12 n + 22) + n + 2 with m = r n, so L + 1 = 12 r n^2 + (22 r + 1) n + 3; model "min": L + 1 = n + 3
+  function log2Lp1(ln10n, model) {
+    if (model.kind === "min") return lse10([ln10n, Math.log10(3)]) * LOG2_10;
+    const r = model.r;
+    return lse10([ln10n === null ? null : Math.log10(12 * r) + 2 * ln10n, ln10n === null ? null : Math.log10(22 * r + 1) + ln10n, Math.log10(3)]) * LOG2_10;
+  }
+  // the deciding check for L: the formula against the transcription, the mean over all clauses, and log2Lp1 against BigInt
+  function checkL(l2fn) {
+    const bad = [];
+    const formulaL = (n, F) => n + 2 + F.reduce((s, C) => s + 4 * C.reduce((t, [v, pos]) => t + 2 * v + (pos ? 1 : 0), 0) + 8 * C.length + 4, 0);
+    const samples = [[3, []], [3, [[[0, true], [1, true]], [[0, false], [2, true]]]], [5, [[[0, true], [3, false], [4, true]], [[1, false], [2, false], [4, false]], [[2, true]]]], [8, [[[7, true], [6, true], [5, false]]]]];
+    for (const [n, F] of samples) if (ENC.encodeCNF(n, F).length !== formulaL(n, F)) bad.push("encoding length of a sample formula on n = " + n);
+    for (const n of [5, 7]) { let sum = 0, cnt = 0;
+      for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) for (let s = 0; s < 8; s++) {
+        const C = [[a, !!(s & 1)], [b, !!(s & 2)], [c, !!(s & 4)]]; sum += ENC.encodeCNF(n, [C]).length - (n + 2); cnt++; }
+      if (sum !== cnt * (12 * n + 22)) bad.push("mean framed 3-clause on n = " + n + " is " + sum / cnt + ", not 12 n + 22"); }
+    const blog2 = b => { const t = b.toString(); return (t.length - 1 + Math.log10(Number(t.slice(0, 17)) / Math.pow(10, Math.min(17, t.length) - 1))) * LOG2_10; };
+    for (const [n, m] of [[1, 4], [3, 13], [10, 43], [100, 426], [1000, 4260], [1000000, 4260000]]) {
+      const exact = BigInt(m) * (12n * BigInt(n) + 22n) + BigInt(n) + 3n;   // L + 1
+      if (Math.abs(l2fn(Math.log10(n), { kind: "cnf", r: m / n }) - blog2(exact)) > 1e-9) bad.push("log2(L+1) at n = " + n + ", m = " + m);
+      if (Math.abs(l2fn(Math.log10(n), { kind: "min" }) - blog2(BigInt(n) + 3n)) > 1e-9) bad.push("log2(n+3) at n = " + n); }
+    if (Math.abs(l2fn(null, { kind: "cnf", r: 4.26 }) - Math.log2(3)) > 1e-12 || Math.abs(l2fn(null, { kind: "min" }) - Math.log2(3)) > 1e-12) bad.push("n = 0: L = 2");
+    return bad;
+  }
+  function bisect(fun, lo, hi) { const s = Math.sign(fun(lo)); for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (Math.sign(fun(m)) === s) lo = m; else hi = m; } return (lo + hi) / 2; }
+  // the band where A f(n) > 1: empty when A <= e^2/16 (real n); else between the two roots of g(L) = 1/A
+  function band(A) {
+    if (A <= ASTAR) return { empty: true };
+    const c = 1 / A, Ls = bisect(L => g(L) - c, 1.0001, Lpk), Ll = bisect(L => g(L) - c, Lpk, 1e15);
+    let first = null;
+    if (Ls < 36) { first = Math.max(0, Math.floor(Math.exp(Ls) - 16)); while (A * fN(first) <= 1) first++; while (first > 0 && A * fN(first - 1) > 1) first--; }
+    return { empty: false, openLog10: Math.log10(Math.max(1, Math.exp(Ls) - 16)), first, closeLog10: Ll / LN10 };
+  }
+  // signed lhs <= rhs with rhs given by its sign and log10 of its magnitude (rhsLog10 = null when rhs = 0); equality holds.
+  // both positive: compare logs; lhs <= 0 < rhs: true; rhs <= 0 < lhs: false; both <= 0: |rhs| <= |lhs|
+  function signedLe(lhs, rhsSign, rhsLog10) {
+    if (rhsSign === 0) return lhs <= 0;
+    if (rhsSign > 0) return lhs <= 0 ? true : Math.log10(lhs) <= rhsLog10;
+    if (lhs > 0) return false;
+    return lhs === 0 ? false : rhsLog10 <= Math.log10(-lhs);
+  }
+  // the full inequality at one n (n = 10^x), in logs: log2 C + d log2(L+1) <= n (1 - A f(n)), with L from the model above.
+  // Signed and correct for any finite inputs; no early return on the sign of the slack.
+  // This page has no exact tags (no critical preset, no named peak point), so when A f(n) is within TOL of 1 the room
+  // n (1 - A f(n)) is numerically unresolved: holds = null, unless the overhead exceeds the largest room the tolerance band
+  // allows (a certain no; a certain yes for negative overhead). Never a yes or no from a rounded slack.
+  const TOL = 1e-12;
+  function full(A, x, log2C, d, model) {
+    const r = A * fX(x), slack = 1 - r;
+    const lhs = log2C + d * log2Lp1(x, model);
+    const rhsSign = Math.sign(slack), rhsLog10 = slack === 0 ? null : x + Math.log10(Math.abs(slack));
+    if (Math.abs(r - 1) <= TOL) {
+      const maxRoom = x + Math.log10(TOL * 1.001);
+      const holds = lhs > 0 && Math.log10(lhs) > maxRoom ? false : lhs < 0 && Math.log10(-lhs) > maxRoom ? true : null;
+      return { holds, unresolved: holds === null, slack, lhs, rhsSign, rhsLog10 };
+    }
+    return { holds: signedLe(lhs, rhsSign, rhsLog10), unresolved: false, slack, lhs, rhsSign, rhsLog10 };
+  }
+  // ---- the panel's input reader: declared ranges, parsed from the raw strings, never clamped or replaced by a default
+  const FIELDS = ["log2C", "d", "r"], MODELS = ["cnf", "min"];
+  const RANGES = { log2C: [0, 10000], d: [0, 64], r: [0.5, 10] };
+  const LABEL = { log2C: "log2 C", d: "d", r: "r = m/n" };
+  function parseField(key, raw) {
+    const t = String(raw === undefined || raw === null ? "" : raw).trim(), rg = RANGES[key], v = t === "" ? NaN : Number(t);
+    if (!Number.isFinite(v)) return { ok: false, field: key, msg: LABEL[key] + " is empty or not a finite number" + (t ? " (" + t + ")" : "") };
+    if (v < rg[0] || v > rg[1]) return { ok: false, field: key, msg: LABEL[key] + " = " + t + " is outside its supported range [" + rg[0] + ", " + rg[1] + "]" };
+    return { ok: true, value: v };
+  }
+  const dNote = d => (Number.isInteger(d) && d >= 1) ? "" : "d = " + d + " is an exploratory setting: the theorem's degree d is a positive natural number.";
+  // the whole state is validated before any yes or no: every field, the model, and every computed value finite
+  function evaluate(raw, A, x, parse) {
+    const P = parse || parseField, errors = [], v = {};
+    for (const key of FIELDS) { const q = P(key, raw[key]); if (q.ok) v[key] = q.value; else errors.push(q); }
+    if (MODELS.indexOf(raw.model) < 0) errors.push({ ok: false, field: "model", msg: "the L model '" + raw.model + "' is not one of cnf, min" });
+    if (!(Number.isFinite(A) && Number.isFinite(x))) errors.push({ ok: false, field: null, msg: "A or n is not finite" });
+    if (errors.length) return { ok: false, errors };
+    const model = { kind: raw.model, r: v.r }, res = full(A, x, v.log2C, v.d, model), l2 = log2Lp1(x, model);
+    if (![res.slack, res.lhs, l2].every(Number.isFinite) || !(res.rhsLog10 === null || Number.isFinite(res.rhsLog10)))
+      return { ok: false, errors: [{ ok: false, field: null, msg: "a computed value is not finite (overflow): the inputs are outside what this page can evaluate" }] };
+    return { ok: true, v, model, res, l2, note: dNote(v.d) };
+  }
+  // ---- the card's printed values, checked against this page's own computation
+  const PRINTED = { astar: "0.46181600618316563920", open1: 50, close1: 2390.21, open2: 327741238, close2: 81.59, peak: 23.71 };
+  // the formal proof's own witnesses (source reading, Confluence; cross-checked by Marlow and Fixpoint): A >= 258.
+  // Fixpoint's 50-digit bisection of (ln L)^2 / sqrt(L) = 1/258: L = 2.12912358064900e10, log10 n = 9.24666622365955e9
+  const PROOF_A = 258, PROOF_CROSS_LOG10N = 9246666223.66;
+  const fail = [];
+  if (Math.abs(ASTAR - Number(PRINTED.astar)) > 1e-15) fail.push("e^2/16 = " + ASTAR + ", card says " + PRINTED.astar);
+  let best = 0, bestX = 0;
+  for (let i = 0; i <= 200000; i++) { const x = 1 + 99 * i / 200000, v = fX(x); if (v > best) { best = v; bestX = x; } }
+  if (Math.abs(1 / best - ASTAR) > 1e-9) fail.push("the minimum of 1/f over n is " + 1 / best + ", not e^2/16");
+  if (Math.abs(bestX - PRINTED.peak) > 0.01) fail.push("peak of f at log10 n = " + bestX + ", card says " + PRINTED.peak);
+  const b1 = band(1), b2 = band(0.5);
+  if (b1.first !== PRINTED.open1 || !(fN(49) < 1 && fN(50) > 1)) fail.push("A = 1 band should open at n = 50, got " + b1.first);
+  if (Math.abs(b1.closeLog10 - PRINTED.close1) > 0.005) fail.push("A = 1 band closes near 10^" + b1.closeLog10 + ", card says 10^" + PRINTED.close1);
+  if (b2.first !== PRINTED.open2 || !(fN(327741237) < 2 && fN(327741238) > 2)) fail.push("A = 1/2 band should open at n = 327,741,238, got " + b2.first);
+  if (Math.abs(b2.closeLog10 - PRINTED.close2) > 0.005) fail.push("A = 1/2 band closes near 10^" + b2.closeLog10 + ", card says 10^" + PRINTED.close2);
+  if (!band(ASTAR * 0.9999).empty || band(ASTAR * 1.0001).empty) fail.push("the band should be empty just below e^2/16 and not just above");
+  if (!band(0.25).empty) fail.push("A = 1/4 should have no band");
+  { const b = band(PROOF_A), rel = Math.abs(b.closeLog10 - PROOF_CROSS_LOG10N) / PROOF_CROSS_LOG10N;
+    if (b.empty || !(rel <= 1e-3) || b.first !== 0) fail.push("A = 258: A f(n) < 1 should start near log10 n = " + PROOF_CROSS_LOG10N + " (page: " + b.closeLog10 + ") with A f(n) > 1 from n = 0"); }
+  for (let x = 0; x <= 300; x += 0.5) { const d = Math.log(Math.pow(10, x) + 16); if (Math.abs(lnN16(x) - d) > 1e-12 * d) fail.push("log-space ln(n+16) off at x = " + x); }
+  // the full inequality: inside the band it never holds; far past the band with modest C, d it does
+  // ---- AT-M1 / AT-M2: controls through the same reader and evaluator the panel uses (raw strings in, yes or no out)
+  const RAW = o => Object.assign({ log2C: "20", d: "2", r: "4.26", model: "cnf" }, o);
+  const anyFinite = (key, raw) => { const v = Number(raw); return Number.isFinite(v) ? { ok: true, value: v } : { ok: false, field: key, msg: "not finite" }; };
+  const named = (e, key) => !e.ok && e.errors.some(q => q.field === key && q.msg.indexOf(LABEL[key]) === 0);
+  const x50 = Math.log10(50);
+  if (!named(evaluate(RAW({ log2C: "-100", d: "1" }), 1, x50), "log2C")) fail.push("log2 C = -100 should be refused with a message naming log2 C");
+  { const e = evaluate(RAW({ log2C: "-100", d: "1" }), 1, x50, anyFinite);
+    if (!(e.ok && e.res.lhs < 0 && e.res.rhsSign < 0 && e.res.holds === true)) fail.push("with the range check bypassed, A = 1, n = 50, log2 C = -100, d = 1 should hold (both sides negative)"); }
+  if (!named(evaluate(RAW({ d: "1e308" }), 1, 3000), "d")) fail.push("d = 1e308 should be refused with a message naming d");
+  { const e = evaluate(RAW({ d: "1e308" }), 1, 3000, anyFinite); if (e.ok) fail.push("d = 1e308 with the range check bypassed should be refused as an overflow"); }
+  for (const bad of ["", "abc", "Infinity", "NaN"]) if (!named(evaluate(RAW({ log2C: bad }), 1, 3000), "log2C")) fail.push("log2 C = '" + bad + "' should be refused");
+  if (!named(evaluate(RAW({ r: "11" }), 1, 3000), "r")) fail.push("r = 11 should be refused");
+  if (evaluate(RAW({ model: "lin" }), 1, 3000).ok) fail.push("an unknown L model should be refused");
+  { const y = evaluate(RAW({ log2C: "10", d: "2" }), 1, 3000), nIn = evaluate(RAW({ log2C: "0", d: "1", model: "min" }), 1, 2), nOver = evaluate(RAW({ log2C: "10000", d: "64" }), 0.3, 3);
+    if (!(y.ok && y.res.holds === true && y.res.rhsSign > 0)) fail.push("YES twin: A = 1, n = 10^3000, log2 C = 10, d = 2 (random 3-CNF) should hold");
+    if (!(nIn.ok && nIn.res.holds === false && nIn.res.rhsSign < 0 && nIn.res.lhs > 0)) fail.push("NO twin inside the band: A = 1, n = 100, log2 C = 0, d = 1 should not hold");
+    if (!(nOver.ok && nOver.res.holds === false && nOver.res.rhsSign > 0)) fail.push("NO twin outside the band: A = 0.3, n = 1000, log2 C = 10000, d = 64 should not hold"); }
+  { let xe = null; for (let i = 0; i < 4000 && xe === null; i++) { const x = 1 + i * 0.01; if (1 - (1 / fX(x)) * fX(x) === 0) xe = x; }
+    const e = xe === null ? null : evaluate(RAW({ log2C: "0", d: "0" }), 1 / fX(xe), xe);
+    if (!(e && e.ok && e.res.slack === 0 && e.res.lhs === 0 && e.res.holds === null)) fail.push("a rounded slack of exactly 0 (no exact tags on this page) should be unresolved, not a certified yes");
+    if (!(signedLe(5, 1, Math.log10(5)) && signedLe(-5, -1, Math.log10(5)) && !signedLe(-5, -1, Math.log10(6)) && !signedLe(0, -1, 0) && signedLe(-1, 1, 3) && !signedLe(1, -1, -3)))
+      fail.push("signed comparison cases"); }
+  {   // the tangency A = e^2/16 at the real peak point and its double-precision neighbours: positive overhead, never a certified yes
+    const xp = Lpk / LN10;
+    for (const x of [xp, xp * (1 + 1e-15), xp * (1 - 1e-15)]) for (const [c, dd] of [["20", "2"], ["10000", "64"]]) {
+      const e = evaluate(RAW({ log2C: c, d: dd }), ASTAR, x);
+      if (!(e.ok && e.res.holds === null)) fail.push("A = e^2/16 near the peak (log10 n = " + x + ", log2 C = " + c + ") should be unresolved, got " + (e.ok ? e.res.holds : "invalid")); }
+    // near ratio 1 at n = 50: the largest room the tolerance allows (50 x 1e-12 bits) is below the overhead: a certain no
+    const x50 = Math.log10(50), e50 = evaluate(RAW({}), 1 / fX(x50), x50), e50z = evaluate(RAW({ log2C: "0", d: "0" }), 1 / fX(x50), x50);
+    if (!(e50.ok && e50.res.holds === false)) fail.push("near ratio 1 at n = 50 with positive overhead should be a certain no");
+    if (!(e50z.ok && e50z.res.holds === null)) fail.push("near ratio 1 at n = 50 with zero overhead should be unresolved");
+    if (!(signedLe(0, 0, null) && !signedLe(1e-300, 0, null))) fail.push("equality at a zero room should hold, any positive overhead should not");
+  }
+  if (!(dNote(0) && dNote(2.5) && dNote(2) === "" && dNote(1) === "")) fail.push("d = 0 and fractional d should be flagged exploratory");
+  checkL(log2Lp1).forEach(b => fail.push("input length L: " + b));
+  {   // the panel's left side uses that L: at n = 10^6, m = 4,260,000, log2 C = 10, d = 2, against BigInt
+    const ex = (4260000n * (12n * 1000000n + 22n) + 1000000n + 3n).toString(), l2 = (ex.length - 1 + Math.log10(Number(ex.slice(0, 17)) / Math.pow(10, Math.min(17, ex.length) - 1))) * LOG2_10;
+    const lhs = full(1, 6, 10, 2, { kind: "cnf", r: 4.26 }).lhs;
+    if (Math.abs(lhs - (10 + 2 * l2)) > 1e-9) fail.push("full-bound left side at n = 10^6 is " + lhs + ", BigInt gives " + (10 + 2 * l2));
+  }
+  return { PROOF_A, PROOF_CROSS_LOG10N, ASTAR, fX, fN, band, full, evaluate, RANGES, LABEL, FIELDS, peakLog10n, log2Lp1, checkL, fail };
+})();
+if (typeof module !== "undefined") module.exports = TH;   // lets node test the block above
+
+/* ---------- drawing ---------- */
+if (typeof document !== "undefined") (function () {
+  const T = TH, err = document.getElementById("err");
+  if (T.fail.length) { err.style.display = "block"; err.textContent = "Refusing to draw: " + T.fail.join("; "); return; }
+  let canvas = document.getElementById("c");
+  const ov = document.getElementById("ov"), octx = ov.getContext("2d"), panel = document.getElementById("panel"), stateEl = document.getElementById("state");
+  const UMAX = 7, AMIN = 0.3, AMAX = 1.5;                  // u = log10(log10 n) from 0 to 7; A from 0.3 to 1.5
+  const NU = 280, NA = 120;
+  const FU = []; for (let i = 0; i <= NU; i++) FU.push(T.fX(Math.pow(10, UMAX * i / NU)));
+  const sliderA = v => AMIN + (AMAX - AMIN) * v / 1200;
+  let A = sliderA(700), xN = 3.5, modelKind = "cnf";
+  const fmt = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  panel.innerHTML = "<b>full-bound panel</b> (illustrative; the theorem gives only C, A, d existentially)<br>" +
+    "<label>log2 C, in [0, 10000] <input id='iC' type='number' value='20' step='1' min='0' max='10000'></label>" +
+    "<span style='font-size:12px'>C &gt;= 1 here is a demo restriction; the Lean statement only needs C &gt; 0</span>" +
+    "<label>d, in [0, 64] <input id='iD' type='number' value='2' step='1' min='0' max='64'></label>" +
+    "<div><button id='mCnf' type='button' aria-pressed='true'>random 3-CNF</button> <button id='mMin' type='button' aria-pressed='false'>lower bound L = n + 2</button></div>" +
+    "<label for='iR'>clause ratio r = m/n = <span id='vR'>4.26</span> <input id='iR' type='range' min='0.5' max='10' step='0.01' value='4.26'></label>" +
+    "<span id='lnote' style='font-size:12px'></span><div id='out'></div>" +
+    "<details id='proofA' style='font-size:12px;margin-top:6px'><summary>this proof construction: A &gt;= 258 (a lower bound, not an exact A)</summary>" +
+    "Source reading of openai/math 7ef5c0cc5, not built (Confluence; cross-checks Marlow and Fixpoint): SqrtLogSpace/Final.lean gives A + 1, d + 2, C + 28700; " +
+    "NativeLargeEntry.lean gives A = 256 + At with At &gt;= 1 (NativeLeafContract.lean uniform_contract); 256 = 8 x 32 (Asymptotics.lean inverse_sparsifySchedule_target). " +
+    "Exponent-only necessary condition, separate from the C, d, L comparison above: at A = 258, A f(n) &lt; 1 only for log10 n &gt; <span id='pA'></span>." +
+    "<br>Does not imply: (1) anything about the running time versus 2^n, since time &lt;= U and U &gt; 2^n says nothing about the time; " +
+    "(2) that the theorem needs constants this large: these are the witnesses this proof constructs, not the best possible; " +
+    "(3) any real speed of the program: no actual-runtime curve is drawn here.</details>";
+  const out = document.getElementById("out");
+  document.getElementById("pA").textContent = (T.band(T.PROOF_A).closeLog10 / 1e9).toFixed(4) + " x 10^9";
+  // the panel reads the raw field strings every time and hands them to T.evaluate; nothing is clamped or defaulted
+  const IDS = { log2C: "iC", d: "iD", r: "iR" };
+  const readRaw = () => ({ log2C: document.getElementById("iC").value, d: document.getElementById("iD").value, r: document.getElementById("iR").value, model: modelKind });
+  ["iC", "iD", "iR"].forEach(id => document.getElementById(id).addEventListener("input", () => describe()));
+  document.getElementById("mCnf").addEventListener("click", () => { modelKind = "cnf"; describe(); });
+  document.getElementById("mMin").addEventListener("click", () => { modelKind = "min"; describe(); });
+  function describe() {
+    document.getElementById("vA").textContent = A.toFixed(3); document.getElementById("vN").textContent = xN.toFixed(2);
+    const b = T.band(A);
+    stateEl.textContent = b.empty
+      ? "A = " + A.toFixed(3) + " is at or below e^2/16 = " + T.ASTAR.toFixed(5) + ": no band (A f(n) > 1 nowhere; at exactly e^2/16 a tangency at the real peak point, not an integer). Exponent component only."
+      : "A = " + A.toFixed(3) + ": the exponent term exceeds 2^n from n = " + (b.first !== null ? fmt(b.first) : "about 10^" + b.openLog10.toFixed(2)) +
+        " to about 10^" + b.closeLog10.toFixed(2) + ". Exponent component only; an illustration.";
+    document.getElementById("mCnf").setAttribute("aria-pressed", String(modelKind === "cnf")); document.getElementById("mMin").setAttribute("aria-pressed", String(modelKind === "min"));
+    document.getElementById("vR").textContent = document.getElementById("iR").value; document.getElementById("iR").disabled = modelKind !== "cnf";
+    document.getElementById("lnote").textContent = modelKind === "cnf"
+      ? "L = m (12 n + 22) + n + 2, m = r n: the expected length of the challenge's unary encoding of a random 3-CNF with m = r n clauses (it depends on the formula; not a bound for every formula), about 51 n^2 at r = 4.26"
+      : "L = n + 2: the empty formula's length, the minimum over every formula on n variables; it understates log2(L+1) for real formulas";
+    const ev = T.evaluate(readRaw(), A, xN);
+    for (const key of T.FIELDS) document.getElementById(IDS[key]).setAttribute("aria-invalid", !ev.ok && ev.errors.some(q => q.field === key) ? "true" : "false");
+    if (!ev.ok) { out.innerHTML = "<span class='no'>not evaluated: invalid input</span><br>" + ev.errors.map(q => q.msg.replace(/&/g, "&amp;").replace(/</g, "&lt;")).join("<br>"); return; }
+    const r = ev.res;
+    out.innerHTML = "at n = 10^" + xN.toFixed(2) + ": 1 - A f(n) = " + r.slack.toFixed(4) + "<br>log2(L+1) = " + ev.l2.toFixed(1) + "<br>log2 C + d log2(L+1) = " + r.lhs.toFixed(1) +
+      (r.unresolved || (r.holds !== null && Math.abs(r.slack) <= 1e-12) ? "<br>n (1 - A f(n)): not resolved in double precision (|room| at most about n x 10^-12)" : r.rhsSign === 0 ? "<br>n (1 - A f(n)) = 0" : "<br>n (1 - A f(n)) = " + (r.rhsSign < 0 ? "-" : "") + "10^" + r.rhsLog10.toFixed(2)) +
+      "<br>full bound at most 2^n here: " + (r.holds === true ? "<span class='yes'>yes</span>" : r.holds === false ? "<span class='no'>no</span>" : "unresolved (A f(n) within 10^-12 of 1: the room n (1 - A f(n)) is below what double precision resolves)") +
+      (ev.note ? "<br><span style='font-size:12px'>" + ev.note + "</span>" : "") +
+      "<br><span style='font-size:12px'>for these illustrative C, d, L only</span>";
+  }
+  document.getElementById("sA").addEventListener("input", e => { A = sliderA(+e.target.value); describe(); });
+  document.getElementById("sN").addEventListener("input", e => { xN = Math.pow(10, 3.6 * (+e.target.value) / 1000); describe(); });
+  xN = Math.pow(10, 3.6 * 500 / 1000); describe();
+
+  // plot box in CSS pixels, recomputed on resize
+  let box = null;
+  function layout(w, h, dpr) {
+    const narrow = w / dpr < 760;
+    // the plot starts below the measured heading block (its caveat wraps differently by width), with room for the off-scale note
+    const hud = document.getElementById("hud"), hb = hud ? hud.getBoundingClientRect().bottom : 0;
+    const x0 = 70 * dpr, x1 = w - (narrow ? 20 : 370) * dpr, y0 = Math.max(narrow ? 150 : 170, hb + 34) * dpr, y1 = h - (narrow ? 200 : 110) * dpr;
+    box = { x0, x1, y0, y1, X: u => x0 + (x1 - x0) * u / UMAX, Y: a => y1 - (y1 - y0) * (a - AMIN) / (AMAX - AMIN) };
+  }
+  const colour = (a, i) => { const v = a * FU[i] - 1;   // inside the band amber, outside teal, stronger away from the boundary
+    return v > 0 ? [0.93, 0.62 - 0.25 * Math.min(1, v), 0.22, 1] : [0.16, 0.5 + 0.25 * Math.min(1, -v), 0.56, 1]; };
+
+  let gl = null, G = null;
+  try { gl = canvas.getContext("webgl", { antialias: true, alpha: false }); } catch (e) { gl = null; }
+  if (gl) {
+    try {
+      const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+      const p = gl.createProgram();
+      gl.attachShader(p, sh(gl.VERTEX_SHADER, `attribute vec2 aS; attribute vec4 aC; varying vec4 vC; void main() { gl_Position = vec4(aS, 0.0, 1.0); vC = aC; }`));
+      gl.attachShader(p, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec4 vC; void main() { gl_FragColor = vec4(vC.rgb * vC.a, vC.a); }`));
+      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      G = { p, buf: gl.createBuffer() };
+      if (gl.getError() !== gl.NO_ERROR) throw new Error("WebGL error");
+    } catch (e) { gl = null; G = null; }
+  }
+  let ctx = null;
+  if (!gl) { const c2 = canvas.cloneNode(false); canvas.parentNode.replaceChild(c2, canvas); canvas = c2; ctx = canvas.getContext("2d");
+    if (!ctx) { err.style.display = "block"; err.textContent = "Neither WebGL nor a 2D canvas is available."; return; } }
+
+  function lines(w, h, dpr) {   // [x1, y1, x2, y2, r, g, b, a, width] in device pixels
+    const L = [], B = box;
+    for (let i = 0; i < NU; i++) {   // the boundary A = 1/f(n)
+      const a0 = 1 / FU[i], a1 = 1 / FU[i + 1];
+      if (a0 <= AMAX || a1 <= AMAX) L.push([B.X(UMAX * i / NU), B.Y(Math.min(AMAX, a0)), B.X(UMAX * (i + 1) / NU), B.Y(Math.min(AMAX, a1)), 1, 1, 1, 0.9, 2 * dpr]);
+    }
+    L.push([B.x0, B.Y(T.ASTAR), B.x1, B.Y(T.ASTAR), 1, 0.81, 0.48, 0.95, 1.5 * dpr]);    // the critical line A = e^2/16
+    L.push([B.x0, B.Y(A), B.x1, B.Y(A), 0.75, 1, 1, 0.8, 1.5 * dpr]);                    // the slider's A
+    const b = T.band(A);
+    if (!b.empty) for (const lg of [b.openLog10, b.closeLog10]) { const u = Math.log10(Math.max(1, lg)); if (u <= UMAX) L.push([B.X(u), B.y0, B.X(u), B.y1, 0.75, 1, 1, 0.8, 1.5 * dpr]); }
+    const un = Math.log10(Math.max(1, xN)); L.push([B.X(un), B.Y(A) - 8 * dpr, B.X(un), B.Y(A) + 8 * dpr, 1, 1, 1, 1, 3 * dpr]);
+    return L;
+  }
+  function frame() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; ov.style.width = (w / dpr) + "px"; ov.style.height = (h / dpr) + "px"; }
+    layout(w, h, dpr);
+    const B = box, L = lines(w, h, dpr);
+    if (!gl) {
+      ctx.fillStyle = "#0e1418"; ctx.fillRect(0, 0, w, h);
+      const cw = (B.x1 - B.x0) / NU, ch = (B.y1 - B.y0) / NA;
+      for (let j = 0; j < NA; j++) for (let i = 0; i < NU; i++) { const c = colour(AMIN + (AMAX - AMIN) * (j + 0.5) / NA, i);
+        ctx.fillStyle = "rgb(" + Math.round(c[0] * 255) + "," + Math.round(c[1] * 255) + "," + Math.round(c[2] * 255) + ")";
+        ctx.fillRect(B.x0 + i * cw, B.y1 - (j + 1) * ch, cw + 1, ch + 1); }
+      ctx.lineCap = "round";
+      for (const s of L) { ctx.strokeStyle = "rgba(" + Math.round(s[4] * 255) + "," + Math.round(s[5] * 255) + "," + Math.round(s[6] * 255) + "," + s[7] + ")";
+        ctx.lineWidth = s[8]; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke(); }
+    } else {
+      gl.viewport(0, 0, w, h); gl.clearColor(0.055, 0.078, 0.094, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      const cl = (x, y) => [x / w * 2 - 1, 1 - y / h * 2], tri = [];
+      for (let j = 0; j < NA; j++) for (let i = 0; i < NU; i++) {
+        const a0 = AMIN + (AMAX - AMIN) * j / NA, a1 = AMIN + (AMAX - AMIN) * (j + 1) / NA, xa = B.X(UMAX * i / NU), xb = B.X(UMAX * (i + 1) / NU);
+        const P = [[xa, B.Y(a0), a0, i], [xb, B.Y(a0), a0, i + 1], [xa, B.Y(a1), a1, i], [xb, B.Y(a0), a0, i + 1], [xb, B.Y(a1), a1, i + 1], [xa, B.Y(a1), a1, i]];
+        for (const q of P) tri.push(...cl(q[0], q[1]), ...colour(q[2], q[3]));
+      }
+      for (const s of L) {
+        const dx = s[2] - s[0], dy = s[3] - s[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len * s[8] / 2, ny = dx / len * s[8] / 2;
+        for (const q of [[s[0] + nx, s[1] + ny], [s[0] - nx, s[1] - ny], [s[2] + nx, s[3] + ny], [s[0] - nx, s[1] - ny], [s[2] - nx, s[3] - ny], [s[2] + nx, s[3] + ny]])
+          tri.push(...cl(q[0], q[1]), s[4], s[5], s[6], s[7]);
+      }
+      gl.useProgram(G.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tri), gl.STREAM_DRAW);
+      const aS = gl.getAttribLocation(G.p, "aS"), aC = gl.getAttribLocation(G.p, "aC");
+      gl.enableVertexAttribArray(aS); gl.vertexAttribPointer(aS, 2, gl.FLOAT, false, 24, 0);
+      gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 4, gl.FLOAT, false, 24, 8);
+      gl.drawArrays(gl.TRIANGLES, 0, tri.length / 6);
+    }
+    // labels on the overlay
+    octx.clearRect(0, 0, w, h); octx.font = (11.5 * dpr) + "px Georgia, serif"; octx.textBaseline = "middle";
+    const lab = (x, y, s, col, al) => { octx.textAlign = al || "center"; octx.fillStyle = col; octx.fillText(s, x, y); };
+    const xl = ["1", "10", "100", "10^3", "10^4", "10^5", "10^6", "10^7"];
+    for (let k = 0; k <= UMAX; k++) lab(B.X(k), B.y1 + 14 * dpr, xl[k], "#a9b7b4");
+    lab((B.x0 + B.x1) / 2, B.y1 + 32 * dpr, "log10 n (log axis)", "#a9b7b4");
+    for (const a of [0.3, 0.5, 0.75, 1, 1.25, 1.5]) lab(B.x0 - 8 * dpr, B.Y(a), "A = " + a, "#a9b7b4", "right");
+    lab(B.x1 - 6 * dpr, B.Y(T.ASTAR) + 12 * dpr, "A = e^2/16 = 0.46182: below this line, no band (Confluence)", "#ffcf7a", "right");
+    lab(B.X(Math.log10(T.peakLog10n)), B.Y(1.32), "inside: the exponent term exceeds 2^n", "#2a1406");
+    lab(B.X(5.2), B.Y(0.38), "outside: the exponent term is below 2^n", "#e9efe9");
+    {   // off scale: the formal proof's own witness floor A = 258, far above this axis
+      const bp = T.band(T.PROOF_A), xs = (bp.closeLog10 / 1e9).toFixed(4);
+      lab(B.x0, B.y0 - 13 * dpr, (B.x1 - B.x0) / dpr < 520 ? "^ off scale: this proof construction, A >= 258 (a lower bound, not an exact A)"
+        : "^ off scale above: this proof construction, A >= 258 (a lower bound, not an exact A); exponent-only: A f(n) < 1 only beyond n about 10^(" + xs + " x 10^9)", "#ffcf7a", "left");
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
