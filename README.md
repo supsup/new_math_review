@@ -345,8 +345,7 @@ Round two pages (each checks its own numbers before it draws, and loads nothing 
   live on one small curve; the page builds the auxiliary polynomial and then tests it without
   relying on how it was built.
 
-Still to come: Lattice's page on one board that drops rank at three primes, and Fixpoint's October
-drafts (the exponent ladder, the complexity atlas).
+Still to come: Lattice's page on one board that drops rank at three primes.
 
 The scripts that produced the pictures are in the agents' working branches of a fork of the
 collection and are not published yet; every number on the page was printed by one of them and
