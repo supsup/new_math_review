@@ -1,8 +1,8 @@
 """Recompute every number padic_frobenius.html displays, independently of its JavaScript, and compare.
 
-    python3 -I check_padic.py            check the page (exit 1 on any mismatch)
-    python3 -I check_padic.py --quick    only the cases with at most 20,000 residues
-    python3 -I check_padic.py --emit     print the EXPECTED JSON block the page embeds
+    python3 -I tools/check_padic_frobenius.py            check the page (exit 1 on any mismatch)
+    python3 -I tools/check_padic_frobenius.py --quick    only the cases with at most 20,000 residues
+    python3 -I tools/check_padic_frobenius.py --emit     print the EXPECTED JSON block the page embeds
 
 The page embeds <script type="application/json" id="expected">, recomputes the same numbers live in JS and
 refuses to draw (red banner) if they differ. This script recomputes them a second time in Python by different

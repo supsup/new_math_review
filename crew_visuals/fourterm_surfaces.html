@@ -99,7 +99,7 @@
 <div id="err"></div>
 <script>
 "use strict";
-/* ---------- the mathematics (no drawing; check.py runs this block in node) ---------- */
+/* ---------- the mathematics (no drawing; tools/check_fourterm_surfaces.py runs this block in node) ---------- */
 /*MATH-BEGIN*/
 const FOURTERM = (function () {
   const fail = [];
@@ -152,20 +152,20 @@ const FOURTERM = (function () {
 
   // Integer solutions for the overlay. [N, lhs, rhs, source]; every one is re-checked below.
   const SOLUTIONS = [
-    [4, [59, 158], [133, 134], "Euler; search_output.txt"],
-    [4, [76, 1203], [653, 1176], "search_output.txt"],
-    [4, [103, 542], [359, 514], "search_output.txt"],
-    [4, [193, 292], [256, 257], "search_output.txt"],
-    [4, [222, 631], [503, 558], "search_output.txt"],
-    [4, [248, 2797], [2131, 2524], "search_output.txt"],
-    [4, [271, 502], [298, 497], "search_output.txt"],
-    [4, [878, 1381], [997, 1342], "search_output.txt"],
-    [4, [1034, 2949], [1797, 2854], "search_output.txt"],
-    [4, [1042, 2461], [2026, 2141], "search_output.txt"],
-    [4, [1324, 2189], [1784, 1997], "search_output.txt"],
-    [4, [7, 239], [157, 227], "search_output.txt"],
-    [4, [95800, 217519, 414560], [422481], "Frye 1988, listed in geometry.py (outside the search box)"],
-    [4, [2682440, 15365639, 18796760], [20615673], "Elkies 1986, listed in geometry.py (outside the search box)"],
+    [4, [59, 158], [133, 134], "Euler; tools/fourterm_search_output.txt"],
+    [4, [76, 1203], [653, 1176], "tools/fourterm_search_output.txt"],
+    [4, [103, 542], [359, 514], "tools/fourterm_search_output.txt"],
+    [4, [193, 292], [256, 257], "tools/fourterm_search_output.txt"],
+    [4, [222, 631], [503, 558], "tools/fourterm_search_output.txt"],
+    [4, [248, 2797], [2131, 2524], "tools/fourterm_search_output.txt"],
+    [4, [271, 502], [298, 497], "tools/fourterm_search_output.txt"],
+    [4, [878, 1381], [997, 1342], "tools/fourterm_search_output.txt"],
+    [4, [1034, 2949], [1797, 2854], "tools/fourterm_search_output.txt"],
+    [4, [1042, 2461], [2026, 2141], "tools/fourterm_search_output.txt"],
+    [4, [1324, 2189], [1784, 1997], "tools/fourterm_search_output.txt"],
+    [4, [7, 239], [157, 227], "tools/fourterm_search_output.txt"],
+    [4, [95800, 217519, 414560], [422481], "Frye 1988, listed in tools/fourterm_geometry.py (outside the search box)"],
+    [4, [2682440, 15365639, 18796760], [20615673], "Elkies 1986, listed in tools/fourterm_geometry.py (outside the search box)"],
   ].map(([N, lhs, rhs, src]) => ({ N, lhs, rhs, src, ok: null }));
   const bigOK = typeof BigInt === "function";
   if (bigOK) SOLUTIONS.forEach(S => {
@@ -719,7 +719,7 @@ ${nR ? "<ul>" + lineList + "</ul>" : ""}
 <h2>The folder's statement (audit row 21)</h2>
 <p>For every number field <i>F</i>, <b><i>N</i> ≥ 7 with <i>N</i> ≠ 8</b>, nonzero <i>c<sub>i</sub></i>, and points of Σ <i>c<sub>i</sub>x<sub>i</sub></i>${sup("N")} = 0 with no vanishing two-term subsum (that is, off the 3<i>N</i>${sup(2)} lines):
 <i>N h</i>(<i>x</i>) ≤ <i>h</i>(<i>c</i>${sup("−1")}) + ack(13, 28) log rad(<i>c</i>) + ack(13, [<i>F</i>:<b>Q</b>] + 29)(1 + log|<i>D<sub>F</sub></i>|).
-<span class="tag">as transcribed in FINDINGS.md, not re-read from the Lean file</span>
+<span class="tag">as transcribed in our audit notes (not in this repository), not re-read from the Lean file</span>
 So off the lines, rational points would have bounded height. Over <b>Q</b> with <i>c<sub>i</sub></i> = ±1 (the signs on the buttons) the bad-prime term vanishes.</p>
 <p>At <i>N</i> = ${N}: ${cov ? "<span class='c'>covered by the statement.</span>" : N === 8 ? "<span class='g'>explicitly excluded by the statement.</span>" : "<span class='g'>below the statement's range.</span>"}
 The audit marks the row <span class="tag">unclear</span>. No finite search can falsify a bound of Ackermann size; only an infinite family, a curve of genus 0 or 1 other than a line on some twist over some number field, could.</p>
@@ -742,7 +742,7 @@ while the arithmetic is supposed to change between <i>N</i> = 7, 8 and 9. Move t
 
 <h2>Rational points overlay</h2>
 ${ratText}
-<p class="d">Sources: statement and status from the audit (AUDIT.md row 21, fourterm/FINDINGS.md); solutions from fourterm/search_output.txt and the identities listed in fourterm/geometry.py. Line counts, curvature formula, table and overlay are recomputed by this page; check.py re-checks them.</p>`;
+<p class="d">Sources: statement and status from the audit of the statements_only folder (crew_visuals/shape_of_a_claim.html, the FourTermEquation row); solutions from tools/fourterm_search_output.txt and the identities listed in tools/fourterm_geometry.py. Line counts, curvature formula, table and overlay are recomputed by this page; tools/check_fourterm_surfaces.py re-checks them.</p>`;
     $("panel").querySelectorAll("th.n").forEach(th => th.addEventListener("click", () => setN(+th.dataset.n)));
   }
 

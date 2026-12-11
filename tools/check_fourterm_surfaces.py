@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Re-checks every number fourterm_surfaces.html displays.
 
-Usage:  python3 -I check.py          (pure Python; uses node, if present, to run the page's math block)
+Usage:  python3 -I tools/check_fourterm_surfaces.py          (pure Python; uses node, if present, to run the page's math block)
 
 1. Real lines: enumerate all 3N^2 complex lines with complex roots (cmath), count the real ones, and
    compare with the page's closed rule (via node) for N = 2..12 and all 8 sign patterns.
@@ -11,7 +11,7 @@ Usage:  python3 -I check.py          (pure Python; uses node, if present, to run
    hyperboloid x^2 + y^2 - z^2 = 1 and K = 1 on the unit sphere; K <= 0 along every real line;
    K = 0 on the coordinate planes for N >= 3.
 4. Statement coverage and the low-genus table (N - 8) delta <= 6(g - 1), recomputed and compared.
-5. Overlay identities: the page's N = 4 list equals the 12 primitive solutions in search_output.txt,
+5. Overlay identities: the page's N = 4 list equals the 12 primitive solutions in fourterm_search_output.txt,
    every identity holds in exact integers, and the search reports zero solutions for N = 5..12.
 6. Overlay placements: counts recomputed independently and each plotted point verified exactly.
 7. Side facts quoted in the caption: 1^3 + 12^3 = 9^3 + 10^3, det(J - I) = -3 for the 4x4 case.
@@ -228,9 +228,9 @@ def main():
         check(sum(x ** N for x in l) == sum(x ** N for x in r), f"identity fails {l} {r}")
     if js:
         page = {(S[0], tuple(S[1]), tuple(S[2])) for S in js["sols"]}
-        check(page == {(N, tuple(l), tuple(r)) for N, l, r in sols + lit}, "page solution list differs from search_output + geometry.py list")
+        check(page == {(N, tuple(l), tuple(r)) for N, l, r in sols + lit}, "page solution list differs from fourterm_search_output + fourterm_geometry.py list")
         check(all(S[3] is True for S in js["sols"]), "page did not verify every identity")
-    print(f"   {len(sols)} primitive 2=2 solutions at N=4 from search_output.txt + 2 literature 3=1 identities: exact check done")
+    print(f"   {len(sols)} primitive 2=2 solutions at N=4 from fourterm_search_output.txt + 2 literature 3=1 identities: exact check done")
 
     print("6. Overlay placements (N = 4, box 2.2):")
     allsols = [(l + r, [1] * len(l) + [-1] * len(r)) for N, l, r in sols + lit]

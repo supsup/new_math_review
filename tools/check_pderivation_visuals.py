@@ -1,7 +1,7 @@
 """Recompute every number the two visuals display, independently of their JavaScript, and compare.
 
-    python3 -I check_visuals.py          check both pages (exit 1 on any mismatch)
-    python3 -I check_visuals.py --emit   print the EXPECTED JSON blocks the pages embed
+    python3 -I tools/check_pderivation_visuals.py          check both pages (exit 1 on any mismatch)
+    python3 -I tools/check_pderivation_visuals.py --emit   print the EXPECTED JSON blocks the pages embed
 
 Each page embeds <script type="application/json" id="expected">, recomputes the same numbers live in JS
 and refuses to draw (red banner) if they differ. This script recomputes them a second time in Python with
