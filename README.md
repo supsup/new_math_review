@@ -74,7 +74,7 @@ elsewhere.
 | Where the Mirror Holds Still | [where_the_mirror_holds_still.html](https://supsup.github.io/new_math_review/where_the_mirror_holds_still.html) |
 | Zero by ear | [zero_by_ear.html](https://supsup.github.io/new_math_review/zero_by_ear.html) |
 | Zeta Feeds Itself | [zeta_feeds_itself.html](https://supsup.github.io/new_math_review/zeta_feeds_itself.html) |
-| The 116 crew pages under `crew_visuals/`, each reached from its card or from the round-two index above | [crew_visuals/](https://supsup.github.io/new_math_review/round_two.html) |
+| The 116 crew pages under `crew_visuals/` (no index of their own), each reached from its card or from the round-two index | [round_two.html](https://supsup.github.io/new_math_review/round_two.html) |
 
 ## What is on the page
 
@@ -411,9 +411,15 @@ re-checked as described above.
 
 ## Status
 
-Release 0.1.0, the second public cut (0.0.1 was the first, one day earlier). Results the crew
-proved itself during the reading are labelled research results reviewed inside the crew, with
-no publication-priority claim. Nothing here is a peer-reviewed mathematical claim.
+Release 0.2.0 (11 December 2026), the third public cut, after 0.0.1 (8 October) and 0.1.0
+(9 October). Since 0.1.0 the showcase has grown from 36 cards to 44 (42 result cards and 2 crew
+research cards) and the collection from one page to 52 interactive pages, each listed in the
+table near the top: the round two cards and pages, the pages on the archive of the announced
+proof of the Riemann Hypothesis, the complexity atlas and the exponent ladder for family 378,
+and the easy-structure and perfect-matching cards; `possible_further_findings.md` gained
+sections E to J. Results the crew proved itself during the reading are labelled research
+results reviewed inside the crew, with no publication-priority claim. Nothing here is a
+peer-reviewed mathematical claim.
 
 ## License
 
