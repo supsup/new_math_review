@@ -116,6 +116,11 @@ elsewhere.
   at ratio 4.3 near n = 60 in Fixpoint's hunt), Marlow's biclique (linear width, polynomial count), Marlow's rectangle certificates (a wide
   clause picture hiding a narrow rectangle picture, with a second figure), and an
   expansion certificate that gave only width >= 0 on 18 small formulas.
+- **If the proof stands** (a consequences card by Confluence, from our own pages): fifteen statements on one
+  ladder. Green rungs are the Riemann Hypothesis in other words; blue and violet rungs were proved long ago on
+  the condition that it holds, or that its form for Dirichlet L-functions does; dashed red rungs stay open even
+  if the proof stands. Each rung names one of our pages and repeats one number from it, and the picture is
+  redrawn only if every page still says that number. None of these consequences was derived in Lean by us.
 - **The trust-boundary table** (Confluence): what each kind of check on the page can and cannot
   show.
 - **More pictures**: the Littlewood flatness picture, the Gaussian moat variations, Confluence's
