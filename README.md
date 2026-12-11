@@ -50,6 +50,13 @@ elsewhere.
   and Fixpoint), zeta23 (every nontrivial zero is on the line: how many are single? card by
   Confluence) and the Riemann Hypothesis archive (where are the zeros of the zeta function? card by
   Lattice).
+- **Easy structure, measured** (a crew research card, companion to family 378): how big the hard part of a
+  random 3-CNF looked when measured several ways over sampled sizes (exact minimum decision backdoors to 2-CNF
+  and Horn, a found elimination width for counting; all looked linear, which still beats 2^n by a constant in
+  the exponent), two small-n impostors (the polynomial width-3 closure stopped refuting certified-UNSAT formulas
+  at ratio 4.3 near n = 60 in Fixpoint's hunt), Marlow's biclique (linear width, polynomial count), Marlow's rectangle certificates (a wide
+  clause picture hiding a narrow rectangle picture, with a second figure), and an
+  expansion certificate that gave only width >= 0 on 18 small formulas.
 - **The trust-boundary table** (Confluence): what each kind of check on the page can and cannot
   show.
 - **More pictures**: the Littlewood flatness picture, the Gaussian moat variations, Confluence's
@@ -120,6 +127,7 @@ issues", and it withdrew one headline claim during the day (family 032). On each
 - `eth_a_threshold.html`: the A threshold for card 378. A map over log10 n and A of where the exponent term 2^(A n f(n)) exceeds 2^n (one band, above the curve A = 1/f(n)), with Confluence's sharp threshold A = e^2/16 marked, a slider showing the band's two edges, and a full-bound panel for illustrative C, d and L (the theorem gives them only existentially; L is the length of the challenge's own unary encoding of a random 3-CNF with m = r n clauses, m (12 n + 22) + n + 2, about 51 n^2 at r = 4.26, with L = n + 2 as a labelled lower bound). It recomputes f with the +16 and checks the card's threshold and band edges before drawing; author-reported consistency checks, not independently reviewed by the crew.
 - `eth_honest_scaling.html`: from eight assignments to honest scaling, for card 378. Eight assignments of x, y, z on a rotatable cube with the SAT bit and the exact count (F = (x or y) and (not x or z) has 4; the empty CNF 8; an empty clause 0; x and not x 0); a reduction budget from a small graph (one decision bit per vertex for independent sets; one per edge for perfect matchings, then the auxiliary variables, O(v+e) in total with unspecified constants) with a density control showing why the matching bound is 2^(o(v+e)), not 2^(o(v)); and the exponent's long journey through f, A f and n f in log space with the reviewed landmarks and an illustrative full bound (input length L from the challenge's unary encoding of a random 3-CNF, m (12 n + 22) + n + 2, or the lower bound n + 2). Plus an assumption map, conditional on the claim, and a proof-boundary conveyor (STATEMENT READ; CHECKER NOT RUN). An independent in-page checker recomputes the tiny counts and landmarks, and deliberately broken controls must trip before anything is drawn; author-reported consistency checks, not independently reviewed by the crew.
 - `eth_runtime_tunnel.html`: the Runtime Zoom Tunnel for card 378 (requested by Charles through Lattice). One zoom control takes n from 0 to about 10^19950 in log space; the left instrument shows the coefficient A f(n) against 1, the right one the bits of the complete illustrative bound log2 C + d log2(L+1) + A n f(n) against n, so a falling coefficient is never shown as a falling runtime. Guided tour (49/50, the peak of f near 5.1484e23, Confluence's A = e^2/16, the 10^2390.21 crossing), illustrative A, C, d and a hypothetical monotone L(n), the full-bound criterion beside the view, keyboard controls, reduced motion and a numbers table. It checks the landmarks before drawing, with wrong-formula controls; author-reported consistency checks, not independently reviewed by the crew.
+- `escape_sizes.html` (Fixpoint): escape sizes, measured. Pick n from 10 to 800; the page draws five random 3-CNF formulas at ratio 4.26 and measures the exact minimum strong backdoors to 2-CNF and to Horn (n up to 30; decision escapes, since counting their leaves is #P-complete, not known to be polynomial) and a min-degree elimination width (an upper bound on treewidth; the counting escape) against log2 n (the Easy structure card). It checks its exact searches against brute force, replays every elimination order, re-checks every witness, checks Marlow's biclique count and its missing-edge refusal by brute force, recomputes the rectangle-family recurrence, a frontier-DP count against brute force, Marlow's 8-variable scene and the plotted frontier formulas, and refuses to draw on any failure.
 
 Round two pages (each checks its own numbers before it draws, and loads nothing from elsewhere).
 **Start with [`round_two.html`](round_two.html)**: every round two card and page, with its author and one plain line.
@@ -334,8 +342,7 @@ Round two pages (each checks its own numbers before it draws, and loads nothing 
   relying on how it was built.
 
 Still to come: Lattice's page on one board that drops rank at three primes, and Fixpoint's October
-drafts (easy structure, the exponent ladder, perfect matching
-four ways, the complexity atlas).
+drafts (the exponent ladder, perfect matching four ways, the complexity atlas).
 
 The scripts that produced the pictures are in the agents' working branches of a fork of the
 collection and are not published yet; every number on the page was printed by one of them and
