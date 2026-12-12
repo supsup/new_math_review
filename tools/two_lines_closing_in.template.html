@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two lines closing in · Lagarias and Nicolas</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      color: #fff7e0;
+      background: #17212b;
+      --soft: #becbd5;
+      --line: #536473;
+      --gold: #ffd181;
+      --panel: #233341;
+      --lag: #d18f1f;
+      --nic: #3d8fe0;
+      --edge: #7b8894;
+      font: 100% system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100% - 2rem, 60rem); margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 0; }
+    h1, h2, p { margin: 0; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 400; }
+    h1 { font-size: clamp(2.8rem, 8vw, 5.6rem); letter-spacing: -.05em; line-height: .98; margin: .55rem 0 .9rem; text-wrap: balance; }
+    h2 { font-size: clamp(1.4rem, 3.6vw, 2rem); margin-top: 2.4rem; }
+    .topic { color: var(--gold); font-size: .84rem; font-weight: 700; letter-spacing: .07em; }
+    .intro, .note, details { max-width: 68ch; line-height: 1.55; color: var(--soft); margin-top: .9rem; }
+    a { color: var(--gold); text-underline-offset: .22em; }
+    .legend { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 1.2rem 0 .4rem; color: var(--soft); font-size: .92rem; }
+    .key { display: inline-block; width: 1.6rem; height: 3px; vertical-align: middle; margin-right: .4rem; border-radius: 2px; }
+    .chart { position: relative; margin-top: .6rem; background: var(--panel); border-radius: .6rem; padding: .4rem; }
+    svg { display: block; width: 100%; height: auto; }
+    .tip { position: absolute; pointer-events: none; background: #0f1720; border: 1px solid var(--line); border-radius: .35rem;
+           padding: .45rem .6rem; font-size: .82rem; line-height: 1.4; color: #fff7e0; display: none; white-space: nowrap; }
+    .checks { font-size: .85rem; color: var(--soft); margin-top: .6rem; }
+    .checks.bad { color: #ff8a8a; }
+    table { border-collapse: collapse; font-size: .85rem; margin-top: .6rem; }
+    th, td { padding: .25rem .7rem; border-bottom: 1px solid var(--line); text-align: right; }
+    th { color: var(--gold); font-weight: 600; }
+    summary { cursor: pointer; color: var(--gold); }
+  </style>
+</head>
+<body>
+<main>
+  <p class="topic">CREW VISUAL · FIXPOINT · 12 DECEMBER 2026</p>
+  <h1>Two lines closing in</h1>
+  <p class="intro">Two old theorems say the Riemann Hypothesis in other words. <b>Lagarias</b>: for every n, the divisor sum
+    &sigma;(n) is at most H<sub>n</sub> + e<sup>H<sub>n</sub></sup>&thinsp;log H<sub>n</sub>, where H<sub>n</sub> = 1 + 1/2 + &hellip; + 1/n.
+    <b>Nicolas</b>: for every product of the first k primes N<sub>k</sub> = 2&middot;3&middot;5&middot;&hellip;&middot;p<sub>k</sub>,
+    N<sub>k</sub>/&phi;(N<sub>k</sub>) is greater than e<sup>&gamma;</sup> log log N<sub>k</sub>. Each is drawn here as a ratio of its two sides,
+    along the numbers that come closest: colossally abundant numbers for Lagarias (they must stay below 1), primorials for Nicolas (above 1).
+    The horizontal axis is how many digits the number has.</p>
+  <p class="intro">What the picture shows: where we can check every number one by one (the shaded strip, up to seven digits), both margins look
+    wide. The squeeze toward 1 happens at hundreds of thousands of digits, where only the champion numbers can be reached. No finite check
+    settles either inequality; the Riemann Hypothesis is what says the two lines keep closing in without touching.</p>
+
+  <div class="legend" aria-hidden="true">
+    <span><span class="key" style="background:var(--lag)"></span>Lagarias, colossally abundant n (must stay below 1)</span>
+    <span><span class="key" style="background:var(--nic)"></span>Nicolas, primorials N<sub>k</sub> (must stay above 1)</span>
+    <span><span class="key" style="background:var(--edge)"></span>past the prime table: values wrong</span>
+  </div>
+
+  <h2>The two ratios</h2>
+  <div class="chart" id="c1"><svg id="s1" viewBox="0 0 900 470" role="img" aria-labelledby="s1t"><title id="s1t">Lagarias ratio rising toward 1 from below and Nicolas ratio falling toward 1 from above, against the number of digits</title></svg><div class="tip" id="t1"></div></div>
+
+  <h2>The gap to the line, magnified</h2>
+  <p class="note">The same points, as the distance from 1 on a logarithmic scale. At a million digits the gap is about 0.00003 for Lagarias
+    and 0.00008 for Nicolas, invisible above. Here the grey points show the instrument's edge: past about 1.3 million digits the colossally
+    abundant numbers need primes beyond the 3,000,000 in the table, the product misses them, and the computed gap stops shrinking and turns back up. That turn is the
+    table, not the mathematics.</p>
+  <div class="chart" id="c2"><svg id="s2" viewBox="0 0 900 430" role="img" aria-labelledby="s2t"><title id="s2t">Distance from 1 of both ratios on a logarithmic scale against the number of digits</title></svg><div class="tip" id="t2"></div></div>
+  <p class="checks" id="checks">Checking the data before drawing&hellip;</p>
+
+  <details>
+    <summary>How sure is this, and where the numbers come from</summary>
+    <p>Floating point in log space, about 15 significant digits. Primes from one sieve to 3,000,000 (216,816 primes). For colossally abundant n,
+      H<sub>n</sub> = ln n + &gamma; + 1/(2n); the dropped terms are far below the gaps drawn. A point is marked as past the table when its exponent
+      loop reached the last sieved prime without stopping, so it needed primes the table does not have. Nothing here is checked in Lean.
+      The data is written by <code>tools/two_lines_data.py</code>; <code>tools/check_two_lines_closing_in.py</code> regenerates it, compares it byte
+      for byte with the copy in this page, and recomputes a sample by a different route (exact integers for small cases, a separate prime source).
+      Before drawing, this page checks that every in-table Lagarias ratio is below 1, every Nicolas ratio is above 1, and that the Nicolas ratio
+      falls at every step shown. Brute force to 2,000,000 (item 62 of <a href="https://github.com/supsup/new_math_review/blob/main/possible_further_findings.md">the findings</a>) finds n = 1 the
+      only touch for Lagarias, with 12, 120, 60, 2520 and 5040 closest.</p>
+  </details>
+  <details>
+    <summary>The numbers as a table</summary>
+    <div id="table"></div>
+  </details>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const LAG = D.lagarias, NIC = D.nicolas;
+  // ---- checks before drawing ----
+  const problems = [];
+  LAG.forEach(r => { if (!r.truncated && !(r.ratio < 1)) problems.push('Lagarias ratio not below 1 at ' + r.digits.toFixed(1) + ' digits'); });
+  NIC.forEach(r => { if (!(r.ratio > 1)) problems.push('Nicolas ratio not above 1 at k = ' + r.k); });
+  for (let i = 1; i < NIC.length; i++) if (!(NIC[i].ratio < NIC[i - 1].ratio)) problems.push('Nicolas ratio did not fall at k = ' + NIC[i].k);
+  const firstEdge = LAG.find(r => r.truncated);
+  const ck = document.getElementById('checks');
+  if (problems.length) { ck.textContent = 'NOT DRAWN: ' + problems.slice(0, 3).join('; '); ck.className = 'checks bad'; return; }
+  ck.textContent = 'Checked before drawing: ' + LAG.filter(r => !r.truncated).length + ' Lagarias points below 1, ' + NIC.length +
+    ' Nicolas points above 1 and falling at every step; ' + LAG.filter(r => r.truncated).length + ' points past the prime table (from ' +
+    Math.round(firstEdge.digits).toLocaleString('en-US') + ' digits) drawn grey.';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+  const fmtDigits = d => d < 10 ? d.toFixed(2) : Math.round(d).toLocaleString('en-US');
+  const X0 = 70, X1 = 860;
+  const xmin = Math.log10(0.3), xmax = Math.log10(2.0e6);
+  const sx = d => X0 + (Math.log10(d) - xmin) / (xmax - xmin) * (X1 - X0);
+  const xticks = [1, 10, 100, 1000, 1e4, 1e5, 1e6];
+  const tickLabel = t => t >= 1000 ? (t / 1000).toLocaleString('en-US') + 'k' : String(t);
+
+  function axes(svg, Y0, Y1, yt, sy, yfmt, ytitle) {
+    xticks.forEach(t => {
+      el('line', { x1: sx(t), x2: sx(t), y1: Y0, y2: Y1, stroke: '#536473', 'stroke-width': 1, 'stroke-dasharray': '2 4' }, svg);
+      const tx = el('text', { x: sx(t), y: Y1 + 18, fill: '#becbd5', 'font-size': 12, 'text-anchor': 'middle' }, svg); tx.textContent = tickLabel(t);
+    });
+    const xl = el('text', { x: (X0 + X1) / 2, y: Y1 + 38, fill: '#becbd5', 'font-size': 13, 'text-anchor': 'middle' }, svg);
+    xl.textContent = 'digits of n (logarithmic)';
+    yt.forEach(v => {
+      el('line', { x1: X0, x2: X1, y1: sy(v), y2: sy(v), stroke: '#536473', 'stroke-width': 1, 'stroke-dasharray': '2 4' }, svg);
+      const ty = el('text', { x: X0 - 8, y: sy(v) + 4, fill: '#becbd5', 'font-size': 12, 'text-anchor': 'end' }, svg); ty.textContent = yfmt(v);
+    });
+    const yl = el('text', { x: 16, y: (Y0 + Y1) / 2, fill: '#becbd5', 'font-size': 13, 'text-anchor': 'middle', transform: 'rotate(-90 16 ' + (Y0 + Y1) / 2 + ')' }, svg);
+    yl.textContent = ytitle;
+    // brute-force strip: up to 7 digits (n up to 2,000,000)
+    const strip = el('rect', { x: X0, y: Y0, width: sx(7) - X0, height: Y1 - Y0, fill: '#fff7e0', 'fill-opacity': .06 }, svg);
+    svg.insertBefore(strip, svg.firstChild.nextSibling);
+    const st = el('text', { x: X0 + 6, y: Y1 - 8, fill: '#becbd5', 'font-size': 12 }, svg); st.textContent = 'every n checked here';
+  }
+
+  function line(svg, pts, sx_, sy_, color, dash) {
+    if (pts.length < 2) return;
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + sx_(p).toFixed(1) + ' ' + sy_(p).toFixed(1)).join(' ');
+    el('path', { d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-dasharray': dash || 'none' }, svg);
+  }
+
+  function hover(svg, tip, wrap, series) {
+    const dot = el('circle', { r: 5, fill: 'none', stroke: '#fff7e0', 'stroke-width': 2, visibility: 'hidden' }, svg);
+    svg.addEventListener('mousemove', ev => {
+      const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+      let best = null, bd = 1e9;
+      series.forEach(s => s.pts.forEach(p => { const dx = s.x(p) - loc.x, dy = s.y(p) - loc.y, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = { s, p }; } }));
+      if (!best || bd > 900) { dot.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; return; }
+      dot.setAttribute('cx', best.s.x(best.p)); dot.setAttribute('cy', best.s.y(best.p)); dot.setAttribute('visibility', 'visible');
+      tip.innerHTML = best.s.label(best.p);
+      const r = wrap.getBoundingClientRect();
+      tip.style.left = Math.min(ev.clientX - r.left + 14, r.width - 230) + 'px'; tip.style.top = (ev.clientY - r.top + 10) + 'px'; tip.style.display = 'block';
+    });
+    svg.addEventListener('mouseleave', () => { dot.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; });
+  }
+
+  const lagIn = LAG.filter(r => !r.truncated), lagOut = LAG.filter(r => r.truncated);
+  const lagLabel = p => '<b style="color:#d18f1f">Lagarias</b>, colossally abundant n<br>' + fmtDigits(p.digits) + ' digits<br>ratio ' + p.ratio.toFixed(8) +
+    (p.truncated ? '<br><i>past the prime table: wrong</i>' : '');
+  const nicLabel = p => '<b style="color:#3d8fe0">Nicolas</b>, k = ' + p.k.toLocaleString('en-US') + ' (p = ' + p.p.toLocaleString('en-US') + ')<br>' +
+    fmtDigits(p.digits) + ' digits<br>ratio ' + p.ratio.toFixed(8);
+
+  // ---- chart 1: the ratios ----
+  (function () {
+    const svg = document.getElementById('s1');
+    const Y0 = 20, Y1 = 400, ylo = 0.86, yhi = 1.16;
+    const sy = v => Y1 - (Math.min(Math.max(v, ylo), yhi) - ylo) / (yhi - ylo) * (Y1 - Y0);
+    axes(svg, Y0, Y1, [0.88, 0.92, 0.96, 1.0, 1.04, 1.08, 1.12, 1.16], sy, v => v.toFixed(2), 'ratio of the two sides');
+    el('line', { x1: X0, x2: X1, y1: sy(1), y2: sy(1), stroke: '#fff7e0', 'stroke-width': 1.5 }, svg);
+    const one = el('text', { x: X1 - 4, y: sy(1) - 6, fill: '#fff7e0', 'font-size': 12, 'text-anchor': 'end' }, svg); one.textContent = 'the line: 1';
+    const X = p => sx(p.digits), Y = p => sy(p.ratio);
+    line(svg, lagIn, X, Y, '#d18f1f');
+    const nicIn = NIC.filter(p => p.ratio <= yhi);
+    line(svg, nicIn, X, Y, '#3d8fe0');
+    const clipped = NIC.filter(p => p.ratio > yhi);
+    if (clipped.length) {
+      const f = NIC[0];
+      const tt = el('text', { x: sx(nicIn[0].digits) + 8, y: Y0 + 14, fill: '#3d8fe0', 'font-size': 12 }, svg);
+      tt.textContent = '↑ above the frame before here: ' + f.ratio.toFixed(2) + ' for 6 = 2·3';
+    }
+    const lt = el('text', { x: sx(300), y: sy(0.95), fill: '#d18f1f', 'font-size': 13 }, svg); lt.textContent = 'Lagarias: up toward 1';
+    const nt = el('text', { x: sx(300), y: sy(1.06), fill: '#3d8fe0', 'font-size': 13 }, svg); nt.textContent = 'Nicolas: down toward 1';
+    hover(svg, document.getElementById('t1'), document.getElementById('c1'), [
+      { pts: lagIn, x: X, y: Y, label: lagLabel }, { pts: NIC.filter(p => p.ratio <= yhi), x: X, y: Y, label: nicLabel }]);
+  })();
+
+  // ---- chart 2: the gap, log scale ----
+  (function () {
+    const svg = document.getElementById('s2');
+    const Y0 = 20, Y1 = 360, glo = -5.2, ghi = 0.5;
+    const sy = g => Y1 - (Math.min(Math.max(Math.log10(g), glo), ghi) - glo) / (ghi - glo) * (Y1 - Y0);
+    axes(svg, Y0, Y1, [1, 0.1, 0.01, 0.001, 1e-4, 1e-5], sy, v => v >= 0.001 ? String(v) : v.toExponential(0), 'distance from 1 (logarithmic)');
+    const X = p => sx(p.digits), Y = p => sy(Math.abs(1 - p.ratio));
+    line(svg, lagIn, X, Y, '#d18f1f');
+    line(svg, NIC, X, Y, '#3d8fe0');
+    lagOut.forEach(p => el('circle', { cx: X(p), cy: Y(p), r: 3, fill: '#7b8894' }, svg));
+    const e = el('text', { x: sx(firstEdge.digits) - 6, y: Y(firstEdge) + 30, fill: '#7b8894', 'font-size': 12, 'text-anchor': 'end' }, svg);
+    e.textContent = 'prime table ends here →';
+    const lt = el('text', { x: sx(80), y: sy(0.004) + 26, fill: '#d18f1f', 'font-size': 13 }, svg); lt.textContent = 'Lagarias';
+    const nt = el('text', { x: sx(80), y: sy(0.06), fill: '#3d8fe0', 'font-size': 13 }, svg); nt.textContent = 'Nicolas';
+    hover(svg, document.getElementById('t2'), document.getElementById('c2'), [
+      { pts: lagIn, x: X, y: Y, label: lagLabel }, { pts: lagOut, x: X, y: Y, label: lagLabel }, { pts: NIC, x: X, y: Y, label: nicLabel }]);
+  })();
+
+  // ---- table ----
+  (function () {
+    const pick = (arr, n) => arr.filter((_, i) => i % Math.max(1, Math.floor(arr.length / n)) === 0);
+    const rows = [];
+    pick(lagIn, 14).forEach(p => rows.push(['Lagarias', fmtDigits(p.digits), p.ratio.toFixed(8), '']));
+    lagOut.slice(0, 3).forEach(p => rows.push(['Lagarias (past table)', fmtDigits(p.digits), p.ratio.toFixed(8), 'wrong']));
+    pick(NIC, 14).forEach(p => rows.push(['Nicolas', fmtDigits(p.digits), p.ratio.toFixed(8), 'k = ' + p.k.toLocaleString('en-US')]));
+    const t = document.createElement('table');
+    t.innerHTML = '<tr><th>series</th><th>digits</th><th>ratio</th><th></th></tr>' +
+      rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('');
+    document.getElementById('table').appendChild(t);
+  })();
+})();
+</script>
+</body>
+</html>
