@@ -103,10 +103,77 @@ def nicolas_points(P):
     return out
 
 
+# The first ten zeros of zeta, 1/2 + i*gamma, to six decimals (standard tables, e.g. Odlyzko's; LMFDB). Used ONLY
+# to mark the picture and to score it; the spectrum is computed from primes alone.
+ZETA_ZEROS = (14.134725, 21.022040, 25.010858, 30.424876, 32.935062,
+              37.586178, 40.918719, 43.327073, 48.005151, 49.773832)
+SPECTRUM_SEED = 1          # the fake-prime control (Cramer's model: n kept with probability 1/log n)
+SPECTRUM_GRID = 4096       # uniform samples in t = log p
+SPECTRUM_FREQS = [g / 50 for g in range(250, 2601)]   # gamma from 5 to 52 in steps of 0.02
+
+
+def nicolas_c_series(prime_list, p_min=200):
+    """(t = log p, c(N_k)) for every 'prime' p >= p_min, accumulated over all of prime_list."""
+    lp = th = 0.0
+    T, C = [], []
+    for p in prime_list:
+        lp += math.log(p / (p - 1))
+        th += math.log(p)
+        if p < p_min:
+            continue
+        T.append(math.log(p))
+        C.append((math.exp(lp) - math.exp(GAMMA) * math.log(th)) * math.sqrt(th))
+    return T, C
+
+
+def spectrum(prime_list):
+    """|sum r(t) w(t) exp(-i gamma t)| over a uniform grid in t, where r is c(N_k) (a step function of p) minus its
+    least-squares fit by 1, 1/t, 1/t^2, and w a Hann window. Peaks at the zeta zeros come from the explicit formula."""
+    import cmath
+    T, C = nicolas_c_series(prime_list)
+    n = SPECTRUM_GRID
+    t0, t1 = T[0], T[-1]
+    grid = [t0 + (t1 - t0) * i / (n - 1) for i in range(n)]
+    res, j = [], 0
+    for t in grid:
+        while j + 1 < len(T) and T[j + 1] <= t:
+            j += 1
+        res.append(C[j])
+    X = [[1.0, 1 / t, 1 / (t * t)] for t in grid]
+    A = [[math.fsum(X[r][a] * X[r][b] for r in range(n)) for b in range(3)] for a in range(3)]
+    v = [math.fsum(X[r][a] * res[r] for r in range(n)) for a in range(3)]
+    for i in range(3):
+        for jj in range(i + 1, 3):
+            f = A[jj][i] / A[i][i]
+            for m in range(i, 3):
+                A[jj][m] -= f * A[i][m]
+            v[jj] -= f * v[i]
+    x = [0.0] * 3
+    for i in reversed(range(3)):
+        x[i] = (v[i] - sum(A[i][m] * x[m] for m in range(i + 1, 3))) / A[i][i]
+    r = [res[i] - sum(x[a] * X[i][a] for a in range(3)) for i in range(n)]
+    w = [0.5 - 0.5 * math.cos(2 * math.pi * i / (n - 1)) for i in range(n)]
+    rw = [r[i] * w[i] for i in range(n)]
+    out = []
+    for g in SPECTRUM_FREQS:
+        acc = sum(rw[i] * cmath.exp(-1j * g * grid[i]) for i in range(n))
+        out.append(round(abs(acc), 4))
+    return out
+
+
+def fake_primes(limit, seed):
+    import random
+    rng = random.Random(seed)
+    return [2] + [n for n in range(3, limit + 1) if rng.random() < 1 / math.log(n)]
+
+
 def build():
     P = primes(PRIME_LIMIT)
     return {"primeLimit": PRIME_LIMIT, "primeCount": len(P), "lagarias": lagarias_points(P),
-            "nicolas": nicolas_points(P)}
+            "nicolas": nicolas_points(P),
+            "spectrum": {"gamma": SPECTRUM_FREQS, "real": spectrum(P),
+                         "fake": spectrum(fake_primes(PRIME_LIMIT, SPECTRUM_SEED)),
+                         "seed": SPECTRUM_SEED, "zeros": list(ZETA_ZEROS)}}
 
 
 def main():

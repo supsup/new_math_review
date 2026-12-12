@@ -174,6 +174,84 @@ def main():
             fail(f"page c at k={r['k']} differs from the recomputation")
     print(f"ok  Nicolas's threshold: c(N_120568) = {c1:.7f} > {bound:.7f} (paper: 3.6444180...), "
           f"c(N_k) < the line for every k from 120,569 (p = {p2:,}) to {len(plist):,}")
+    # The spectrum, by a different discretisation. c(N_k) is a step function of t = log p, constant between primes,
+    # so its windowed Fourier integral has a closed form on each interval [t_i, t_i+1):
+    #   r_i * w(mid_i) * (exp(-i g t_i) - exp(-i g t_i+1)) / (i g),
+    # with the trend (1, 1/t, 1/t^2) fitted by exact integrals over the same intervals. Every prime is used, no grid.
+    # To stay quick this is evaluated in a +-0.4 window around each of the page's ten strongest peaks above gamma = 8:
+    # each local maximum must lie within 0.1 of the page's peak and within 0.15 of a zeta zero. (It confirms where the
+    # peaks are; it does not re-rank the whole spectrum.)
+    import cmath
+    SP = D["spectrum"]
+    lp = th = 0.0
+    T, C = [], []
+    for p in plist:
+        lp += math.log(p / (p - 1))
+        th += math.log(p)
+        if p >= 200:
+            T.append(math.log(p))
+            C.append((math.exp(lp) - math.exp(GAMMA) * math.log(th)) * math.sqrt(th))
+    t0, t1 = T[0], T[-1]
+    m = len(T) - 1
+    # exact interval integrals of the basis 1, 1/t, 1/t^2 for the least-squares trend (normal equations)
+    def ib(a, b, k):
+        if k == 0: return b - a
+        if k == 1: return math.log(b / a)
+        if k == 2: return 1 / a - 1 / b
+        if k == 3: return (1 / (a * a) - 1 / (b * b)) / 2
+        return (1 / a ** 3 - 1 / b ** 3) / 3
+    A = [[math.fsum(ib(T[i], T[i + 1], a + b) for i in range(m)) for b in range(3)] for a in range(3)]
+    v = [math.fsum(C[i] * ib(T[i], T[i + 1], a) for i in range(m)) for a in range(3)]
+    for i in range(3):
+        for jj in range(i + 1, 3):
+            f = A[jj][i] / A[i][i]
+            for k in range(i, 3):
+                A[jj][k] -= f * A[i][k]
+            v[jj] -= f * v[i]
+    xs = [0.0] * 3
+    for i in reversed(range(3)):
+        xs[i] = (v[i] - sum(A[i][k] * xs[k] for k in range(i + 1, 3))) / A[i][i]
+    # trend is integrated exactly too: contribution of each basis term over an interval needs its own integral of
+    # t^-k exp(-i g t); with intervals this short (largest about 0.04 at p = 200) the midpoint value is used for the trend
+    # and the window, while the oscillating factor exp(-i g t) is integrated exactly.
+    coef = []
+    for i in range(m):
+        mid = 0.5 * (T[i] + T[i + 1])
+        trend = xs[0] + xs[1] / mid + xs[2] / (mid * mid)
+        w = 0.5 - 0.5 * math.cos(2 * math.pi * (mid - t0) / (t1 - t0))
+        coef.append((C[i] - trend) * w)
+
+    def amp(g):
+        acc = 0j
+        e_prev = cmath.exp(-1j * g * T[0])
+        for i in range(m):
+            e_next = cmath.exp(-1j * g * T[i + 1])
+            acc += coef[i] * (e_prev - e_next)
+            e_prev = e_next
+        return abs(acc / (1j * g))
+
+    gs = SP["gamma"]
+    pk = sorted(((gs[i], SP["real"][i]) for i in range(1, len(gs) - 1)
+                 if gs[i] >= 8 and SP["real"][i] > SP["real"][i - 1] and SP["real"][i] > SP["real"][i + 1]),
+                key=lambda x: -x[1])[:10]
+    found = []
+    for g_page, _ in pk:
+        window = [round(g_page + d / 50, 4) for d in range(-20, 21)]
+        vals = [amp(g) for g in window]
+        g_loc = window[max(range(len(vals)), key=vals.__getitem__)]
+        found.append((g_page, g_loc))
+        if abs(g_loc - g_page) > 0.1:
+            fail(f"page peak {g_page} not reproduced (independent local maximum at {g_loc})")
+        if min(abs(g_loc - z) for z in SP["zeros"]) > 0.15:
+            fail(f"independent peak at {g_loc} is not within 0.15 of a zeta zero")
+    def top10(a, lo=8.0):
+        p_ = [(gs[i], a[i]) for i in range(1, len(a) - 1) if gs[i] >= lo and a[i] > a[i - 1] and a[i] > a[i + 1]]
+        return sorted(p_, key=lambda x: -x[1])[:10]
+    fake_on = sum(1 for g, _ in top10(SP["fake"]) if min(abs(g - z) for z in SP["zeros"]) <= 0.15)
+    if fake_on > 2:
+        fail(f"the fake-prime control has {fake_on} top peaks on zeros")
+    print("ok  the page's ten peaks re-derived by the exact step-function integral over every prime: "
+          + ", ".join(f"{a:.2f}->{b:.2f}" for a, b in sorted(found)) + f"; all on zeta zeros; fake control {fake_on}/10")
     print("ALL CHECKS PASS")
 
 

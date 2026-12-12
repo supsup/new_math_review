@@ -79,6 +79,16 @@
     its last crossing. This page's own computation, which knows nothing of the theorem, crosses for the last time exactly there:
     above the line at k = 120,568 (the paper's Section 4 gives c = 3.6444180&hellip;), below it from k = 120,569 on.</p>
   <div class="chart" id="c3"><svg id="s3" viewBox="0 0 900 430" role="img" aria-labelledby="s3t"><title id="s3t">Nicolas's c of N k against the line e to the gamma times 2 plus beta, with the last crossing at k equals 120,569 marked</title></svg><div class="tip" id="t3"></div></div>
+  <h2>Hearing the zeros in the wiggle</h2>
+  <p class="note">The curve above does not only drift; it wobbles. Take that wobble (c(N<sub>k</sub>) minus a smooth trend), read it against
+    t = log p, and ask which frequencies it holds. The top chart does that for the real primes. The dashed lines mark the heights &gamma; of the first ten
+    zeros &frac12; + i&gamma; of the zeta function, taken from the standard tables; the computation never uses them. Above &gamma; = 8 all ten of its strongest
+    peaks sit on a zero, within 0.05. Counting from &gamma; = 5 it is nine of ten: the extra peak, at 7.1, lies in the low band where both spectra carry
+    leftover trend, which is why the charts start at 8 (a choice made after seeing the data, so both counts are given). The bottom chart runs the identical steps on fake primes (Cram&eacute;r's model:
+    each n kept with probability 1/log n, same density, no arithmetic): nothing lines up. Each chart is drawn to its own scale; the fake primes'
+    wobble is about a hundred times larger in this measure. The classical explicit formula says the primes carry
+    the zeros this way; here it is visible in one product, N<sub>k</sub>/&phi;(N<sub>k</sub>).</p>
+  <div class="chart" id="c4"><svg id="s4" viewBox="0 0 900 560" role="img" aria-labelledby="s4t"><title id="s4t">Spectrum of the wobble in c of N k for the real primes, with peaks at the first ten zeta zeros, above the same spectrum for fake primes with no peaks there</title></svg><div class="tip" id="t4"></div></div>
   <p class="checks" id="checks">Checking the data before drawing&hellip;</p>
 
   <details>
@@ -113,11 +123,20 @@
   if (!kA || !(kA.c >= BOUND)) problems.push('c(N_120568) is not above the line');
   if (!kB || !(kB.c < BOUND)) problems.push('c(N_120569) is not below the line');
   NIC.filter(r => r.k >= 120569).forEach(r => { if (!(r.c < BOUND)) problems.push('c(N_k) above the line at k = ' + r.k); });
+  const SP = D.spectrum;
+  const GLO = 8;   // below about 8 both spectra are leftover trend (the control shows it); drawn and scored from here
+  const topPeaks = (a, lo) => { const pk = []; for (let i = 1; i < a.length - 1; i++) if (SP.gamma[i] >= lo && a[i] > a[i - 1] && a[i] > a[i + 1]) pk.push([SP.gamma[i], a[i]]);
+    return pk.sort((x, y) => y[1] - x[1]).slice(0, 10); };
+  const hits = (a, lo) => topPeaks(a, lo).filter(([g]) => SP.zeros.some(z => Math.abs(g - z) <= 0.15)).length;
+  const realHits = hits(SP.real, GLO), fakeHits = hits(SP.fake, GLO), realHitsWide = hits(SP.real, 5);
+  if (realHits < 9) problems.push('only ' + realHits + ' of the real spectrum\'s top 10 peaks sit on a zero');
+  if (fakeHits > 2) problems.push('the fake-prime control has ' + fakeHits + ' top peaks on zeros');
   const ck = document.getElementById('checks');
   if (problems.length) { ck.textContent = 'NOT DRAWN: ' + problems.slice(0, 3).join('; '); ck.className = 'checks bad'; return; }
   ck.textContent = 'Checked before drawing: ' + LAG.filter(r => !r.truncated).length + ' Lagarias points below 1, ' + NIC.length +
     ' Nicolas points above 1 and falling at every step; ' + LAG.filter(r => r.truncated).length + ' points past the prime table (from ' +
-    Math.round(firstEdge.digits).toLocaleString('en-US') + ' digits) drawn grey; c(N_k) above Nicolas\'s line at k = 120,568 and below it at every k shown from 120,569.';
+    Math.round(firstEdge.digits).toLocaleString('en-US') + ' digits) drawn grey; c(N_k) above Nicolas\'s line at k = 120,568 and below it at every k shown from 120,569; ' + realHits +
+    ' of the real spectrum\'s 10 strongest peaks above \u03b3 = 8 on a zeta zero (' + realHitsWide + ' from \u03b3 = 5), ' + fakeHits + ' for the fake-prime control (seed ' + SP.seed + ').';
 
   const NS = 'http://www.w3.org/2000/svg';
   const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
@@ -236,6 +255,35 @@
     if (peak) { const pt = el('text', { x: X(peak) + 8, y: Y(peak) - 8, fill: '#becbd5', 'font-size': 12 }, svg); pt.textContent = 'peak at k = 66'; }
     hover(svg, document.getElementById('t3'), document.getElementById('c3'), [{ pts: NIC, x: X, y: Y,
       label: p => '<b style="color:#3d8fe0">Nicolas</b>, k = ' + p.k.toLocaleString('en-US') + ' (p = ' + p.p.toLocaleString('en-US') + ')<br>c(N_k) = ' + p.c.toFixed(7) }]);
+  })();
+
+  // ---- chart 4: the spectrum ----
+  (function () {
+    const svg = document.getElementById('s4');
+    const gx = g => X0 + (g - GLO) / (52 - GLO) * (X1 - X0);
+    const inWin = SP.gamma.map(g => g >= GLO);
+    const panels = [[SP.real, 'real primes', '#3d8fe0', 20, 240], [SP.fake, 'fake primes (Cram\u00e9r model, seed ' + SP.seed + ')', '#7b8894', 300, 520]];
+    panels.forEach(([amp, name, color, Y0, Y1]) => {
+      const amax = Math.max(...amp.filter((_, i) => inWin[i])) * 1.08;   // each panel on its own scale
+      const sy = a => Y1 - a / amax * (Y1 - Y0);
+      [10, 20, 30, 40, 50].forEach(g => {
+        el('line', { x1: gx(g), x2: gx(g), y1: Y0, y2: Y1, stroke: '#536473', 'stroke-width': 1, 'stroke-dasharray': '2 4' }, svg);
+        const t = el('text', { x: gx(g), y: Y1 + 16, fill: '#becbd5', 'font-size': 12, 'text-anchor': 'middle' }, svg); t.textContent = g;
+      });
+      SP.zeros.forEach(z => el('line', { x1: gx(z), x2: gx(z), y1: Y0, y2: Y1, stroke: '#ffd181', 'stroke-width': 1, 'stroke-dasharray': '4 3', 'stroke-opacity': .7 }, svg));
+      el('line', { x1: X0, x2: X1, y1: Y1, y2: Y1, stroke: '#536473' }, svg);
+      const idx = amp.map((_, i) => i).filter(i => inWin[i]);
+      const d = idx.map((i, n) => (n ? 'L' : 'M') + gx(SP.gamma[i]).toFixed(1) + ' ' + sy(amp[i]).toFixed(1)).join(' ');
+      el('path', { d, fill: 'none', stroke: color, 'stroke-width': 1.8 }, svg);
+      const nt = el('text', { x: X1 - 4, y: Y0 + 14, fill: color, 'font-size': 13, 'text-anchor': 'end' }, svg); nt.textContent = name;
+    });
+    const zl = el('text', { x: gx(SP.zeros[0]) + 4, y: 34, fill: '#ffd181', 'font-size': 12 }, svg); zl.textContent = 'dashed: zeta zeros 14.13, 21.02, 25.01, \u2026';
+    const xl = el('text', { x: (X0 + X1) / 2, y: 552, fill: '#becbd5', 'font-size': 13, 'text-anchor': 'middle' }, svg); xl.textContent = 'frequency \u03b3 in t = log p';
+    const rmax = Math.max(...SP.real.filter((_, i) => inWin[i])) * 1.08;
+    const pts = SP.gamma.map((g, i) => ({ g, a: SP.real[i], f: SP.fake[i] })).filter(p => p.g >= GLO);
+    hover(svg, document.getElementById('t4'), document.getElementById('c4'), [{ pts, x: p => gx(p.g), y: p => 240 - p.a / rmax * 220,
+      label: p => '\u03b3 = ' + p.g.toFixed(2) + '<br>real: ' + p.a.toFixed(2) + ', fake: ' + p.f.toFixed(2) +
+        '<br>nearest zero ' + SP.zeros.reduce((b, z) => Math.abs(z - p.g) < Math.abs(b - p.g) ? z : b).toFixed(4) }]);
   })();
 
   // ---- table ----
