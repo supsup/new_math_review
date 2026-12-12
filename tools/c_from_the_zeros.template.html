@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>c rebuilt from the zeros - Nicolas's c(N_k)</title>
+  <style>
+    :root { color-scheme: dark; color: #fff7e0; background: #17212b; --soft: #becbd5; --line: #536473; --gold: #ffd181;
+            --panel: #233341; --meas: #fff7e0; --model: #d18f1f; font: 100% system-ui, sans-serif; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100% - 2rem, 60rem); margin: 0 auto; padding: clamp(2rem, 6vw, 4rem) 0; }
+    h1, h2, p { margin: 0; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 400; }
+    h1 { font-size: clamp(2.4rem, 7vw, 4.8rem); letter-spacing: -.04em; line-height: 1; margin: .55rem 0 .9rem; text-wrap: balance; }
+    h2 { font-size: clamp(1.3rem, 3.4vw, 1.9rem); margin-top: 2.2rem; }
+    .topic { color: var(--gold); font-size: .84rem; font-weight: 700; letter-spacing: .07em; }
+    .intro, .note, details { max-width: 68ch; line-height: 1.55; color: var(--soft); margin-top: .9rem; }
+    a { color: var(--gold); text-underline-offset: .22em; }
+    .controls { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1.4rem 0 .4rem; }
+    .controls button { font: 600 1rem system-ui, sans-serif; min-height: 44px; min-width: 64px; padding: 0 .9rem; border-radius: .4rem;
+                       border: 1px solid var(--line); background: var(--panel); color: var(--soft); cursor: pointer; }
+    .controls button[aria-pressed="true"] { background: var(--model); color: #17212b; border-color: var(--model); }
+    .controls button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; margin: .8rem 0; }
+    .stat { background: var(--panel); border-radius: .5rem; padding: .7rem .9rem; }
+    .stat b { display: block; font: 400 1.9rem Georgia, serif; color: var(--gold); }
+    .stat span { color: var(--soft); font-size: .86rem; }
+    .chart { margin-top: .6rem; background: var(--panel); border-radius: .6rem; padding: .4rem; }
+    svg { display: block; width: 100%; height: auto; }
+    .checks { font-size: .85rem; color: var(--soft); margin-top: .6rem; }
+    .checks.bad { color: #ff8a8a; }
+    summary { cursor: pointer; color: var(--gold); min-height: 44px; display: flex; align-items: center; }
+  </style>
+</head>
+<body>
+<main>
+  <p class="topic">CREW VISUAL &middot; CONFLUENCE &middot; 12 DECEMBER 2026</p>
+  <h1>Nicolas's c, rebuilt from the zeros of zeta</h1>
+  <p class="intro">Nicolas measures how close each primorial N<sub>k</sub> = 2&middot;3&middot;5&middot;&hellip;&middot;p<sub>k</sub> comes to his criterion with
+    c(N<sub>k</sub>) = (N<sub>k</sub>/&phi;(N<sub>k</sub>) &minus; e<sup>&gamma;</sup> log log N<sub>k</sub>)&thinsp;&radic;log N<sub>k</sub> (items 63 to 65 of
+    <a href="https://github.com/supsup/new_math_review/blob/main/possible_further_findings.md">the findings</a>). The pale line is c measured from the primes.
+    The orange line is c predicted from the zeros of the zeta function alone, by Riemann's explicit formula, with nothing fitted. Choose how many zeros to use.</p>
+  <div class="controls" role="group" aria-label="number of zero pairs used">
+    <span style="color:var(--soft)">Zeros used:</span>
+    <button type="button" data-n="0">0</button><button type="button" data-n="1">1</button><button type="button" data-n="10">10</button>
+    <button type="button" data-n="50">50</button><button type="button" data-n="300">300</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sRms">-</b><span>rms miss, measured minus predicted</span></div>
+    <div class="stat"><b id="sVar">-</b><span>share of c's variance explained</span></div>
+    <div class="stat"><b id="sTop">-</b><span>height of the last zero used, 1/2 + i&gamma;</span></div>
+  </div>
+  <div class="chart"><svg id="s1" viewBox="0 0 900 400" role="img" aria-label="c of N k measured and predicted against p"></svg></div>
+  <h2>The miss, magnified</h2>
+  <p class="note">Measured minus predicted, on its own finer scale. The four numbers are the mean miss over each quarter of the range of log p.</p>
+  <div class="chart"><svg id="s2" viewBox="0 0 900 240" role="img" aria-label="the miss against p"></svg></div>
+  <p class="checks" id="checks">Checking the data before drawing&hellip;</p>
+  <details>
+    <summary>The model, and what is left</summary>
+    <p>With x = p<sub>k</sub> and L = log x, c is to first order &minus;e<sup>&gamma;</sup>&radic;x L &int;<sub>x</sub><sup>&infin;</sup> (&theta;(t) &minus; t)(1 + log t)/(t<sup>2</sup> log<sup>2</sup> t) dt,
+      less the prime-square tail e<sup>&gamma;</sup>/(2&radic;x). Riemann's &theta;(x) = &Sigma; &mu;(k) &psi;(x<sup>1/k</sup>) over k = 1, 2, 3, 5, 6, 7, with &psi;(y) = y &minus; &Sigma;<sub>&rho;</sub> y<sup>&rho;</sup>/&rho; &minus; log 2&pi;.
+      Each term A t<sup>s</sup> integrates exactly to s E<sub>1</sub>((1 &minus; s)L) + x<sup>s&minus;1</sup>/L. With 0 zeros the orange line is the smooth part alone; the k = 2 term
+      gives the level 2e<sup>&gamma;</sup>. Each zero adds a wave at its own frequency and at half and a third of it (the prime squares and cubes).
+      What is left is second order in (&theta;(x) &minus; x)/x, largest at small p; it is stated as open in item 67, not tuned. The 300 zeros were computed for this page
+      (tools/check_c_from_zeros.py), not copied; the first ten agree with the standard table to 5&times;10<sup>&minus;7</sup>. Floating point throughout. Every 7th of the checker's
+      10,378 sample primes is drawn.</p>
+  </details>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const R = D.rows, NS = D.ns, col = n => 2 + NS.indexOf(n);
+  const rms = a => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
+  const meanC = R.reduce((s, r) => s + r[1], 0) / R.length, spread = rms(R.map(r => r[1] - meanC));
+  const stat = n => { const d = R.map(r => r[1] - r[col(n)]); return { d, rms: rms(d), varx: 1 - (rms(d) / spread) ** 2 }; };
+  // checks before drawing: item 67's claims, recomputed from the embedded data
+  const ck = document.getElementById('checks'), full = stat(300), bad = [];
+  if (!(full.rms < 0.0085 && full.varx > 0.99)) bad.push('300-zero fit is not within item 67');
+  if (!(stat(300).rms < stat(50).rms && stat(50).rms < stat(10).rms && stat(10).rms < stat(1).rms && stat(1).rms < stat(0).rms)) bad.push('the miss does not shrink at every step');
+  if (bad.length) { ck.textContent = 'NOT DRAWN: ' + bad.join('; '); ck.className = 'checks bad'; return; }
+  ck.textContent = 'Checked before drawing: ' + R.length + ' points; with 300 zeros the rms miss is ' + full.rms.toFixed(5) + ' (' + (full.varx * 100).toFixed(2) +
+    '% of the variance), and the miss shrinks at every step from 0 to 300 zeros.';
+  const NSv = 'http://www.w3.org/2000/svg';
+  const el = (svg, t, a) => { const e = document.createElementNS(NSv, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  const X0 = 70, X1 = 880, L0 = R[0][0], L1 = R[R.length - 1][0], sx = L => X0 + (L - L0) / (L1 - L0) * (X1 - X0);
+  const ticks = [1e3, 1e4, 1e5, 1e6], lab = t => t === 1e3 ? '1,000' : t === 1e4 ? '10,000' : t === 1e5 ? '100,000' : '1,000,000';
+  function axes(svg, Y0, Y1, yt, sy, fmt, title) {
+    ticks.forEach(t => { const x = sx(Math.log(t)); el(svg, 'line', { x1: x, x2: x, y1: Y0, y2: Y1, stroke: '#536473', 'stroke-dasharray': '2 4' });
+      el(svg, 'text', { x, y: Y1 + 18, fill: '#becbd5', 'font-size': 12, 'text-anchor': 'middle' }).textContent = lab(t); });
+    yt.forEach(v => { el(svg, 'line', { x1: X0, x2: X1, y1: sy(v), y2: sy(v), stroke: '#536473', 'stroke-dasharray': '2 4' });
+      el(svg, 'text', { x: X0 - 8, y: sy(v) + 4, fill: '#becbd5', 'font-size': 12, 'text-anchor': 'end' }).textContent = fmt(v); });
+    el(svg, 'text', { x: (X0 + X1) / 2, y: Y1 + 36, fill: '#becbd5', 'font-size': 13, 'text-anchor': 'middle' }).textContent = 'the largest prime p of the primorial (logarithmic)';
+    el(svg, 'text', { x: 16, y: (Y0 + Y1) / 2, fill: '#becbd5', 'font-size': 13, 'text-anchor': 'middle', transform: 'rotate(-90 16 ' + (Y0 + Y1) / 2 + ')' }).textContent = title;
+  }
+  const path = (svg, pts, color, w) => el(svg, 'path', { d: pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' '), fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linejoin': 'round' });
+  function draw(n) {
+    document.querySelectorAll('.controls button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === n)));
+    const st = stat(n);
+    document.getElementById('sRms').textContent = st.rms.toFixed(4);
+    document.getElementById('sVar').textContent = st.varx > 0 ? (st.varx * 100).toFixed(2) + '%' : 'below 0';
+    document.getElementById('sTop').textContent = n ? D.top[String(n)].toFixed(2) : '-';
+    const s1 = document.getElementById('s1'); s1.innerHTML = '';
+    const lo = 3.45, hi = 4.10, Y0 = 16, Y1 = 344, sy = v => Y1 - (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * (Y1 - Y0);
+    axes(s1, Y0, Y1, [3.5, 3.6, 3.7, 3.8, 3.9, 4.0, 4.1], sy, v => v.toFixed(1), 'c(N_k)');
+    path(s1, R.map(r => [sx(r[0]), sy(r[1])]), '#fff7e0', 2.2);
+    path(s1, R.map(r => [sx(r[0]), sy(r[col(n)])]), '#d18f1f', 1.8);
+    const s2 = document.getElementById('s2'); s2.innerHTML = '';
+    const m = 0.06, Z0 = 12, Z1 = 196, sz = v => (Z0 + Z1) / 2 - Math.max(-m, Math.min(m, v)) / m * (Z1 - Z0) / 2;
+    axes(s2, Z0, Z1, [-0.06, -0.04, -0.02, 0, 0.02, 0.04, 0.06], sz, v => v.toFixed(2), 'miss');
+    path(s2, R.map((r, i) => [sx(r[0]), sz(st.d[i])]), '#d18f1f', 1.4);
+    for (let q = 0; q < 4; q++) { const a = L0 + (L1 - L0) * q / 4, b = L0 + (L1 - L0) * (q + 1) / 4;
+      const sel = st.d.filter((_, i) => R[i][0] >= a && R[i][0] < b + (q === 3 ? 1 : 0)); const mq = sel.reduce((s, v) => s + v, 0) / sel.length;
+      el(s2, 'line', { x1: sx(a), x2: sx(b), y1: sz(mq), y2: sz(mq), stroke: '#fff7e0', 'stroke-width': 2 });
+      el(s2, 'text', { x: (sx(a) + sx(b)) / 2, y: Z0 + 12, fill: '#fff7e0', 'font-size': 12, 'text-anchor': 'middle' }).textContent = (mq >= 0 ? '+' : '') + mq.toFixed(4); }
+  }
+  document.querySelectorAll('.controls button').forEach(b => b.addEventListener('click', () => draw(+b.dataset.n)));
+  draw(300);
+})();
+</script>
+</body>
+</html>

@@ -220,14 +220,17 @@ def main():
     rms = lambda a: math.sqrt(sum(v * v for v in a) / len(a))
     comp = [components(L, Z) for L, _, _ in pts]
     T = [L for L, _, _ in pts]
-    lines = {"full model": (1, 1, 1), "k = 1 zeros only": (1, 0, 0),
+    lines = {"full model": (1, 1, 1), "smooth parts only (no zeros)": (0, 0, 1), "k = 1 zeros only": (1, 0, 0),
              "without the prime-power waves": (1, 0, 1), "without the smooth parts": (1, 1, 0)}
     budget = {}
+    meas_mean = sum(meas) / len(meas)
+    spread = math.sqrt(sum((m - meas_mean) ** 2 for m in meas) / len(meas))
     for name, (a, b, c) in lines.items():
         d = [m - (a * w1 + b * wk + c * sm) for m, (w1, wk, sm) in zip(meas, comp)]
         osc = detrend(T, d)
         budget[name] = (rms(d), rms(osc), sum(d) / len(d), d)
-        print(f"    {name:32s} absolute rms miss {rms(d):.5f} (mean {sum(d) / len(d):+.5f}); after a 1, 1/t, 1/t^2 detrend {rms(osc):.5f}")
+        print(f"    {name:32s} absolute rms miss {rms(d):.5f} (mean {sum(d) / len(d):+.5f}, {(1 - rms(d) ** 2 / spread ** 2) * 100:.2f}% of "
+              f"the variance); after a 1, 1/t, 1/t^2 detrend {rms(osc):.5f}")
     full = budget["full model"][3]
     explained = 1 - rms(full) ** 2 / spread ** 2
     q = [pts[0][0] + (pts[-1][0] - pts[0][0]) * i / 4 for i in range(5)]
@@ -241,6 +244,8 @@ def main():
         fail("dropping the smooth parts does not worsen the absolute miss")
     if not budget["without the prime-power waves"][1] > 1.15 * budget["full model"][1]:
         fail("dropping the prime-power waves does not worsen the detrended miss")
+    if not budget["smooth parts only (no zeros)"][0] > 2 * budget["full model"][0]:
+        fail("the zeros do not improve on the smooth parts alone")
     if not budget["k = 1 zeros only"][1] > 1.15 * budget["full model"][1]:
         fail("k = 1 alone is not worse than the full model after detrending")
     print(f"ok  {len(pts):,} primes from {pts[0][2]:,} to {pts[-1][2]:,}: c spreads {spread:.4f} rms about its mean {mean:.4f}; "
