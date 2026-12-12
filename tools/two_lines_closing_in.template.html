@@ -71,6 +71,14 @@
     abundant numbers need primes beyond the 3,000,000 in the table, the product misses them, and the computed gap stops shrinking and turns back up. That turn is the
     table, not the mathematics.</p>
   <div class="chart" id="c2"><svg id="s2" viewBox="0 0 900 430" role="img" aria-labelledby="s2t"><title id="s2t">Distance from 1 of both ratios on a logarithmic scale against the number of digits</title></svg><div class="tip" id="t2"></div></div>
+  <h2>Nicolas's own yardstick, and the prime where it settles</h2>
+  <p class="note">Nicolas (Acta Arithmetica 155, 2012) measures the same primorials with c(N<sub>k</sub>) = (N<sub>k</sub>/&phi;(N<sub>k</sub>) &minus;
+    e<sup>&gamma;</sup> log log N<sub>k</sub>)&thinsp;&radic;log N<sub>k</sub>. Under the Riemann Hypothesis its lim sup is e<sup>&gamma;</sup>(2 + &beta;) = 3.6444150964&hellip;,
+    with &beta; = 2 + &gamma; &minus; log &pi; &minus; 2 log 2, and Nicolas's Theorem 1.1 proves, assuming the Riemann Hypothesis, that c stays below that line for every n &ge; N<sub>120569</sub>,
+    the primorial ending in the prime 1,591,883. The ratio above falls at every step; c does not: it peaks at k = 66 and dips under the line before
+    its last crossing. This page's own computation, which knows nothing of the theorem, crosses for the last time exactly there:
+    above the line at k = 120,568 (the paper's Section 4 gives c = 3.6444180&hellip;), below it from k = 120,569 on.</p>
+  <div class="chart" id="c3"><svg id="s3" viewBox="0 0 900 430" role="img" aria-labelledby="s3t"><title id="s3t">Nicolas's c of N k against the line e to the gamma times 2 plus beta, with the last crossing at k equals 120,569 marked</title></svg><div class="tip" id="t3"></div></div>
   <p class="checks" id="checks">Checking the data before drawing&hellip;</p>
 
   <details>
@@ -100,11 +108,16 @@
   NIC.forEach(r => { if (!(r.ratio > 1)) problems.push('Nicolas ratio not above 1 at k = ' + r.k); });
   for (let i = 1; i < NIC.length; i++) if (!(NIC[i].ratio < NIC[i - 1].ratio)) problems.push('Nicolas ratio did not fall at k = ' + NIC[i].k);
   const firstEdge = LAG.find(r => r.truncated);
+  const BOUND = Math.exp(0.5772156649015329) * (2 + 2 + 0.5772156649015329 - Math.log(Math.PI) - 2 * Math.log(2));
+  const kA = NIC.find(r => r.k === 120568), kB = NIC.find(r => r.k === 120569);
+  if (!kA || !(kA.c >= BOUND)) problems.push('c(N_120568) is not above the line');
+  if (!kB || !(kB.c < BOUND)) problems.push('c(N_120569) is not below the line');
+  NIC.filter(r => r.k >= 120569).forEach(r => { if (!(r.c < BOUND)) problems.push('c(N_k) above the line at k = ' + r.k); });
   const ck = document.getElementById('checks');
   if (problems.length) { ck.textContent = 'NOT DRAWN: ' + problems.slice(0, 3).join('; '); ck.className = 'checks bad'; return; }
   ck.textContent = 'Checked before drawing: ' + LAG.filter(r => !r.truncated).length + ' Lagarias points below 1, ' + NIC.length +
     ' Nicolas points above 1 and falling at every step; ' + LAG.filter(r => r.truncated).length + ' points past the prime table (from ' +
-    Math.round(firstEdge.digits).toLocaleString('en-US') + ' digits) drawn grey.';
+    Math.round(firstEdge.digits).toLocaleString('en-US') + ' digits) drawn grey; c(N_k) above Nicolas\'s line at k = 120,568 and below it at every k shown from 120,569.';
 
   const NS = 'http://www.w3.org/2000/svg';
   const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
@@ -202,6 +215,27 @@
     const nt = el('text', { x: sx(80), y: sy(0.06), fill: '#3d8fe0', 'font-size': 13 }, svg); nt.textContent = 'Nicolas';
     hover(svg, document.getElementById('t2'), document.getElementById('c2'), [
       { pts: lagIn, x: X, y: Y, label: lagLabel }, { pts: lagOut, x: X, y: Y, label: lagLabel }, { pts: NIC, x: X, y: Y, label: nicLabel }]);
+  })();
+
+  // ---- chart 3: Nicolas's c(N_k) ----
+  (function () {
+    const svg = document.getElementById('s3');
+    const Y0 = 20, Y1 = 360, clo = 2.55, chi = 4.15;
+    const sy = v => Y1 - (Math.min(Math.max(v, clo), chi) - clo) / (chi - clo) * (Y1 - Y0);
+    axes(svg, Y0, Y1, [2.6, 2.8, 3.0, 3.2, 3.4, 3.6, 3.8, 4.0], sy, v => v.toFixed(1), 'c(N_k)');
+    el('line', { x1: X0, x2: X1, y1: sy(BOUND), y2: sy(BOUND), stroke: '#fff7e0', 'stroke-width': 1.5 }, svg);
+    const bt = el('text', { x: sx(150), y: sy(BOUND) + 20, fill: '#fff7e0', 'font-size': 12 }, svg);
+    bt.textContent = 'e\u03b3(2 + \u03b2) = 3.6444\u2026 (the lim sup under RH)';
+    const X = p => sx(p.digits), Y = p => sy(p.c);
+    line(svg, NIC, X, Y, '#3d8fe0');
+    [[kA, 'last above: k = 120,568'], [kB, 'below from k = 120,569 (p = 1,591,883) on']].forEach(([p, t], i) => {
+      el('circle', { cx: X(p), cy: Y(p), r: 4.5, fill: i ? '#3d8fe0' : '#fff7e0', stroke: '#17212b', 'stroke-width': 2 }, svg);
+      const tx = el('text', { x: X(p) - 8, y: Y(p) + (i ? 34 : -26), fill: '#becbd5', 'font-size': 12, 'text-anchor': 'end' }, svg); tx.textContent = t;
+    });
+    const peak = NIC.find(r => r.k === 66);
+    if (peak) { const pt = el('text', { x: X(peak) + 8, y: Y(peak) - 8, fill: '#becbd5', 'font-size': 12 }, svg); pt.textContent = 'peak at k = 66'; }
+    hover(svg, document.getElementById('t3'), document.getElementById('c3'), [{ pts: NIC, x: X, y: Y,
+      label: p => '<b style="color:#3d8fe0">Nicolas</b>, k = ' + p.k.toLocaleString('en-US') + ' (p = ' + p.p.toLocaleString('en-US') + ')<br>c(N_k) = ' + p.c.toFixed(7) }]);
   })();
 
   // ---- table ----

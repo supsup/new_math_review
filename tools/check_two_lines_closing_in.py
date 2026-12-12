@@ -10,7 +10,8 @@
    - the colossally abundant numbers with at most 60 digits rebuilt as exact integers from their
      factorisation, sigma(n) computed exactly, H_n summed directly with fractions for n < 10^6 or by
      ln n + gamma + 1/(2n) - 1/(12 n^2) otherwise, and the Lagarias ratio compared to 1e-9 relative.
-3. Check the page's claims: every point inside the prime table has Lagarias ratio < 1, every Nicolas ratio
+3. Recompute Nicolas's threshold with a separately written sieve and check it against the paper's value.
+4. Check the page's claims: every point inside the prime table has Lagarias ratio < 1, every Nicolas ratio
    > 1, the Nicolas ratio falls at every step shown, and the first point marked past the table is the first
    colossally abundant number whose exponent loop reached the last sieved prime.
 Standard library only. Usage:  python3 tools/check_two_lines_closing_in.py
@@ -135,6 +136,44 @@ def main():
         fail("the past-the-table points are not one tail")
     print(f"ok  claims: Lagarias < 1 inside the table, Nicolas > 1 and falling, the edge is one tail from "
           f"{D['lagarias'][first]['digits']:.0f} digits")
+    # Nicolas's threshold (Acta Arith. 155, 2012, Theorem 1.1 (1.5) and Section 4): recomputed with an odd-only
+    # sieve written here, not the generator's. c(N_120568) must be above e^gamma(2+beta) and match the paper's
+    # 3.6444180 to 7 digits; c(N_k) must be below it for every k from 120,569 to the end of the table.
+    bound = math.exp(GAMMA) * (2 + (2 + GAMMA - math.log(math.pi) - 2 * math.log(2)))
+    limit = D["primeLimit"]
+    odd = bytearray([1]) * (limit // 2 + 1)          # odd[i] stands for 2*i+1
+    odd[0] = 0
+    for i in range(1, int(limit ** 0.5) // 2 + 1):
+        if odd[i]:
+            q = 2 * i + 1
+            odd[(q * q) // 2::q] = bytearray(len(odd[(q * q) // 2::q]))
+    plist = [2] + [2 * i + 1 for i in range(1, limit // 2 + 1) if odd[i] and 2 * i + 1 <= limit]
+    if len(plist) != D["primeCount"]:
+        fail(f"prime count {len(plist)} vs page {D['primeCount']}")
+    lp = math.fsum(math.log(p / (p - 1)) for p in plist[:120567])
+    th = math.fsum(math.log(p) for p in plist[:120567])
+    c_at = {}
+    above_after = None
+    for k in range(120568, len(plist) + 1):
+        p = plist[k - 1]
+        lp += math.log(p / (p - 1))
+        th += math.log(p)
+        c = (math.exp(lp) - math.exp(GAMMA) * math.log(th)) * math.sqrt(th)
+        if k in (120568, 120569):
+            c_at[k] = (p, c)
+        if k >= 120569 and c >= bound and above_after is None:
+            above_after = k
+    p1, c1 = c_at[120568]
+    p2, c2 = c_at[120569]
+    if not (c1 > bound and abs(c1 - 3.6444180) < 5e-7 and p2 == 1591883 and c2 < bound):
+        fail(f"Nicolas crossing: c(N_120568)={c1} (p={p1}), c(N_120569)={c2} (p={p2}), bound={bound}")
+    if above_after is not None:
+        fail(f"c(N_k) is above the line again at k={above_after}")
+    for r in D["nicolas"]:
+        if r["k"] in c_at and abs(r["c"] - c_at[r["k"]][1]) > 1e-6:
+            fail(f"page c at k={r['k']} differs from the recomputation")
+    print(f"ok  Nicolas's threshold: c(N_120568) = {c1:.7f} > {bound:.7f} (paper: 3.6444180...), "
+          f"c(N_k) < the line for every k from 120,569 (p = {p2:,}) to {len(plist):,}")
     print("ALL CHECKS PASS")
 
 
