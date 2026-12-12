@@ -8,6 +8,10 @@ Prints, for the first ten zeta zeros 1/2 + i gamma:
      contributes if the waves that add up to Nicolas's lim sup e^gamma (2 + beta), beta = sum over rho of 1/(rho (1 - rho)),
      each carry their own term of that sum.
   4. The same over the lower and upper halves of the t range, to see how the excess over 2 e^gamma changes with t.
+  5. The same after dividing c by (1 + 1/log p): Nicolas's Lemma 2.2 splits F_rho(x) into x^(rho-1)/((1-rho) log x) plus
+     r_rho(x) = integral from x of -rho t^(rho-2)/((1-rho) log^2 t) dt; asymptotically (our derivation, not stated in the paper)
+     r_rho(x) ~ -rho x^(rho-1)/((1-rho)^2 log^2 x), so each zero's wave carries 1 - rho/((1-rho) log x), and on the
+     critical line rho/(1-rho) is close to -1, giving 1 + 1/log x.
 Floats; standard library only; reuses tools/two_lines_data.py. Runtime a few seconds. Usage: python3 tools/two_lines_amplitudes.py
 """
 import cmath
@@ -77,6 +81,15 @@ def main():
         v = [Hh[z] / (2048 / 4) * (0.25 + z * z) for z in Z[:6]]
         print(f"   {name} half, t {Tt[0]:.2f} to {Tt[-1]:.2f} (mean {(Tt[0] + Tt[-1]) / 2:.2f}):"
               f" mean {st.mean(v):.3f} = {st.mean(v) / target:.3f} x 2 e^gamma")
+    Cd = [c / (1 + 1 / t) for c, t in zip(C, T)]
+    Hd = peaks(T, Cd, Z, n)
+    vd = [Hd[z] / cal[z] * (0.25 + z * z) for z in Z]
+    print(f"5. after dividing by (1 + 1/log p): mean {st.mean(vd):.4f} = {st.mean(vd) / target:.4f} x 2 e^gamma, spread {st.pstdev(vd) / st.mean(vd):.3f}")
+    for name, sel in (("lower", lambda t: t <= mid), ("upper", lambda t: t > mid)):
+        idx = [i for i, t in enumerate(T) if sel(t)]
+        Hh = peaks([T[i] for i in idx], [Cd[i] for i in idx], Z[:6], 2048)
+        v = [Hh[z] / (2048 / 4) * (0.25 + z * z) for z in Z[:6]]
+        print(f"   {name} half: {st.mean(v) / target:.3f} x 2 e^gamma")
 
 
 if __name__ == "__main__":
