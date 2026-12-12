@@ -94,7 +94,8 @@
   <details>
     <summary>How sure is this, and where the numbers come from</summary>
     <p>Floating point in log space, about 15 significant digits. Primes from one sieve to 3,000,000 (216,816 primes). For colossally abundant n,
-      H<sub>n</sub> = ln n + &gamma; + 1/(2n); the dropped terms are far below the gaps drawn. A point is marked as past the table when its exponent
+      H<sub>n</sub> is summed exactly for n &le; 10<sup>6</sup> and taken from its asymptotic series ln n + &gamma; + 1/(2n) &minus; 1/(12n<sup>2</sup>) + 1/(120n<sup>4</sup>)
+      beyond that (an earlier draft used ln n + &gamma; + 1/(2n) for every n, which is wrong at small n: n = 2 gave 0.873 instead of 0.904; the checker caught it). A point is marked as past the table when its exponent
       loop reached the last sieved prime without stopping, so it needed primes the table does not have. Nothing here is checked in Lean.
       The data is written by <code>tools/two_lines_data.py</code>; <code>tools/check_two_lines_closing_in.py</code> regenerates it, compares it byte
       for byte with the copy in this page, and recomputes a sample by a different route (exact integers for small cases, a separate prime source).

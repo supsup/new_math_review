@@ -18,11 +18,11 @@ import math
 
 GAMMA = 0.5772156649015329
 PRIME_LIMIT = 3_000_000
-TRUNCATED_SHOWN = 25
+TRUNCATED_SHOWN = 25  # points past the prime table's edge, kept to draw the edge
 # Nicolas (Acta Arith. 155, 2012, Theorem 1.1 and Section 4): c(n) = (n/phi(n) - e^gamma log log n) sqrt(log n);
 # under RH, lim sup c(n) = e^gamma (2 + beta) and c(n) < e^gamma (2 + beta) for all n >= N_120569, while
 # c(N_120568) = 3.6444180... is above it. These primorials are kept in the data to mark that crossing.
-NICOLAS_MARKS = (66, 120568, 120569)  # points past the prime table's edge, kept to draw the edge
+NICOLAS_MARKS = (66, 120568, 120569)
 
 
 def primes(limit):
