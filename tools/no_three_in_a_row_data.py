@@ -298,6 +298,8 @@ def main():
         "the big seed": (big["u"], big["v"], big["w"], big["g"], len(big["ks"])) == ("284156493508800", "284156493591364", "284156493673928", 82564, 361),
         "the big seed below 10^19": sum(1 for k in big["ks"] if k * int(big["w"]) <= N) == 272,
         "evenly spaced triples listed": len(sset) == 691,
+        "rows of the published table whose double is also a row": sum(1 for x in VAN_DOORN_TABLE_1 if 2 * x in VAN_DOORN_TABLE_1) == 7,
+        "(g + 1)^2 <= 4v for every triple of neighbours": all((v - u + 1) ** 2 <= 4 * v for u, v, w in members),
         "inside the big family": inside[284156493508800] == (1021, 361, 660, 306, [72, 125, 961], 407 ** 2, True)
                                  and issq(int(big["v"])) and big["kmax"] == 166738,
         "seeds that are not triples of neighbours": sorted(u for u, t in inside.items() if not t[6]) == [47332639474271649, 207390500260505100],

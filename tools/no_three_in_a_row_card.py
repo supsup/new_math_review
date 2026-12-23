@@ -186,7 +186,7 @@ STEPS = [
     ("Three in a row?", "An even powerful number is divisible by 4, so three in a row would have to be 4m − 1, 4m, 4m + 1. Nobody has ever found such a triple."),
     ("The claim.", "There is none. More: if three powerful numbers are evenly spaced, n − d, n, n + d, then the step d is at least 3, and it grows with n: it is larger than n to the power 0.0513, divided by 52."),
     ("How the proof is built, as the paper tells it.", "A new inequality bounds the middle number. Then a computer search lists every pair n, n + 1 and n, n + 2 in the range that is left: 46 and 15 pairs, the largest with 36 digits. In each row one prime divides the third number exactly once, so the row cannot grow into three."),
-    ("What we did.", "We re-checked all 61 rows, also in Lean. Then we listed every powerful number up to 10^19 ourselves, with a different method, and read off the pairs: exactly the 24 and 9 rows of the tables that lie below 10^19, and no others."),
+    ("What we did.", "We re-checked all 61 rows. Lean confirms 54 of them outright, and the other 7 up to the primality of one large prime each. Then we listed every powerful number up to 10^19 ourselves, with a different method, and read off the pairs: exactly the 24 and 9 rows of the tables that lie below 10^19, and no others."),
     ("What this does not show.", "We did not check the inequality and did not replay the search. Above 10^19 we can confirm a row, not that none is missing. The collection's Lean proofs do not cover this paper."),
 ]
 SURE = [
@@ -197,16 +197,11 @@ SURE = [
     ("That our count is right:", "it equals the published sequence OEIS A118896 at seven powers of ten up to 10^19, and our 33 pairs n, n + 1 are the first 33 terms of A060355."),
 ]
 ERD = ("Next door, a question of Erdős that is still open (problem 938): are three evenly spaced neighbours in the list of powerful numbers only finitely many? "
-       "A paper of May 2026 (W. van Doorn) lists 18 such triples below 10^14. Our census finds the same 18, and 346 below 10^19. "
-       "Nearly all of them are one triple in many sizes. Multiply a triple by a suitable number and it stays evenly spaced and powerful, and sometimes the three are neighbours again. "
-       "That cannot go on: three neighbours with step g and middle v satisfy g² ≤ 4v, so a multiple k can only work up to 4v/g². "
-       "And a failure is inherited, which is Confluence's finding: once another powerful number has moved in between, it stays there for every powerful multiple. "
-       "The 346 fall into 16 such families. One seed near 2.8 · 10^14, whose step is 0.005 of the square root of its middle, has exactly 361 members, 272 of them below 10^19: "
-       "361 of the 1,021 multipliers that keep its numbers powerful. "
-       "38 of the 346 contain no square at all; the published table has none of that kind. "
-       "Without its common factor 4 the tight seed is an abc hit of quality 1.135, which is why seeds like it are rare. "
-       "This is our computation, not a peer-reviewed result, and we read the literature through a web reader only. "
-       "Whether the count grows like log n, as conjectured, these numbers cannot say: one seed carries most of it.")
+       "A paper of May 2026 (W. van Doorn) lists 18 such triples below 10^14 and notes that some of them occur again doubled. "
+       "Our census finds the same 18, and 346 below 10^19; 38 of those contain no square, a kind the paper's data did not have. "
+       "The doubles are the first sight of a family: the 346 are multiples of 16 seeds, and a family is finite, because three neighbours with step g and middle v satisfy g² ≤ 4v, so a multiple k needs k ≤ 4v/g². "
+       "One seed near 2.8 · 10^14 has exactly 361 members. The page has the pictures and item 70 of the findings file has the details, with what Confluence found when attacking it. "
+       "This is our computation, not a peer-reviewed result.")
 ROWS = [
     ("Theorem 1.1", "\"Let n > d > 0 be integers. If n − d, n, n + d are powerful, then d ≥ 3. In particular, the longest run of consecutive powerful positive integers has length two.\"", "not formalized", "STATEMENT READ; NOT FORMALIZED", "Fixpoint"),
     ("Theorem 1.2 (i)", "With β = 1 − 3/√10: if n > d > 0 and n − d, n, n + d are powerful, then d > n^β / 52. (β is about 0.0513; the bound passes 3 only when n has 43 digits.)", "not formalized", "STATEMENT READ; NOT FORMALIZED", "Fixpoint"),
@@ -216,7 +211,7 @@ ROWS = [
     ("Lean scope", "lean/docs/385.md: the family's Lean proves Beal's conjecture and Fermat's Last Theorem; \"the formalization does not cover the main results of the other three papers\"", "as quoted", "READ", "Fixpoint"),
     ("Our Lean file", "tools/no_three_in_a_row.lean: one theorem for each of the 61 rows, saying that n and n + k are powerful and n − k is not (k = 1 or 2)", "Lean 4.34.1 with Mathlib d13f23b723; the theorems rest on propext, Classical.choice and Quot.sound; it says nothing about the paper's theorem", "54 OF 61 ROWS PROVED OUTRIGHT; 7 WITH THE PRIMALITY OF A PRIME OF 9 TO 23 DIGITS AS A HYPOTHESIS", "Fixpoint"),
     ("Our census", "all 6,869,227,848 powerful numbers up to 10^19 (tools/powerful_census.c): 33 pairs n, n + 1, 9 pairs n, n + 2, no three; 21 evenly spaced triples with step at most 100, the smallest step 24", "not about the claim's proof", "MEASURED; THREE CONTROLS", "Fixpoint; sieve to 50,000,000 by Confluence"),
-    ("Problem 938", "346 triples of evenly spaced neighbours below 10^19 (the 18 of arXiv 2605.06697 below 10^14 among them); 16 families, each listed in full (tools/powerful_family.c): 449 triples", "not about the claim", "MEASURED; LITERATURE READ THROUGH A WEB READER", "Fixpoint"),
+    ("Problem 938", "346 triples of evenly spaced neighbours below 10^19 (the 18 of arXiv 2605.06697 below 10^14 among them, row for row); 16 families, each listed in full (tools/powerful_family.c): 449 triples. The paper's own remark that a triple and its double both occur is where the families first show", "not about the claim", "MEASURED; THE PAPER'S TABLE AND REMARKS READ BY CONFLUENCE", "Fixpoint; attacked and partly repeated by Confluence"),
 ]
 CHECK = ("One program writes every powerful number as a²b³, sorts them in slices and reads off the neighbours: three and a half minutes on one core for 10^19. "
          "Cut into 512 slices or into 333, its output is the same byte for byte. The tool that builds the page repeats everything below 10^10 with plain sets, "
