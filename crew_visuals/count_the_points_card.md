@@ -119,7 +119,7 @@ In section C, after item 16 (or wherever the editor files family 386):
 **Family 386 (the weighted count of the rank paper, cor:counts).** The corollary states a bounded remainder. The companion paper's proof (lemma "Rectangle
 estimate") and the paper it credits, M. Suzuki, "Screw functions of Dirichlet series in the extended Selberg class" (arXiv:2209.12832v2), give much more, and
 the rank paper could say so in one remark: with M(T) = S(T) − cT + π²/6 − Li₂(e^(−T)), Suzuki's Theorem 4.1 gives M(T) = (order/2) T² + sum over zeros 1 ± iγ of
-(4/γ²) sin²(γT/2) when the zeros are on the line, and his Theorem 1.1 says that M(T) ≥ 0 from some T on is EQUIVALENT to the Riemann hypothesis for L(E, s)
+(4/γ²) sin²(γT/2) when the zeros are on the line, and Theorem 1.1 of the same paper says that M(T) ≥ 0 from some T on is EQUIVALENT to the Riemann hypothesis for L(E, s)
 (for L-functions with no real zero besides the centre). So the family's Riemann hypothesis for E is the statement that the weighted count never drops below
 cT − π²/6 + Li₂(e^(−T)); the remainder of cor:counts then has the floor −π²/6 common to all curves, the ceiling −π²/6 + 2 (log Λ_r)''(1) with
 Λ_r(1 + w) = Λ(1 + w)/w^r, and the mean (log Λ_r)''(1) − π²/6. Checked on five curves (11a1, 37a1, 389a1, 5077a1, 234446a1; ranks 0 to 4) with every prime up to
