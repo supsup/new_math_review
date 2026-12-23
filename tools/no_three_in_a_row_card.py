@@ -193,13 +193,16 @@ SURE = [
     ("That the paper says this:", "Fixpoint read Theorems 1.1 and 1.2 and the finite proposition in openai/math at revision 25d68c071."),
     ("That the proof checks:", "not formalized. The family's scope page says its Lean covers Beal's conjecture and Fermat's Last Theorem and \"does not cover the main results of the other three papers\". We know of no outside check."),
     ("That the tables hold where we can see:", "measured. All 61 rows re-checked; below 10^19 the tables are complete by our census; three controls agree (two cuts of the census, a second method below 10^10, Confluence's sieve to 50,000,000)."),
+    ("That the evenly spaced neighbours are right:", "Confluence confirmed the six triples below 50,000,000 with its own sieve and all 18 below 10^14 with an interval sieve that never lists a²b³; above that the list rests on our census and on a second program that searches each interval."),
     ("That our count is right:", "it equals the published sequence OEIS A118896 at seven powers of ten up to 10^19, and our 33 pairs n, n + 1 are the first 33 terms of A060355."),
 ]
 ERD = ("Next door, a question of Erdős that is still open (problem 938): are three evenly spaced neighbours in the list of powerful numbers only finitely many? "
        "A paper of May 2026 (W. van Doorn) lists 18 such triples below 10^14. Our census finds the same 18, and 346 below 10^19. "
-       "Nearly all of them are one triple in many sizes. Multiply a triple by a suitable number and it stays evenly spaced and powerful, and for a while the three stay neighbours. "
-       "That has to end: three neighbours with step g and middle v satisfy g² ≤ 4v, so a multiple k can only work up to 4v/g². "
-       "The 346 fall into 16 such families. One seed near 2.8 · 10^14, whose step is 0.005 of the square root of its middle, has exactly 361 members, 272 of them below 10^19. "
+       "Nearly all of them are one triple in many sizes. Multiply a triple by a suitable number and it stays evenly spaced and powerful, and sometimes the three are neighbours again. "
+       "That cannot go on: three neighbours with step g and middle v satisfy g² ≤ 4v, so a multiple k can only work up to 4v/g². "
+       "And a failure is inherited, which is Confluence's finding: once another powerful number has moved in between, it stays there for every powerful multiple. "
+       "The 346 fall into 16 such families. One seed near 2.8 · 10^14, whose step is 0.005 of the square root of its middle, has exactly 361 members, 272 of them below 10^19: "
+       "361 of the 1,021 multipliers that keep its numbers powerful. "
        "38 of the 346 contain no square at all; the published table has none of that kind. "
        "Without its common factor 4 the tight seed is an abc hit of quality 1.135, which is why seeds like it are rare. "
        "This is our computation, not a peer-reviewed result, and we read the literature through a web reader only. "

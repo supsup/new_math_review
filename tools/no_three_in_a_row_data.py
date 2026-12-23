@@ -219,6 +219,37 @@ def main():
     below = sorted(t for t in members if t[2] <= N)
     assert below == q, "below 10^19 the families and the census differ"
     nosq = [t for t in below if not any(issq(x) for x in t)]
+    # ---- 4b. inside the families (after Confluence's attack on the first version of this page)
+    def suitable(k, common):                     # k times the seed is three powerful numbers
+        for p in SMALL_PRIMES:
+            if p * p > k:
+                break
+            if k % p == 0:
+                e = 0
+                while k % p == 0:
+                    k //= p
+                    e += 1
+                if e == 1 and p not in common:
+                    return False
+        return k == 1 or k in common
+    inside = {}
+    for f in fam:
+        u, v, w = (int(x) for x in f["seed"])
+        gcd = math.gcd(u, math.gcd(v, w))
+        common = set(p for p in SMALL_PRIMES if gcd % p == 0)
+        rest = gcd
+        for p in common:
+            while rest % p == 0:
+                rest //= p
+        assert rest == 1, "a common prime above 10,000"
+        suit = [k for k in range(1, f["bound"] + 1) if suitable(k, common)]
+        assert len(suit) == f["tested"], (u, len(suit), f["tested"])
+        mem = set(f["members"])
+        non = set(suit) - mem
+        pw_m = [m for m in range(2, f["bound"] + 1) if is_powerful(m)]
+        assert not any(k * m in mem for k in non for m in pw_m if k * m <= f["bound"]), "a failure that is not inherited"
+        first = sorted(k for k in non if not any(k % m == 0 and k // m in non for m in pw_m if m <= k))
+        inside[u] = (len(suit), len(mem), len(non), len(first), first[:3], max(mem), 1 in mem)
     # ---- 5. a control by another method below 10^10
     lim = 10 ** 10
     pw = []
@@ -265,6 +296,9 @@ def main():
         "the big seed": (big["u"], big["v"], big["w"], big["g"], len(big["ks"])) == ("284156493508800", "284156493591364", "284156493673928", 82564, 361),
         "the big seed below 10^19": sum(1 for k in big["ks"] if k * int(big["w"]) <= N) == 272,
         "evenly spaced triples listed": len(sset) == 691,
+        "inside the big family": inside[284156493508800] == (1021, 361, 660, 306, [72, 125, 961], 407 ** 2, True)
+                                 and issq(int(big["v"])) and big["kmax"] == 166738,
+        "seeds that are not triples of neighbours": sorted(u for u, t in inside.items() if not t[6]) == [47332639474271649, 207390500260505100],
         "the three largest families": sorted((len(s["ks"]) for s in seeds), reverse=True)[:3] == [361, 29, 26]
                                       and sorted(round(len(s["ks"]) * s["rho"], 1) for s in seeds if len(s["ks"]) > 20) == [1.5, 1.8, 2.4],
         "no triple of neighbours with two squares": not any(sum(issq(x) for x in t) >= 2 for t in below),
