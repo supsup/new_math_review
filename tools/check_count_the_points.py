@@ -13,8 +13,18 @@ minus the integral of the step function M(t) = sum over p^j < e^t of A(p^j) log 
 Tolerances. A printed number must be the computed one rounded to the printed digits: they may differ by half a unit of the last
 printed digit plus 1e-7. Curves in the figures: every point within 0.05 of a drawing unit. One value of the sum that the page's
 script checks itself against: 1e-8.
+
+The zeros (round 2). The tool tools/count_the_points_zeros.py finds them with Hecke's integral in binary fixed point, step 1/50.
+This checker evaluates the same classical integral by its own code: Python's decimal module (170 digits), step 1/40, the
+coefficients a_n by its own sieve, cos and sin by its own series and the rotation e^(ikht) = (e^(iht))^k. It checks the symmetry
+F(-v) = eps F(v) at two points; that the sign of Lambda(1 + it) changes across every listed zero within 1e-9 and stays the same
+between neighbouring listed zeros, from just above 0 to 100 (so no odd number of zeros is missing in any gap); the number listed
+against the counting formula, with arg Gamma by its own series; the moments; and the remainder rebuilt from the listed zeros against
+the measured one. --small FOLDER takes the small tables and the zero files from another folder (to try broken copies).
 Prints one line per check; exits 1 if any check fails. Standard library only."""
 import argparse
+import decimal
+import time
 import hashlib
 import html
 import json
@@ -174,6 +184,162 @@ def dilog(x):
     return math.fsum(x ** k / (k * k) for k in range(1, 60))
 
 
+# ---------- the zeros, by Hecke's integral in decimal ----------
+DIGITS, STEP = 170, 40                      # decimal digits; v runs in steps of 1/40
+TINY = decimal.Decimal(10) ** -(DIGITS + 10)
+
+
+def dpi():
+    """pi by the Gauss-Legendre iteration."""
+    one = decimal.Decimal(1)
+    a, b, t, p = one, one / one.__class__(2).sqrt(), one / 4, one
+    for _ in range(12):
+        a, b, t, p = (a + b) / 2, (a * b).sqrt(), t - p * ((a - b) / 2) ** 2, 2 * p
+    return (a + b) ** 2 / (4 * t)
+
+
+def dcis(x):
+    """cos x + i sin x for a decimal x, by the series of e^(ix)."""
+    c, s, term, k = decimal.Decimal(1), decimal.Decimal(0), decimal.Decimal(1), 0
+    while abs(term) > TINY:
+        k += 1
+        term = term * x / k
+        if k % 4 == 1: s += term
+        elif k % 4 == 2: c -= term
+        elif k % 4 == 3: s -= term
+        else: c += term
+    return c, s
+
+
+def an_sieve(ap, N, top):
+    """a_n for n <= top: a_(p^k) by a_p a_(p^(k-1)) - p a_(p^(k-2)) (good p) or a_p^k (bad p), then a_n = product over prime powers."""
+    least = [0] * (top + 1)
+    for p in range(2, top + 1):
+        if not least[p]:
+            for m in range(p, top + 1, p):
+                if not least[m]:
+                    least[m] = p
+    a = [0, 1] + [0] * (top - 1)
+    for n in range(2, top + 1):
+        p, q = least[n], 1
+        while n % (q * p) == 0:
+            q *= p
+        if q < n:
+            a[n] = a[q] * a[n // q]
+        elif q == p:
+            a[n] = ap[p]
+        else:
+            a[n] = ap[p] ** round(math.log(q, p)) if N % p == 0 else ap[p] * a[q // p] - p * a[q // (p * p)]
+    return a
+
+
+class Hecke:
+    def __init__(self, N, r, ap):
+        decimal.getcontext().prec = DIGITS
+        D = decimal.Decimal
+        self.N, self.r, self.h = N, r, D(1) / STEP
+        self.pi = dpi()
+        self.c0 = 2 * self.pi / D(N).sqrt()
+        top = int((DIGITS + 12) * math.log(10) / float(self.c0) * math.exp(0.7)) + 10
+        if max(ap) < top:
+            sys.exit(f"REFUSING: conductor {N} needs a_p up to {top:,}")
+        self.a = an_sieve(ap, N, top)
+        self.F, k = [], 0
+        while True:
+            f = self.F_at(k * self.h)
+            self.F.append(f)
+            if k > 20 and abs(f) < TINY:
+                break
+            k += 1
+
+    def F_at(self, v):
+        ev = v.exp()
+        q = (-self.c0 * ev).exp()
+        qn, s, a = decimal.Decimal(1), decimal.Decimal(0), self.a
+        for n in range(1, len(a)):
+            qn *= q
+            if qn < TINY:
+                break
+            if a[n]:
+                s += a[n] * qn
+        return s * ev
+
+    def symmetry(self, v):
+        k = round(v * STEP)
+        plus, minus = self.F[k], self.F_at(-k * self.h)
+        eps = 1 if (plus > 0) == (minus > 0) else -1
+        return eps, abs(minus - eps * plus) / abs(plus)
+
+    def moment(self, j):
+        tot = sum(f * (k * self.h) ** j for k, f in enumerate(self.F) if k)
+        return self.h * ((self.F[0] if j == 0 else 0) + (1 + self.eps * (-1) ** j) * tot)
+
+    def sign(self, t):
+        """The sign of Lambda(1 + it) (eps = +1) or of Lambda(1 + it)/i (eps = -1)."""
+        c, s = dcis(self.h * decimal.Decimal(repr(t)))
+        zr, zi, acc = c, s, (self.F[0] / 2 if self.eps == 1 else 0)
+        for f in self.F[1:]:
+            acc += f * (zr if self.eps == 1 else zi)
+            zr, zi = zr * c - zi * s, zr * s + zi * c
+        return 1 if acc > 0 else -1 if acc < 0 else 0
+
+
+def arg_gamma_series(T, K=200000):
+    """arg Gamma(1 + iT) = -gamma T + sum over k of (T/k - atan(T/k)), the tail beyond K estimated by T^3/(6 K^2)."""
+    return -EULER * T + math.fsum(T / k - math.atan(T / k) for k in range(1, K + 1)) + T ** 3 / (6 * K * K)
+
+
+def check_zeros(tables, small, page_numbers, sums, Tend, full):
+    """Returns the numbers worked out here, for the page check."""
+    out, info = {}, json.loads((small / "zeros.json").read_text())
+    arg = {T: arg_gamma_series(T) for T in (20, 40, 60, 80, 100)}
+    for name, (co, N, r) in CURVES.items():
+        t0 = time.time()
+        E = Hecke(N, r, tables[name])
+        sym = [E.symmetry(v) for v in (0.3, 0.7)]
+        E.eps = sym[0][0]
+        report(all(e == (-1) ** r for e, _ in sym) and all(d < D10(-140) for _, d in sym),
+               f"{name}: F(-v) = eps F(v) with eps = {E.eps:+d} at v = 0.3 and 0.7, to {float(sym[0][1]):.0e} and {float(sym[1][1]):.0e} (at most 1e-140 asked)")
+        mu = [E.moment(j) for j in range(r + 3)]
+        low = [abs(mu[j] / mu[r]) for j in range(r) if (j - r) % 2 == 0]
+        places = int(page_numbers.get("places", "0"))
+        worst = max(low) if low else decimal.Decimal(0)
+        report(all(v < D10(-places) for v in low), f"{name}: the moments below the rank vanish relative to mu_{r}: largest {float(worst):.0e}" +
+               (f" (the page says {places} decimal places for the rank 4 curve)" if r == 4 else ""))
+        zs = [float(v) for v in (small / f"zeros-{name}.txt").read_text().splitlines() if not v.startswith("#")]
+        left = [E.sign(g - 1e-9) for g in zs]
+        right = [E.sign(g + 1e-9) for g in zs]
+        start = (1 if mu[r] > 0 else -1) * (-1) ** (r // 2)                  # Lambda(1 + it) ~ mu_r (it)^r / r! near t = 0
+        changes = all(a * b == -1 for a, b in zip(left, right))
+        gaps = all(right[i] == left[i + 1] for i in range(len(zs) - 1)) and left[0] == start and right[-1] == E.sign(100.0)
+        report(changes and gaps and zs == sorted(zs) and zs[-1] < 100, f"{name}: each of the {len(zs)} listed zeros is a sign change within 1e-9, and the sign "
+               "stays the same between neighbouring zeros from just above 0 to 100")
+        cnt = [(T, sum(1 for g in zs if g <= T), (T * math.log(math.sqrt(N) / (2 * math.pi)) + arg[T]) / math.pi - r / 2) for T in arg]
+        report(all(abs(f - c) <= 2 for _, f, c in cnt) and len(zs) == info[name]["zeros"],
+               f"{name}: listed against the counting formula: " + ", ".join(f"{T}: {f}/{c:.2f}" for T, f, c in cnt))
+        Lr = mu[r] * E.c0 / math.factorial(r)
+        second = 2 * mu[r + 2] / ((r + 1) * (r + 2) * mu[r])
+        out.update({f"{name}.Lr": float(Lr), f"{name}.exact": float(second), f"{name}.nz": len(zs), f"{name}.nzf": cnt[-1][2],
+                    f"{name}.ceil": FLOOR + 2 * float(second)})
+        if r == 4:
+            out["L4short"] = float(Lr)
+        s, tail = sums[name], float(second) - math.fsum(2 / (g * g) for g in zs)
+        rebuild = lambda T, zs=zs, tail=tail: math.fsum(2 / (g * g) * (1 - math.cos(g * T)) for g in zs) + tail + FLOOR + dilog(math.exp(-T))
+        grid = [1 + (Tend - 1) * j / 3000 for j in range(3001)]
+        out[f"{name}.diff-own"] = max(abs(s.R(T) - rebuild(T)) for T in grid)
+        if full:
+            Tm = math.log(MILLION)
+            out[f"{name}.diff"] = max(abs(s.R(T) - rebuild(T)) for T in (Tm * j / 1400 for j in range(1, 1401)) if T >= 1)
+        out[f"{name}.rebuild"] = rebuild
+        print(f"      ({name}: {time.time() - t0:.1f} s)")
+    out["zerostotal"] = sum(out[f"{n}.nz"] for n in CURVES)
+    return out
+
+
+def D10(e):
+    return decimal.Decimal(10) ** e
+
+
 # ---------- the page ----------
 def number(text):
     return float(text.replace("\u2212", "-").replace(",", ""))
@@ -203,10 +369,30 @@ def check_figures(page, sums, limit):
                 v = (sums[name].S if which == "S" else sums[name].R)(T)
                 worst = max(worst, abs(x - (x0 + (x1 - x0) * T / Tmax)), abs(y - (y1 - (y1 - y0) * (v - v0) / (v1 - v0))))
                 seen += 1
+        for name, pts in re.findall(r'<polyline class="ceil k\d" data-ceil="([^"]+)" points="([^"]+)"', body):
+            ceil = FLOOR + 2 * ZEROS[f"{name}.exact"]
+            pts = [tuple(map(float, q.split(","))) for q in pts.split()]
+            for i, (x, y) in enumerate(pts, start=1):
+                T = Tmax * i / len(pts)
+                worst = max(worst, abs(x - (x0 + (x1 - x0) * T / Tmax)), abs(y - (y1 - (y1 - y0) * (ceil + dilog(math.exp(-T)) - v0) / (v1 - v0))))
+                seen += 1
         if which == "R":
             f = float(re.search(r'data-floor="1"[^>]*y1="([\d.]+)"', body).group(1))
             worst = max(worst, abs(f - (y1 - (y1 - y0) * (FLOOR - v0) / (v1 - v0))))
-    return len(figs) == 4 and worst <= 0.05, f"{len(figs)} figures, {seen:,} points of the drawn curves recomputed, worst distance {worst:.3f} of a drawing unit"
+    panels = re.findall(r'<g data-panel="([^"]+)" data-box="([^"]+)" data-range="([^"]+)">(.*?)</g>', page, re.S)
+    for name, box, rng, body in panels:
+        x0, x1, y0, y1 = map(float, box.split(","))
+        Tmax, v0, v1 = map(float, rng.split(","))
+        for kind, pts in re.findall(r'<polyline class="(c k\d|rebuilt)" data-curve="' + name + '" points="([^"]+)"', body):
+            pts = [tuple(map(float, q.split(","))) for q in pts.split()]
+            for i, (x, y) in enumerate(pts):
+                T = Tmax * i / (len(pts) - 1)
+                if kind != "rebuilt" and T > top:
+                    break
+                v = sums[name].R(T) if kind != "rebuilt" else (ZEROS[f"{name}.rebuild"](T) if T > 0 else 0.0)
+                worst = max(worst, abs(x - (x0 + (x1 - x0) * T / Tmax)), abs(y - (y1 - (y1 - y0) * (v - v0) / (v1 - v0))))
+                seen += 1
+    return len(figs) == 4 and len(panels) == 10 and worst <= 0.05, f"{len(figs)} figures and {len(panels)} panels, {seen:,} points of the drawn curves recomputed, worst distance {worst:.3f} of a drawing unit"
 
 
 def check_rings(page, tables):
@@ -242,8 +428,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--full", metavar="FOLDER")
     ap.add_argument("--page", default=str(ROOT / "count_the_points.html"))
+    ap.add_argument("--small", default=str(SMALL))
     args = ap.parse_args()
-    folder, limit = (Path(args.full), MILLION) if args.full else (SMALL, CUT)
+    small_dir = Path(args.small)
+    folder, limit = (Path(args.full), MILLION) if args.full else (small_dir, CUT)
+    started = time.time()
     page = Path(args.page).read_text(encoding="utf-8")
     print(f"mode: {'full' if args.full else 'quick'}; tables up to {limit:,} from {folder}")
 
@@ -255,9 +444,9 @@ def main():
         good = [p for p, _ in rows] == wanted and all(a * a <= 4 * p for p, a in rows)
         report(good, f"{name}: the table lists every prime up to {limit:,} once, and every a_p is within Hasse's bound")
     if args.full:
-        sha = {w[0]: w[-1] for w in (line.split() for line in (SMALL / "README.txt").read_text().splitlines()) if len(w) == 7 and w[0] in CURVES}
+        sha = {w[0]: w[-1] for w in (line.split() for line in (small_dir / "README.txt").read_text().splitlines()) if len(w) == 7 and w[0] in CURVES}
         same = all(hashlib.sha256((folder / f"ap-{n}.txt").read_bytes()).hexdigest() == sha[n] for n in CURVES)
-        cut = all((SMALL / f"ap-{n}.txt").read_text() == "".join(f"{p} {a}\n" for p, a in tables[n].items() if p <= CUT) for n in CURVES)
+        cut = all((small_dir / f"ap-{n}.txt").read_text() == "".join(f"{p} {a}\n" for p, a in tables[n].items() if p <= CUT) for n in CURVES)
         report(same and cut, "the full tables have the SHA-256 written in tools/count_the_points_data/README.txt, and the small tables are their beginnings")
     small, counts = primes_to(3000), {}
     for name, (co, N, r) in CURVES.items():
@@ -294,6 +483,15 @@ def main():
         b = 2 * (s.S(Tend) - s.c * Tend - FLOOR - dilog(math.exp(-Tend))) / Tend ** 2
         report(s.r <= b < s.r + 1, f"{name}: under the Riemann hypothesis for L(E,s) the count to {limit:,} gives order of vanishing <= {b:.4f}, so <= {s.r}")
 
+    # 3b. the zeros, and the remainder rebuilt from them
+    global ZEROS
+    named = dict(re.findall(r'<span data-n="([^"]+)">([^<]*)</span>', page))
+    ZEROS = check_zeros({n: dict(tables[n]) for n in CURVES} if args.full else {n: dict(tables[n]) for n in CURVES}, small_dir, named, sums, Tend, bool(args.full))
+    bound = number(named.get("zerobound", "0"))
+    own = max(ZEROS[f"{n}.diff-own"] for n in CURVES)
+    report(own <= bound, f"rebuilt from the listed zeros, the remainder agrees with the measured one to {own:.4f} at 3,001 points on 1 <= T <= log {limit:,} "
+           f"(the page says within {named.get('zerobound')})")
+
     # 4. the numbers on the page
     last = CURVES["234446a1"][1]
     want = {"floor": FLOOR, "tmax": Tmax, "grid": GRID, "primes": len(primes_to(MILLION - 1)), "meangap": 2 * math.pi / (math.log(last) - 2 * math.log(2 * math.pi))}
@@ -304,7 +502,11 @@ def main():
         t = [(p, a) for p, a in tables[name].items() if p <= 400]
         want.update({f"rings.{name}.mean": sum(a * p ** -0.5 for p, a in t) / len(t), f"rings.{name}.more": sum(a < 0 for _, a in t),
                      f"rings.{name}.fewer": sum(a > 0 for _, a in t), "rings.primes": len(t)})
-    later = {f"{n}.{k}" for n in CURVES for k in ("read", "fit", "Rmin", "Rmax", "bound", "zeros")} | {"gapabove", "worstfit", "near"}
+    for k in ("Lr", "exact", "nz", "nzf", "ceil"):
+        want.update({f"{n}.{k}": ZEROS[f"{n}.{k}"] for n in CURVES})
+    want.update({"L4short": ZEROS["L4short"], "zerostotal": ZEROS["zerostotal"], "rebuiltgrid": 1400})
+    later = {f"{n}.{k}" for n in CURVES for k in ("read", "fit", "Rmin", "Rmax", "bound", "zeros", "diff")} | {"gapabove", "worstfit", "near", "spanmin", "spanmax"}
+    claims = {"places", "zerobound"}        # checked above as claims (a bound that must hold), not as values
     if args.full:
         pts, misses = [Tmax * k / GRID for k in range(1, GRID + 1)], []
         for name, s in sums.items():
@@ -314,24 +516,27 @@ def main():
             m, sx, sy = len(up), sum(T for T, _ in up), sum(v for _, v in up)
             extra = (m * sum(T * v for T, v in up) - sx * sy) / (m * sum(T * T for T, _ in up) - sx * sx)
             misses.append(abs(extra))
+            want[f"{name}.span"] = max(v for _, v in up) - min(v for _, v in up)
+            want[f"{name}.diff"] = ZEROS[f"{name}.diff"]
             want.update({f"{name}.read": s.r + 2 * R[-1] / Tmax ** 2, f"{name}.fit": s.c + extra, f"{name}.Rmin": min(R), f"{name}.Rmax": max(R),
                          f"{name}.zeros": sy / m - FLOOR, f"{name}.bound": s.r + 2 * s.Z(Tmax) / Tmax ** 2})
+        want.update({"spanmin": min(want[f"{n}.span"] for n in CURVES), "spanmax": max(want[f"{n}.span"] for n in CURVES)})
         want.update({"gapabove": want["11a1.Rmin"] - FLOOR, "worstfit": max(misses), "near": math.sqrt(12 * want["234446a1.zeros"]) / Tmax ** 2})
         report(min(want[f"{n}.Rmin"] for n in CURVES) == want["11a1.Rmin"], "the lowest remainder of the five is the one of the curve of rank 0, as the page says")
         lv = [want[f"{n}.zeros"] for n in CURVES]
         report(lv == sorted(lv), "the measured 2 sum 1/g^2 grows with the conductor over the five curves, as the page says")
     shown = re.findall(r'<span data-n="([^"]+)">([^<]*)</span>', page)
-    unknown = [k for k, _ in shown if k not in want and k not in later]
+    unknown = [k for k, _ in shown if k not in want and k not in later and k not in claims]
     report(not unknown and page.count(" data-n=") == len(shown), f"every named number on the page is one this checker knows ({len(shown)} places)" + (f"; NOT {unknown}" if unknown else ""))
-    missing = [k for k in later | set(want) if k not in {q for q, _ in shown}]
+    missing = [k for k in later | claims | {k for k in want if not k.endswith(".span")} if k not in {q for q, _ in shown}]
     report(not missing, "no named number is missing from the page" + (f"; MISSING {missing}" if missing else ""))
     wrong = [f"{k}: page {t}, here {want[k]:.6f}" for k, t in shown if k in want and abs(number(t) - want[k]) > 0.5 * 10 ** -digits(t) + 1e-7]
     done = [k for k, _ in shown if k in want]
     report(not wrong, f"{len(done)} of the {len(shown)} numbers were worked out again and agree to the last printed digit" + ("; WRONG " + "; ".join(wrong) if wrong else ""))
     visible = re.sub(r"<(script|style|svg|pre)\b.*?</\1>", " ", page, flags=re.S)
     visible = re.sub(r'<span data-n="[^"]+">[^<]*</span>', " ", visible)
-    stray = [m for m in re.findall(r"\d+(?:[.,]\d+)+", html.unescape(re.sub(r"<[^>]+>", " ", visible))) if m not in ("3,000",)]
-    report(not stray, "no other number with a decimal point or a thousands comma is typed into the text (the 3,000 of this checker's range apart)" + (f"; FOUND {stray}" if stray else ""))
+    stray = [m for m in re.findall(r"\d+(?:[.,]\d+)+", html.unescape(re.sub(r"<[^>]+>", " ", visible))) if m not in ("3,000", "11.4", "1.3", "2209.12832")]
+    report(not stray, "no other number with a decimal point or a thousands comma is typed into the text (apart from 3,000, this checker's range, and the labels Lemma 11.4, Corollary 1.3 and arXiv:2209.12832)" + (f"; FOUND {stray}" if stray else ""))
 
     # 5. figures, the script's data, the picture
     report(*check_figures(page, sums, limit))
@@ -351,7 +556,8 @@ def main():
     print(f"note  {markers} sentence(s) on the page still wait for a source: [[SOURCE TO BE READ BY CONFLUENCE: ...]]")
     if not args.full:
         print(f"note  NOT worked out again in quick mode, because they need the tables up to 1,000,000 (run --full FOLDER): {', '.join(sorted(later))}; "
-              "and the curves in the two figures to the right of 100,000")
+              "and the measured curves in the figures to the right of 100,000; the remainder against the zeros is checked to log 100,000 only")
+    print(f"time  {time.time() - started:.0f} s")
     print(f"{len(FAILED)} CHECK(S) FAILED" if FAILED else f"ALL CHECKS PASS ({'full' if args.full else 'quick'} mode)")
     sys.exit(1 if FAILED else 0)
 
