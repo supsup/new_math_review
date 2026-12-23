@@ -316,7 +316,8 @@ Round two pages (each checks its own numbers before it draws, and loads nothing 
   `tools/round_two_index.py` writes `round_two.html`.
 - `tools/no_three_in_a_row_data.py` builds `no_three_in_a_row.html` from `tools/no_three_in_a_row.template.html`: it re-checks every row of the
   paper's two tables, every triple the page shows, and repeats the census below 10^10 by a second method. `tools/no_three_in_a_row_card.py`
-  writes card 385 and its two pictures. `tools/powerful_census.c` is the census (its output for 10^19 is kept in
+  writes card 385 and its two pictures. `tools/no_three_in_a_row_lean.py` writes `tools/no_three_in_a_row.lean`, one Lean theorem for each of the 61 rows
+  (54 proved outright, 7 with the primality of a large prime as a hypothesis). `tools/powerful_census.c` is the census (its output for 10^19 is kept in
   `tools/powerful_census_1e19.txt`); `tools/powerful_family.c` with `tools/powerful_families.py` lists every family of evenly spaced
   neighbours in full (`tools/powerful_families_1e19.json`).
 - `tools/typeset_formulas.py`: typesets a page's formulas with LatteX. A formula is an element with `class="tex"` that

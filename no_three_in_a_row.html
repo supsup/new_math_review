@@ -103,6 +103,9 @@ The ladder on this page shows all 61 rows.</p>
 no more and no fewer. Cut into 512 slices and again into 333, its output is the same byte for byte.</li>
 <li><b>The count</b> agrees with the OEIS (A118896) at 10<sup>2</sup>, 10<sup>3</sup>, 10<sup>6</sup>, 10<sup>12</sup>, 10<sup>15</sup>, 10<sup>17</sup> and 10<sup>19</sup>,
 and the 33 neighbour pairs below 10<sup>19</sup> are the first 33 terms of A060355.</li>
+<li><b>In Lean.</b> One theorem for each of the 61 rows (<code>tools/no_three_in_a_row.lean</code>): n and its partner are powerful, and the third number is not.
+54 rows are proved outright. For the 7 rows whose prime has 9 to 23 digits the theorem takes "this number is prime" as a hypothesis: the build tool checks those primes, Lean does not.
+Two wrong rows put in on purpose were refused. The file proves nothing about the paper's theorem.</li>
 <li><b>Two more controls.</b> The build tool lists the powerful numbers below 10<sup>10</sup> again, in a plain set, and gets the same neighbours and the same evenly spaced triples there.
 Confluence, with a plain sieve over all integers to 50,000,000, gets the same pairs and the same small steps.</li>
 </ul>

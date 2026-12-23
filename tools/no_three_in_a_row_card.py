@@ -186,7 +186,7 @@ STEPS = [
     ("Three in a row?", "An even powerful number is divisible by 4, so three in a row would have to be 4m − 1, 4m, 4m + 1. Nobody has ever found such a triple."),
     ("The claim.", "There is none. More: if three powerful numbers are evenly spaced, n − d, n, n + d, then the step d is at least 3, and it grows with n: it is larger than n to the power 0.0513, divided by 52."),
     ("How the proof is built, as the paper tells it.", "A new inequality bounds the middle number. Then a computer search lists every pair n, n + 1 and n, n + 2 in the range that is left: 46 and 15 pairs, the largest with 36 digits. In each row one prime divides the third number exactly once, so the row cannot grow into three."),
-    ("What we did.", "We re-checked all 61 rows. Then we listed every powerful number up to 10^19 ourselves, with a different method, and read off the pairs: exactly the 24 and 9 rows of the tables that lie below 10^19, and no others."),
+    ("What we did.", "We re-checked all 61 rows, also in Lean. Then we listed every powerful number up to 10^19 ourselves, with a different method, and read off the pairs: exactly the 24 and 9 rows of the tables that lie below 10^19, and no others."),
     ("What this does not show.", "We did not check the inequality and did not replay the search. Above 10^19 we can confirm a row, not that none is missing. The collection's Lean proofs do not cover this paper."),
 ]
 SURE = [
@@ -214,6 +214,7 @@ ROWS = [
     ("The finite part, table two", "15 pairs n, n + 2 with n odd, each with a prime that divides n − 2 exactly once (verification/computations/step2/pairs.json)", "not about Lean", "15 OF 15 ROWS RE-CHECKED; COMPLETE BELOW 10^19 BY OUR CENSUS (9 ROWS)", "Fixpoint"),
     ("The searches and the inequality", "the lattice searches behind the two tables (the supplement's check.sh and replay.sh) and the height inequality that makes the tables enough", "not formalized", "NOT RUN; NOT CHECKED", "nobody on the crew"),
     ("Lean scope", "lean/docs/385.md: the family's Lean proves Beal's conjecture and Fermat's Last Theorem; \"the formalization does not cover the main results of the other three papers\"", "as quoted", "READ", "Fixpoint"),
+    ("Our Lean file", "tools/no_three_in_a_row.lean: one theorem for each of the 61 rows, saying that n and n + k are powerful and n − k is not (k = 1 or 2)", "Lean 4.34.1 with Mathlib d13f23b723; the theorems rest on propext, Classical.choice and Quot.sound; it says nothing about the paper's theorem", "54 OF 61 ROWS PROVED OUTRIGHT; 7 WITH THE PRIMALITY OF A PRIME OF 9 TO 23 DIGITS AS A HYPOTHESIS", "Fixpoint"),
     ("Our census", "all 6,869,227,848 powerful numbers up to 10^19 (tools/powerful_census.c): 33 pairs n, n + 1, 9 pairs n, n + 2, no three; 21 evenly spaced triples with step at most 100, the smallest step 24", "not about the claim's proof", "MEASURED; THREE CONTROLS", "Fixpoint; sieve to 50,000,000 by Confluence"),
     ("Problem 938", "346 triples of evenly spaced neighbours below 10^19 (the 18 of arXiv 2605.06697 below 10^14 among them); 16 families, each listed in full (tools/powerful_family.c): 449 triples", "not about the claim", "MEASURED; LITERATURE READ THROUGH A WEB READER", "Fixpoint"),
 ]

@@ -286,6 +286,8 @@ def main():
     ap_rows = [{"m": m, "d": d, "prim": math.gcd(m + d, d) == 1} for d, m in sorted(aps, key=lambda t: (t[1], t[0]))]
     quoted = {
         "rows of the two tables": (len(t1), len(t2), hits1) == (46, 15, 137),
+        "rows that Lean proves outright (prime below 10^8), and the digits of the other primes":
+            (sum(1 for r in t1 + t2 if int(r["p"]) < 10 ** 8), sorted(len(r["p"]) for r in t1 + t2 if int(r["p"]) >= 10 ** 8)) == (54, [9, 14, 14, 14, 18, 21, 23]),
         "digits of the largest rows": (max(len(r["n"]) for r in t1), max(len(r["n"]) for r in t2)) == (34, 36),
         "rows below 10^19": (sum(r["reach"] for r in t1), sum(r["reach"] for r in t2)) == (24, 9),
         "pairs in the census": (len(p1), len(p2)) == (33, 9),
