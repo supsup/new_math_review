@@ -342,6 +342,15 @@ def panel(curves):
                         "S499": round(sums(terms(k["table"], k["N"], PANEL + 1), [T])[0], 9)} for k in curves]}
 
 
+def lean_numbers():
+    """What tools/count_the_points.lean states, counted from its text (Lean is not run here)."""
+    import re
+    text = (ROOT / "tools" / "count_the_points.lean").read_text(encoding="utf-8")
+    pts = re.findall(r"^theorem points_\w+?_(\d+) : ", text, re.M)
+    deg = re.findall(r"^theorem count_\w+?_(\d+) : ", text, re.M)
+    return {"lean.points": str(len(pts)), "lean.degenerate": str(len(deg)), "lean.pmax": str(max(map(int, pts + deg)))}
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(args) != 1:
@@ -350,6 +359,7 @@ def main():
     curves = compute(folder)
     rings = art.stats(folder)
     nums = numbers(curves, rings)
+    nums.update(lean_numbers())
     if "--print" in sys.argv:
         for k, v in nums.items():
             print(f"{k:24s} {v}")

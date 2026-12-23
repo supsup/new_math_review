@@ -17,13 +17,14 @@ rationals. The page shows it for five curves, of rank 0, 1, 2, 3 and 4, with eve
 term), what needs the Riemann hypothesis for L(E, s) (one floor at −π²/6 for every curve, and a certified upper bound), and what is this paper's claim
 (the order of vanishing is the rank). Round 2 adds the evidence for the middle part: the zeros of the five L-functions below
 height 100 (800 in all), computed a second way by Hecke's integral, rebuild the measured remainder to within 0.005; each curve gets a ceiling
-beside the common floor; and the exact form of the remainder is credited to the proof of Lemma 11.4 of the family's companion paper (with
-Suzuki's explicit formula, arXiv:2209.12832v2, cited there and not read by us).
+beside the common floor; and the exact form of the remainder is credited to the proof of the lemma "Rectangle estimate" in the family's companion paper (with
+Suzuki's explicit formula, arXiv:2209.12832v2, cited there and not read by us). Round 3 (Confluence) adds Lean: the first counts proved in Lean's kernel in
+Mathlib's own terms, and what the family's formal statement rests on.
 
 ## Verdict line
 
 A SMALL CHECK OF A BIG THEOREM: FIVE CURVES, EVERY PRIME TO A MILLION, COUNTED BY US AND CHECKED BY A SEPARATE PROGRAM. THE FAMILY'S RESULTS ARE CLAIMED; ITS
-LEAN PROJECT WAS NOT BUILT BY US.
+LEAN PROOF WAS NOT BUILT BY US; ITS FORMAL STATEMENT COMPILES HERE, AND IT IS BUILT ON THE SAME COUNTS.
 
 ## What was checked, and by which command
 
@@ -36,11 +37,27 @@ LEAN PROJECT WAS NOT BUILT BY US.
   against the counting formula, the moments, L^(r)(E,1)/r!, 2 sum 1/g^2, the ceilings, the rebuilt remainder (to log 100,000; in full mode
   to log 1,000,000). Both modes run in under 10 seconds.
 - `python3 -I tools/count_the_points_zeros.py` (about 20 seconds) rewrites the zero files and `zeros.json` from the small tables.
+- LEAN, run by Confluence in the shared Mathlib project (Lean 4.34.1, Mathlib d13f23b723, the revision the family's own `lake-manifest.json` pins):
+  `lake env lean tools/count_the_points.lean` ends without error in about 15 seconds. It proves `solutions_iff` (the set counted is the solution set of
+  Mathlib's Weierstrass equation), `card_point` (over the integers modulo a prime, Mathlib's `Nat.card` of the points of an elliptic curve is the number of
+  solutions plus one), the paper's example, 53 point counts in those terms (five curves, primes up to 31) and 2 counts of solutions at the primes of that
+  range where a curve degenerates (11 for 11a1, 2 for 234446a1). Axioms: propext, Classical.choice, Quot.sound. Two wrong numbers put in on purpose (one
+  point count, one degenerate count) were each refused by Lean. The checker of the page does not run Lean; it compares every number in the Lean file with its
+  own counts (and fails on a changed count or coefficient; tried).
+- THE FAMILY'S STATEMENT, compiled by Confluence in the same project: a copy of `lean/ComparatorChallenges/BSD.lean` compiles (one warning: declaration uses
+  `sorry`, as designed). Mathlib's `WeierstrassCurve.LSeries` in it is built from `WeierstrassCurve.localPolynomial`
+  (`Mathlib/AlgebraicGeometry/EllipticCurve/LFunction.lean`, read whole): `1 - aT + qT^2` with `a = q + 1 - Nat.card` of the points of the reduction of a
+  minimal model, at a prime of good reduction.
 - `python3 -I tools/count_the_points_data.py FOLDER` rebuilds the page and the picture, and makes missing tables with `tools/count_points.c` (about 80 seconds a curve).
 
 ## What was not checked
 
-- The paper's proof, the Riemann hypothesis for these L-functions, and the Lean project (not built, not searched for `sorry` or axioms).
+- The paper's proof and the Riemann hypothesis for these L-functions.
+- The family's Lean proof: not built. Its index (`lean/formalization.yaml`, `ComparatorChallenges/BSD.json`) names `OAI/NumberTheory/BSD/WeakBSD.lean` and permits
+  the three standard axioms. Searched by Confluence at revision 25d68c071: the folder `lean/OAI/NumberTheory/BSD` (11,816 Lean files, 2,116,181 lines) has the
+  word `sorry` in 0 files and 0 lines that begin with `axiom` (control: 89,991 lines begin with `theorem`). That file also imports from the folders
+  `RankCircuits` and `Transcendence`, which were not searched.
+- In Lean: that the curve modulo p of our file is the reduction that Mathlib's `LFunction` takes (through the p-adic completion and a minimal model). Read, not proved.
 - The checker does not run the page's own script. The script compares its counts with a table that the checker has verified, and says so on the page when it is opened.
 - Suzuki's paper (arXiv:2209.12832v2), which the companion paper credits for the explicit formula; not read.
 - That no zero below 100 is missing rests on comparing the number found with the counting formula; that is a comparison, not a proof with error
@@ -53,6 +70,7 @@ LEAN PROJECT WAS NOT BUILT BY US.
 - `tools/count_points.c`: the point counter. `tools/count_the_points_data.py`: numbers and figures. `tools/count_the_points_art.py`: the picture.
 - `tools/check_count_the_points.py`: the separate checker.
 - `tools/count_the_points_zeros.py`: the zeros by Hecke's integral (round 2).
+- `tools/count_the_points.lean`: the Lean file (round 3); `tools/count_the_points_lean.py` writes it from the small tables.
 - `tools/count_the_points_data/`: the five tables up to 100,000, the SHA-256 of the full ones, `zeros-<curve>.txt` (the 800 zeros) and
   `zeros.json` (per curve: the sign, the symmetry, the vanishing moments, L^(r)(E,1)/r!, 2 sum 1/g^2, the counts against the formula).
 - `art/count_the_points_rings.svg`: "Crowded rings".
@@ -79,7 +97,7 @@ LEAN PROJECT WAS NOT BUILT BY US.
 
 In section C, after item 16 (or wherever the editor files family 386):
 
-**Family 386 (the weighted count of the rank paper, cor:counts).** The proof of Lemma 11.4 ("Rectangle estimate") of the companion paper
+**Family 386 (the weighted count of the rank paper, cor:counts).** The proof of the lemma "Rectangle estimate" in the companion paper
 "The Riemann hypothesis for elliptic curves over ℚ and their symmetric powers" gives more than the corollary states. Summed, its terms
 give an explicit remainder: R(T) = sum over zeros 1 ± iγ of (4/γ²) sin²(γT/2) − π²/6 + Li₂(e^(−T)), so R(T) − Li₂(e^(−T)) has a floor −π²/6
 common to all curves, a ceiling −π²/6 + 2 (log Λ_r)''(1) with Λ_r(1 + w) = Λ(1 + w)/w^r, and the mean (log Λ_r)''(1) − π²/6 between them

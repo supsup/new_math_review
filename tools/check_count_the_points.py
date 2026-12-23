@@ -336,6 +336,28 @@ def check_zeros(tables, small, page_numbers, sums, Tend, full):
     return out
 
 
+def check_lean(counts):
+    """tools/count_the_points.lean, read as text: every number it states must be this checker's own count. Lean is not run here."""
+    text = (ROOT / "tools" / "count_the_points.lean").read_text(encoding="utf-8")
+    ints = lambda t, sep: tuple(int(x.strip("()")) for x in t.split(sep))
+    defs = {m.group(1): ints(m.group(2), ", ") for m in re.finditer(r"^def E(\w+) \(p : ℕ\) : WeierstrassCurve \(ZMod p\) := ⟨(.*)⟩$", text, re.M)}
+    pts = [(m.group(1), int(m.group(2)), m.group(3), int(m.group(4)), int(m.group(5)))
+           for m in re.finditer(r"^theorem points_(\w+?)_(\d+) : Nat\.card \(E(\w+) (\d+)\)\.toAffine\.Point = (\d+) := by$", text, re.M)]
+    deg = [(m.group(1), int(m.group(2)), int(m.group(3)), ints(m.group(4), " "), int(m.group(5)))
+           for m in re.finditer(r"^theorem count_(\w+?)_(\d+) : \(solutions (\d+) (.*)\)\.card = (\d+) := by decide$", text, re.M)]
+    top = max([p for _, p, *_ in pts] + [p for _, p, *_ in deg], default=0)
+    good = defs == {n: CURVES[n][0] for n in CURVES}
+    good &= all(n == e and p == q and CURVES[n][1] % p and counts[n][p] == v for n, p, e, q, v in pts)
+    good &= all(p == q and co == CURVES[n][0] and CURVES[n][1] % p == 0 and counts[n][p] == v + 1 for n, p, q, co, v in deg)
+    good &= sorted([(n, p) for n, p, *_ in pts] + [(n, p) for n, p, *_ in deg]) == sorted((n, p) for n in CURVES for p in primes_to(top))
+    good &= "theorem paper_example : (solutions 5 0 0 0 (-(34 ^ 2)) 0).card = 7 := by decide" in text
+    code = re.sub(r"/-.*?-/", " ", text, flags=re.S)
+    clean = not re.search(r"native_decide|\bsorry\b|^\s*axiom ", code, re.M)
+    report(good and clean and top >= 5, f"the Lean file states {len(pts)} point counts and {len(deg)} counts of solutions, for all five curves and every prime up to {top}, "
+           "each equal to this checker's own count, and uses no sorry, axiom or native_decide; Lean itself is not run here")
+    return {"lean.points": len(pts), "lean.degenerate": len(deg), "lean.pmax": top}
+
+
 def D10(e):
     return decimal.Decimal(10) ** e
 
@@ -457,6 +479,7 @@ def main():
     paper = (0, 0, 0, -34 ** 2, 0)
     ways = [sum(1 for y in range(5) if (y * y - x ** 3 + 34 ** 2 * x) % 5 == 0) for x in range(5)]
     report(ways == [1, 1, 2, 2, 1] and points_by_pairs(paper, 5) == 8, "the paper's example: one y for x = 0, 1, 4, two for x = 2, 3, and eight points in all")
+    lean = check_lean(counts)
 
     # 2. the curves
     for name, (co, N, r) in CURVES.items():
@@ -496,6 +519,7 @@ def main():
     last = CURVES["234446a1"][1]
     want = {"floor": FLOOR, "tmax": Tmax, "grid": GRID, "primes": len(primes_to(MILLION - 1)), "meangap": 2 * math.pi / (math.log(last) - 2 * math.log(2 * math.pi))}
     want["powers"] = sum(1 for p in primes_to(MILLION - 1) for j in range(1, 20) if p ** j < MILLION)
+    want.update(lean)
     for name, s in sums.items():
         want.update({f"{name}.N": CURVES[name][1], f"{name}.rank": s.r, f"{name}.lin": s.c})
     for name in ("11a1", "234446a1"):
@@ -535,8 +559,8 @@ def main():
     report(not wrong, f"{len(done)} of the {len(shown)} numbers were worked out again and agree to the last printed digit" + ("; WRONG " + "; ".join(wrong) if wrong else ""))
     visible = re.sub(r"<(script|style|svg|pre)\b.*?</\1>", " ", page, flags=re.S)
     visible = re.sub(r'<span data-n="[^"]+">[^<]*</span>', " ", visible)
-    stray = [m for m in re.findall(r"\d+(?:[.,]\d+)+", html.unescape(re.sub(r"<[^>]+>", " ", visible))) if m not in ("3,000", "11.4", "1.3", "2209.12832")]
-    report(not stray, "no other number with a decimal point or a thousands comma is typed into the text (apart from 3,000, this checker's range, and the labels Lemma 11.4, Corollary 1.3 and arXiv:2209.12832)" + (f"; FOUND {stray}" if stray else ""))
+    stray = [m for m in re.findall(r"\d+(?:[.,]\d+)+", html.unescape(re.sub(r"<[^>]+>", " ", visible))) if m not in ("3,000", "1.4", "2209.12832")]
+    report(not stray, "no other number with a decimal point or a thousands comma is typed into the text (apart from 3,000, this checker's range, the label Corollary 1.4 and arXiv:2209.12832)" + (f"; FOUND {stray}" if stray else ""))
 
     # 5. figures, the script's data, the picture
     report(*check_figures(page, sums, limit))
