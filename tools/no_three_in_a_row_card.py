@@ -221,7 +221,7 @@ LEVEL = ("If it holds, the conjecture of Erdős and of Mollin and Walsh is settl
 USES = "Number theorists, now. There is no algorithm and no application here: it is a statement about how thinly the powerful numbers are spread."
 STATUS = ("Lean, as found at revision 25d68c071: NOT FORMALIZED. lean/docs/385.md says the family's formalization covers Beal's conjecture and Fermat's Last Theorem and "
           "does not cover the main results of the other three papers; this paper is one of the three.")
-PAGE_NOTE = "four views: the sky (WebGL), the ladder, the steps, the question of Erdős; interactive page: author-reported consistency checks; not independently reviewed by the crew"
+PAGE_NOTE = "four views: the sky (WebGL), the ladder, the steps, the question of Erdős; every number on it is asserted by its build tool, and Confluence repeated the small cases, the 18 published triples and several counts with programs of its own"
 
 
 def sup(s):

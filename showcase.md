@@ -1682,7 +1682,7 @@ In the original repository: [A Fully Polynomial Randomized Approximation Scheme 
 
 **Two side by side, sixty-one times. Three, never.** Each rung is one row of the paper's two tables: two powerful numbers that are 1 or 2 apart. Green rungs lie below 10¹⁹, where our own list of every powerful number finds exactly these rows.
 
-[Walk the ladder, and fly through the powerful numbers](no_three_in_a_row.html) (four views: the sky (WebGL), the ladder, the steps, the question of Erdős; interactive page: author-reported consistency checks; not independently reviewed by the crew)
+[Walk the ladder, and fly through the powerful numbers](no_three_in_a_row.html) (four views: the sky (WebGL), the ladder, the steps, the question of Erdős; every number on it is asserted by its build tool, and Confluence repeated the small cases, the 18 published triples and several counts with programs of its own)
 
 **In one sentence.** A whole number is powerful when every prime in it appears at least twice, like 8 = 2·2·2 and 9 = 3·3. OpenAI's paper of 14 December 2026 claims that three whole numbers in a row are never all powerful, a conjecture of Erdős and of Mollin and Walsh. The proof ends in two finite tables. We could test those: every row holds, and below 10¹⁹ our own list of all powerful numbers finds the same rows and no others.
 
