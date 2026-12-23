@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Count the points, read the rank</title>
+<style>
+:root { --bg:#f6f4ee; --card:#fffdf8; --ink:#1d1b18; --muted:#5b5348; --line:#e3ddd2; --accent:#8a4b16; --red:#a23b3b;
+  --k0:#5b6b7a; --k1:#1f7a6d; --k2:#2b5c8a; --k3:#a8620b; --k4:#a3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14130f; --card:#1d1b16; --ink:#ece7dc; --muted:#a79f90; --line:#353026; --accent:#e0a36a; --red:#ff8a8a;
+  --k0:#a9b8c6; --k1:#4fd1c5; --k2:#7db7ee; --k3:#f0b45a; --k4:#ff8a8a; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width:900px; margin:0 auto; padding:32px 16px 64px; }
+h1 { font-size:30px; line-height:1.2; margin:0 0 8px; } h2 { font-size:22px; margin:0 0 6px; } h3 { font-size:17px; margin:18px 0 2px; }
+.sub { color:var(--muted); margin:0 0 22px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 20px; margin:0 0 18px; }
+p { margin:8px 0; } a { color:var(--accent); } ol, ul { margin:8px 0; padding-left:1.35em; } li { margin:5px 0; }
+.lead { font-size:18px; }
+button, select { background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px 11px; font:14px Georgia, serif; cursor:pointer; margin:3px 4px 3px 0; }
+button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); }
+button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+svg { width:100%; height:auto; display:block; } svg.narrow { display:none; }
+.ax { stroke:var(--muted); stroke-width:1; } .grid { stroke:var(--line); stroke-width:1; } .tick { stroke:var(--muted); stroke-width:1; }
+.lab { font:12px Georgia, serif; fill:var(--muted); } .end { font:14px Georgia, serif; }
+.c { fill:none; stroke-width:2; stroke-linejoin:round; } svg .lead { stroke-width:1; }
+polyline.k0, line.k0 { stroke:var(--k0); } polyline.k1, line.k1 { stroke:var(--k1); } polyline.k2, line.k2 { stroke:var(--k2); } polyline.k3, line.k3 { stroke:var(--k3); } polyline.k4, line.k4 { stroke:var(--k4); }
+text.k0 { fill:var(--k0); } text.k1 { fill:var(--k1); } text.k2 { fill:var(--k2); } text.k3 { fill:var(--k3); } text.k4 { fill:var(--k4); }
+.floor { stroke:var(--red); stroke-width:1.5; stroke-dasharray:6 4; } .floorlab { fill:var(--red); }
+.ceil { fill:none; stroke-width:1; stroke-dasharray:3 4; opacity:0.75; } polyline.ceil.k0 { stroke:var(--k0); } polyline.ceil.k1 { stroke:var(--k1); } polyline.ceil.k2 { stroke:var(--k2); } polyline.ceil.k3 { stroke:var(--k3); } polyline.ceil.k4 { stroke:var(--k4); }
+.rebuilt { fill:none; stroke:var(--ink); stroke-width:0.9; } .panel { fill:none; stroke:var(--line); }
+.key { display:inline-block; width:14px; height:4px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+.key.k0 { background:var(--k0); } .key.k1 { background:var(--k1); } .key.k2 { background:var(--k2); } .key.k3 { background:var(--k3); } .key.k4 { background:var(--k4); }
+.scroll { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:14px; } th, td { text-align:left; padding:6px 9px; border-bottom:1px solid var(--line); vertical-align:top; } td { font-variant-numeric:tabular-nums; } th[scope="row"], .eq { white-space:nowrap; }
+.display { text-align:center; margin:12px 0; overflow-x:auto; }
+.note { color:var(--muted); font-size:14.5px; } .open { background:#fff1b8; color:#4a3500; padding:1px 4px; border-radius:3px; }
+.panel { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:16px; align-items:start; }
+.stage { position:relative; background:#14161c; border-radius:8px; overflow:hidden; aspect-ratio:1/1; }
+.stage canvas { position:absolute; left:0; top:0; width:100%; height:100%; display:block; } #torus { cursor:grab; touch-action:none; } #torus:active { cursor:grabbing; }
+[hidden] { display:none !important; }
+input[type="range"] { width:100%; accent-color:var(--accent); } .big { font-size:19px; } #self { color:var(--accent); }
+#err { display:none; background:#5a1020; color:#fff; padding:12px; border-radius:6px; font:14px ui-monospace, Menlo, monospace; margin:0 0 18px; }
+code { font:13px ui-monospace, Menlo, monospace; overflow-wrap:anywhere; } pre { overflow-x:auto; margin:8px 0; }
+@media (max-width:620px) { h1 { font-size:24px; } section { padding:14px 14px; } svg.wide { display:none; } svg.narrow { display:block; } .panel { grid-template-columns:minmax(0,1fr); } }
+</style>
+</head>
+<body><main>
+<h1>Count the points, read the rank</h1>
+<p class="sub">Five elliptic curves, every prime up to a million, one weighted sum. A look at one corollary of the claimed proof of the Birch and Swinnerton-Dyer rank conjecture (family 386 of openai/math).</p>
+
+<section>
+{{fig:S}}
+<p class="lead"><b>For five equations, count the solutions modulo every prime up to a million and add the counts up with one fixed weight: each sum follows a parabola, and its bend is the rank of the curve.</b></p>
+<ol>
+<li><b>The curve.</b> A curve here is an equation such as <span class="tex" data-say="y squared equals x cubed minus 34 squared x" data-tex="y^{2}=x^{3}-34^{2}x">y² = x³ − 34²x</span>. We look for solutions in fractions. There may be infinitely many, but finitely many of them produce all the others by a rule of drawing lines. The <b>rank</b> says how many independent ones that takes, leaving aside the finitely many that only lead back to themselves. Rank 0 means there are only finitely many solutions.</li>
+<li><b>Counting modulo a prime.</b> Finding fractions is hard. Counting remainders is easy. Take that equation with x and y as remainders after division by 5. For each of x = 0, 1, 4 one y works, and for each of x = 2, 3 two do. That is seven, and one more point "at infinity" belongs to every curve: eight points over the field with five elements. (This is the paper's own example.)</li>
+<li><b>More or fewer than the share.</b> Modulo a prime p, a fair share would be p + 1 points; for p = 5 that is six. This curve has two more. We write the difference as <span class="tex" data-say="a p equals p plus 1 minus N p" data-tex="a_{p}=p+1-N_{p}">a<sub>p</sub> = p + 1 − N<sub>p</sub></span>, so here it is −2: a negative number means <em>more</em> points than the share.</li>
+<li><b>Adding up.</b> Choose how far to count. Each prime below that limit adds its surplus, scaled down by the size of the prime and multiplied by a weight that is large for small primes and falls to zero at the limit. Powers of primes are added in the same way. The result is the height of a curve in the picture; the five equations are in the table below.</li>
+<li><b>Reading the rank.</b> For the curve of rank 0 the sum is almost a straight line. For ranks 1, 2, 3 and 4 it bends upward, and the amount of bend is the rank. The paper claims that this holds for every elliptic curve over the rational numbers.</li>
+</ol>
+</section>
+
+<section>
+<h2>The points you are counting</h2>
+<p>Here are the solutions themselves. Remainders go round in a circle: after p − 1 comes 0 again. So the pairs (x, y) live on a ring-shaped surface, with x going the long way round and y the short way. Every dot is one solution of the chosen equation modulo the chosen prime. The two gold circles are x = 0 and y = 0.</p>
+<div id="err"></div>
+<p id="curves" role="group" aria-label="Curve"></p>
+<p><label for="prime">Prime p = <b id="pval">101</b></label><input type="range" id="prime" min="0" max="92" step="1" value="23"></p>
+<div class="panel">
+<div>
+<div class="stage"><canvas id="torus" aria-label="A torus with one dot for every solution of the chosen curve modulo the chosen prime. Drag to turn it."></canvas><canvas id="flat" hidden aria-label="A square with one dot for every solution of the chosen curve modulo the chosen prime: x to the right, y upward."></canvas></div>
+<p><button id="bSpin" aria-pressed="false">Turn slowly</button><button id="bFlat" aria-pressed="false">Unroll to a flat square</button></p>
+<p class="note" id="view"></p>
+</div>
+<div>
+<p class="big" id="count" aria-live="polite"></p>
+<p id="surplus"></p>
+<div id="small"></div>
+<p class="note">The weighted sum S(T) for this curve, for primes and prime powers up to 499 only. The dot is where the count stands when it reaches the chosen prime, which itself enters with weight zero. Dashed: the square and the linear term of the formula, without the remainder.</p>
+</div>
+</div>
+<p class="note" id="self">The counting script has not run.</p>
+</section>
+
+<section>
+<h2>The formula, and three things the picture mixes</h2>
+<p>The sum is over prime powers. A(p<sup>j</sup>) is what the count over the field with p<sup>j</sup> elements falls short of p<sup>j</sup> + 1; it follows from a<sub>p</sub> alone. (At the few primes where the curve degenerates, A(p<sup>j</sup>) is the j-th power of a<sub>p</sub>.)</p>
+<div class="display"><span class="tex" data-say="S of T equals minus the sum over prime powers p to the j below e to the T of A of p to the j times log p over p to the j, times T minus j log p" data-tex="S(T)=-\sum_{p^{j}\lt e^{T}}\frac{A(p^{j})\log p}{p^{j}}\,(T-j\log p)">S(T) = − Σ<sub>p^j &lt; e^T</sub> A(p<sup>j</sup>) · (log p / p<sup>j</sup>) · (T − j log p)</span></div>
+<p>The paper's corollary "A weighted count over finite fields" says that, for a curve of conductor N,</p>
+<div class="display"><span class="tex" data-say="S of T equals rank over 2 times T squared, plus the quantity log of 2 pi over root N plus gamma, times T, plus R of T, with R bounded" data-tex="S(T)=\frac{\mathrm{rank}}{2}\,T^{2}+\left(\log\frac{2\pi}{\sqrt{N}}+\gamma\right)T+R(T),\qquad R(T)\ \text{bounded}">S(T) = (rank/2) · T² + (log(2π/√N) + γ) · T + R(T), &nbsp; R(T) bounded</span></div>
+<p>Three different pieces of mathematics stand behind this line. The first is classical; the other two are claims of this family.</p>
+
+<h3>(i) Classical: a square, a line, and what is left</h3>
+<p>The function L(E, s) is built from all the counts. The classical explicit formula gives the line above with the <em>order of vanishing</em> of L(E, s) at s = 1 in the place of the rank. The linear term is classical too: completed by its usual factors, L(E, s) is even or odd about s = 1 (a symmetry that is known for every such curve, by the modularity theorem), so nothing but those factors contributes to it. When our fitted linear term agrees with the formula, that tests our counting and this symmetry. It does not test the new paper.</p>
+
+<h3>(ii) With the Riemann hypothesis for L(E, s)</h3>
+<p>The family claims this hypothesis too. If all these zeros lie on their line, at 1 ± iγ, then the remainder is, exactly, the following. The formula is Suzuki's (Theorem 4.1 of the paper named below, here in the case of an elliptic curve); the family's companion paper on the Riemann hypothesis for L(E, s) uses it in the proof of its lemma "Rectangle estimate".</p>
+<div class="display"><span class="tex" data-say="R of T equals the sum over zeros with gamma positive of 4 over gamma squared times sine squared of gamma T over 2, minus pi squared over 6, plus the dilogarithm of e to the minus T" data-tex="R(T)=\sum_{\gamma\gt 0}\frac{4}{\gamma^{2}}\sin^{2}\frac{\gamma T}{2}-\frac{\pi^{2}}{6}+\mathrm{Li}_{2}(e^{-T})">R(T) = Σ<sub>γ &gt; 0</sub> (4/γ²) · sin²(γT/2) − π²/6 + Li₂(e<sup>−T</sup>)</span></div>
+<p>(In this sum γ is the height of a zero; in the linear term above γ is Euler's constant. Li₂(x) is the sum of x<sup>k</sup>/k² over k = 1, 2, 3, …) The squares cannot be negative, and three things follow.</p>
+<ul>
+<li><b>One floor for every curve.</b> R(T) stays above <span class="tex" data-say="minus pi squared over 6" data-tex="-\pi^{2}/6">−π²/6</span> = {{n:floor}}, whatever the curve. The constant comes from the gamma factor that all these L-functions share, not from the curve.</li>
+<li><b>A ceiling for each curve.</b> Each term of the sum is at most 4/γ², so R(T) − Li₂(e<sup>−T</sup>) lies between −π²/6 and −π²/6 + 2 · (2 Σ 1/γ²). The ceilings are {{n:11a1.ceil}}, {{n:37a1.ceil}}, {{n:389a1.ceil}}, {{n:5077a1.ceil}} and {{n:234446a1.ceil}}; they are the thin dashed lines in the figure below, which bend up near T = 0 because Li₂(e<sup>−T</sup>) is added back.</li>
+<li><b>A mean level.</b> R(T) swings about 2 Σ 1/γ² − π²/6. From the upper half of our range we measure 2 Σ 1/γ² as about {{n:11a1.zeros}}, {{n:37a1.zeros}}, {{n:389a1.zeros}}, {{n:5077a1.zeros}} and {{n:234446a1.zeros}} for the five curves; computed from the L-function itself (below) it is {{n:11a1.exact}}, {{n:37a1.exact}}, {{n:389a1.exact}}, {{n:5077a1.exact}} and {{n:234446a1.exact}}. In these five it grows with the conductor.</li>
+<li><b>A certified upper bound.</b> At every T, the order of vanishing is at most <span class="tex" data-say="2 over T squared times the quantity S of T minus c T plus pi squared over 6 minus the dilogarithm of e to the minus T" data-tex="\frac{2}{T^{2}}\left(S(T)-cT+\frac{\pi^{2}}{6}-\mathrm{Li}_{2}(e^{-T})\right)">(2/T²) · (S(T) − cT + π²/6 − Li₂(e<sup>−T</sup>))</span>, where c is the linear coefficient. This is a finite count, with nothing fitted. The paper cites Mestre for this weight, and Bober for reading the order of vanishing from such a sum under the hypothesis.</li>
+</ul>
+{{fig:R}}
+<p>The five remainders, on one axis, drawn at {{n:grid}} values of T up to {{n:tmax}} (the logarithm of a million). Every one of them stays above the floor at every T, not only at the points drawn: Z(T) curves downward between two neighbouring prime powers, starts at 0, and is positive at all {{n:powers}} prime powers and at the end, so it is positive everywhere in between (computed in floating point). The lowest remainder, for the curve of rank 0, keeps {{n:gapabove}} away from the floor. A crossing would have meant a mistake in our counting or a zero off its line. That there is no crossing up to a million does not prove the hypothesis.</p>
+<p><b>The floor is the hypothesis itself.</b> Write M(T) = S(T) − cT + π²/6 − Li₂(e<sup>−T</sup>), with c the linear coefficient: a number made from point counts alone. If the hypothesis holds, M(T) is (order/2) · T² plus the sum of squares above, so it is never negative. Suzuki's Theorem 1.1 gives the converse as well: if M(T) is never negative from some T on, then every zero lies on its line. (That theorem assumes that the L-function has no zero on the real axis other than at the centre. For our five curves we saw none: the completed function keeps one sign at {{n:realpoints}} points between the centre and s = 2.) So the Riemann hypothesis for L(E, s) can be said without naming a zero: once T is large, the weighted count S(T) never drops below cT − π²/6 + Li₂(e<sup>−T</sup>). The floor in the picture is this statement with (rank/2) · T² taken off, which asks for more; it holds on the whole stretch we can reach.</p>
+<p class="note">Where the formula comes from. The paper on the rank states only that the remainder is bounded. The family's companion paper, "The Riemann hypothesis for elliptic curves over ℚ and their symmetric powers", works with the full expansion in the proof of its lemma "Rectangle estimate" and, after its corollary "A weighted count of prime powers" (the one the rank paper cites as Corollary 1.4), credits it to M. Suzuki, "Screw functions of Dirichlet series in the extended Selberg class" (arXiv:2209.12832v2; International Journal of Number Theory 21, 2025). We read that paper's statements and the start of their proofs: its Theorem 4.1 is the formula above for a whole class of L-functions (for an elliptic curve its two special-function terms become π²/6 and Li₂), and its Theorem 1.1 is the equivalence just described. So the formula, the floor and the equivalence are Suzuki's. What this page adds is the numbers for five curves, the ceilings, and the test against {{n:zerostotal}} zeros below. We had worked the formula out ourselves before we found it there; we claim nothing new.</p>
+
+<h3>The wobble is the zeros</h3>
+<p>We computed the zeros a second way, from the same counts used as the coefficients of a series (Hecke's integral, which is classical and not from the paper). Looking for sign changes on the line, we found {{n:11a1.nz}}, {{n:37a1.nz}}, {{n:389a1.nz}}, {{n:5077a1.nz}} and {{n:234446a1.nz}} zeros below height 100 for the five curves ({{n:zerostotal}} in all). Their number tracks the classical counting formula, which predicts {{n:11a1.nzf}}, {{n:37a1.nzf}}, {{n:389a1.nzf}}, {{n:5077a1.nzf}} and {{n:234446a1.nzf}}. Rebuilt from these zeros, plus the mean of the higher ones, the remainder agrees with the one measured from the counts to within {{n:zerobound}} at all {{n:rebuiltgrid}} points of a grid on 1 ≤ T ≤ {{n:tmax}}, while over the upper half of the range the wobble itself spans from {{n:spanmin}} (rank 0) to {{n:spanmax}} (rank 4).</p>
+{{fig:W}}
+<p>What that shows: formula (ii) describes these five curves, with primes up to a million and zeros up to height 100. What it does not show: a zero off the line far above height 100 would not be seen here, and sign changes find only zeros <em>on</em> the line. That none is missing below 100 rests on the comparison with the counting formula, which is a comparison and not a proof with error bounds.</p>
+{{zerotable}}
+<p>The leading value L<sup>(r)</sup>(E, 1)/r!, the number the full conjecture of Birch and Swinnerton-Dyer is about, does not enter the weighted count at all. Only the order, the conductor and the zeros do.</p>
+
+<h3>(iii) The paper's claim: the order of vanishing is the rank</h3>
+<p>Everything so far is about zeros of a function. That their number at the centre equals the number of independent solutions in fractions, for every elliptic curve over the rationals, is what the paper claims to prove. Only this step puts the word <em>rank</em> into the formula.</p>
+<div class="scroll"><table>
+<tr><th scope="col">Column of the table below</th><th scope="col">What it tests</th></tr>
+<tr><td>Linear term, fitted / formula</td><td>(i): our counter, and the symmetry about s = 1</td></tr>
+<tr><td>Band of the remainder R</td><td>(ii): a value at or below the floor would contradict the hypothesis</td></tr>
+<tr><td>Certified: order at most</td><td>uses (ii); it bounds the order of vanishing, not yet the rank</td></tr>
+<tr><td>Rank, beside the rank read off</td><td>(iii), on five curves: the number read off from the counts, against the rank listed for the curve</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>The five curves</h2>
+{{table}}
+<p class="note">All numbers are for primes and prime powers below a million ({{n:primes}} primes, {{n:powers}} prime powers). "Rank read off" is 2(S(T) − cT)/T² at the end of the range, with c from the formula. "Fitted" is the slope of S(T) − (rank/2)T² over the upper half of the range, with the square term held at rank/2; the largest miss is {{n:worstfit}}. Letting the square term move as well makes the fit unreliable for the larger conductors, because the slow swing of R leaks into both coefficients. The band is the smallest and largest R(T) on the grid. The certified bound assumes (ii). The order is a whole number, so the last column says: at most 0, 1, 2, 3 and 4.</p>
+<p class="note">The conductors and ranks are the ones the LMFDB lists for these curves, under Cremona's labels (read on 23 December 2026). Its page on the reliability of the data says how they were found: the order of vanishing is computed with modular symbols; when it is 0 or 1, a theorem gives the rank; when it is 2 or more, the rank and the independent points come from a descent program, mwrank. So for the last three curves the rank in this table was found from points and not read from the L-function. Our checker confirms the conductors and, from below, the ranks 1 to 4: it finds as many independent points as the rank.</p>
+</section>
+
+<section>
+<h2>The row with rank 4</h2>
+<p><b>From above, by counting.</b> If (ii) holds, the counts up to a million force the order of vanishing of the last curve to be at most {{n:234446a1.bound}}, so at most 4.</p>
+<p><b>From below, by four points.</b> The equation {{eq:234446a1}} has the solutions (0, 17), (1, 14), (3, 7) and (5, −2), and they are independent: our checker shows it by arithmetic modulo small primes. So the rank is at least 4, and by (iii) the order of vanishing is at least 4.</p>
+<p>Two claims of the family, one from each side, pin both numbers to 4. Without them this much was already known for this curve (sources in the list below): the rank is 4, by descent, and the order of vanishing is 2 or 4, by computing the derivatives of L at the centre. So what the claims add here is one statement: the order is 4 and not 2.</p>
+<p><b>What our computation says at the centre.</b> Numerically, for this curve the value and the second derivative of the completed function Λ(E, s), which has the same zeros as L(E, s), vanish at the centre to {{n:places}} decimal places relative to its fourth derivative; the first and third vanish exactly, by the symmetry. L<sup>(4)</sup>(E, 1)/4!, the fourth derivative divided by 4!, comes out as {{n:L4short}}… No finite computation can show that a number is exactly zero, and that exact zero is what claim (iii) asserts here.</p>
+<p><b>Without those claims the count cannot decide.</b> A zero of order 4 at the centre, and a zero of order 2 with two more zeros very near the centre, give almost the same sum. As a rough size: two extra zeros within about {{n:near}} of the centre would not show at a million, while the mean gap between zeros near the centre is roughly {{n:meangap}} for this curve. So such a pair would be remarkably close. That is evidence, not proof.</p>
+<p>What was known before this paper:</p>
+<ul>
+<li>For 11a1 and 37a1, where the order of vanishing is 0 and 1, the equality of rank and order follows from the work of Gross and Zagier and of Kolyvagin. The rank paper says so in its section on earlier results, and Wiles tells the story in the description of the problem written for the Clay Mathematics Institute.</li>
+<li>For 389a1 the order of vanishing is known to be exactly 2: the LMFDB states that its analytic ranks are rigorous up to 3 for every conductor up to half a million. The rank 2 comes from descent. So here both sides of claim (iii) were already known, and they agree.</li>
+<li>For 5077a1, Buhler, Gross and Zagier showed in 1985 that the L-series has a triple zero at s = 1; the same abstract begins by saying that the curve has rank 3. The abstract assumes that the curve is modular, and a note added in proof reports that Serre and Mestre had verified it. Again both sides were known.</li>
+<li>For 234446a1 only "2 or 4" is known. The LMFDB says it in general terms: where it gives an analytic rank of 4, what is rigorously known is that the order is 2 or 4. A preprint of November 2026 (Naccarato, arXiv:2611.21447) gives the reason: at present no elliptic curve over the rationals can be proved to have analytic rank above 3, because computing a derivative to any precision cannot show that it is exactly zero. This curve has the smallest conductor of all curves of rank 4: the tables reach every conductor up to half a million and hold just this one (Elkies, slides of 2020, from the LMFDB). So among our five curves this is the one for which claim (iii) asserts something that was not known: that the second derivative at the centre is exactly zero.</li>
+</ul>
+<p class="note">Sources for this list and for the note under the table, read on 23 December 2026: the LMFDB page "Reliability of elliptic curve data over ℚ"; Buhler, Gross and Zagier, "On the conjecture of Birch and Swinnerton-Dyer for an elliptic curve of rank 3", Mathematics of Computation 44 (1985); Wiles, "The Birch and Swinnerton-Dyer conjecture", Clay Mathematics Institute; Naccarato, "On elliptic curves with prescribed analytic rank at least 2", arXiv:2611.21447; Elkies, "Rank speculation", slides of 15 September 2020; and the section "Earlier results in low rank" of the rank paper itself.</p>
+</section>
+
+<section>
+<h2>Crowded rings</h2>
+{{rings}}
+<p>The same counts as a picture. Each ring is a prime, the smallest innermost, with p + 1 seats handed out clockwise from the top. Every dot is a point of the curve modulo p. Points that find no seat start a gold second row; a gap before the top means empty seats. Over the {{n:rings.primes}} primes up to 400 the curve of rank 0 has a surplus at {{n:rings.11a1.more}} and a shortage at {{n:rings.11a1.fewer}}, and the mean of a<sub>p</sub>/√p is {{n:rings.11a1.mean}}. The curve of rank 4 has a surplus at {{n:rings.234446a1.more}} and a shortage at {{n:rings.234446a1.fewer}}, and its mean is {{n:rings.234446a1.mean}}. The picture shows a lean at small primes; it does not prove a rank.</p>
+<p class="note"><a href="art/count_the_points_rings.svg">Open the picture on its own</a>.</p>
+</section>
+
+<section>
+<h2>What was checked, and what this can and cannot show</h2>
+<p><b>Checked by.</b> We counted the points of the five curves modulo every prime up to a million with a small C program, and computed every number and curve on this page from those counts. A separate checker, which shares no code with either, counts the points again for every prime up to 3,000 (it lists the squares and puts every x into the equation), works out each number on this page again, and compares:</p>
+<pre><code>cc -O2 -o count_points tools/count_points.c
+python3 -I tools/count_the_points_zeros.py
+python3 -I tools/count_the_points_data.py FOLDER
+python3 -I tools/check_count_the_points.py
+python3 -I tools/check_count_the_points.py --full FOLDER</code></pre>
+<p>FOLDER holds the five tables up to a million; the data tool makes the missing ones, in about 80 seconds a curve. The repository keeps the tables up to a hundred thousand only, so the checker without FOLDER cannot rework the numbers at a million, and it says which. The second command computes the zeros (in binary fixed point); the checker works them out again by another route (decimal arithmetic and another step) and needs a sign change at every listed zero.</p>
+<p><b>What it can show.</b> That the formula fits five curves at the size we can reach, that nothing went below the floor there, and that the two sides meet at 4 for the curve of rank 4 if two claims of the family are granted. This is a small check of a big theorem. <b>What it cannot show.</b> That the theorem is true. Five curves are not all curves, a million is not infinity, and no finite count can tell a zero at the centre from one extremely near it.</p>
+<p><b>Status.</b> The results of family 386 are <em>claimed</em>. We read the corollary, its short proof and its example, and in the companion paper the corollary it is proved from and the proof of the lemma behind that. We did not read either paper as a whole.</p>
+<p><b>Lean.</b> Lean checked three things here. It did not check the family's proof.</p>
+<ul>
+<li><b>Our counts, in Lean's kernel.</b> <code>tools/count_the_points.lean</code> proves the number of points of each of the five curves modulo every prime up to {{n:lean.pmax}}, by plain enumeration that the kernel checks (<code>decide</code>, with no axiom beyond Lean's usual three): {{n:lean.points}} counts stated in Mathlib's own terms and, at the {{n:lean.degenerate}} primes of that range where a curve degenerates, the number of solutions. It also proves a short lemma: for an elliptic curve over the integers modulo p, Mathlib's number of points is the number of solutions plus one. When we changed one count by one, Lean refused the file.</li>
+<li><b>What the family's formal statement is about.</b> The rank statement is <code>weakBSD</code> in <code>lean/ComparatorChallenges/BSD.lean</code>, a statement file that ends in <code>sorry</code> by design: it fixes what has to be proved. We compiled it against the Mathlib revision that the family's project pins, and it compiles. It says: the L-series of the curve, as Mathlib defines it, extends to a meromorphic function whose order at 1 is the rank of the group of rational points. Mathlib builds that L-series from one polynomial for each prime, and where the curve does not degenerate the polynomial is 1 − aT + qT² with a = q + 1 − (the number of points modulo the prime). That is the count of this page: the formal statement and this card start from the same numbers. One link we only read and did not prove: that the curve modulo p is the reduction Mathlib takes, which it reaches through the p-adic numbers and a minimal equation.</li>
+<li><b>The family's proof: not built by us.</b> The collection's index names <code>OAI/NumberTheory/BSD/WeakBSD.lean</code> as the proof of that statement and permits Lean's usual three axioms. We searched the folder of that file for <code>sorry</code> and for added axioms and found neither (the numbers are below; this page's checker cannot repeat them, because the collection is not part of this repository). The file also imports from two other folders, which we did not search, and we compiled none of it. The scope note says that the Lean project covers the equality of rank and order of vanishing at s = 1 for every elliptic curve over the rationals, and the Riemann hypothesis for the L-function of each such curve, proved as part of the rank argument; it also lists finiteness of Tate–Shafarevich groups and results over function fields. It does not mention the weighted count.</li>
+</ul>
+<pre><code>lake env lean tools/count_the_points.lean     in a Lean 4.34.1 project with Mathlib d13f23b723:
+                                              no error; axioms propext, Classical.choice, Quot.sound
+lake env lean BSD.lean                        no error; one warning: declaration uses sorry
+grep -rlw sorry lean/OAI/NumberTheory/BSD     0 of 11,816 files (2,116,181 lines)
+lines beginning with "axiom" in that folder   0 (control: 89,991 lines begin with "theorem")</code></pre>
+<p class="note">Source: openai/math at revision 25d68c071 (19 December 2026), family 386, "On the Birch and Swinnerton-Dyer Conjecture for elliptic curves over ℚ", corollary "A weighted count over finite fields" (label cor:counts) and the example after it; scope note lean/docs/386.md. Page by Confluence for Marginalia. See also <a href="hasse_band.html">RH's little sibling</a>, where the counts of one curve stay inside Hasse's band.</p>
+</section>
+</main>
+<script>
+"use strict";
+/* ---------- the mathematics (no drawing) ---------- */
+const CTP = (function () {
+const DATA = {{data}};
+  const EULER = 0.5772156649015329, LAST = 499, fail = [];
+  const mod = (v, p) => ((v % p) + p) % p;
+  const primes = [];
+  for (let n = 2; n <= LAST; n++) if (primes.every(q => n % q !== 0)) primes.push(n);
+  // every solution (x, y) modulo p, by trying all pairs; all values stay far below 2^53
+  function solutions(c, p) {
+    const [a1, a2, a3, a4, a6] = c.a, out = [];
+    for (let x = 0; x < p; x++) {
+      const rhs = mod(x * x * x + a2 * x * x + a4 * x + a6, p);
+      for (let y = 0; y < p; y++) if (mod(y * y + a1 * x * y + a3 * y, p) === rhs) out.push([x, y]);
+    }
+    return out;
+  }
+  // the number of points, a second way: for odd p, u = 2y + a1 x + a3 turns the equation into u^2 = 4x^3 + b2 x^2 + 2 b4 x + b6
+  function count(c, p) {
+    if (p === 2) return 1 + solutions(c, 2).length;
+    const [a1, a2, a3, a4, a6] = c.a, roots = new Uint8Array(p);
+    for (let u = 0; u < p; u++) roots[u * u % p]++;
+    let n = 1;                                                       // the point at infinity
+    for (let x = 0; x < p; x++) n += roots[mod(4 * x * x * x + (a1 * a1 + 4 * a2) * x * x + (2 * a1 * a3 + 4 * a4) * x + a3 * a3 + 4 * a6, p)];
+    return n;
+  }
+  // [log p^j, A(p^j) log p / p^j] for every prime power up to LAST
+  function terms(c) {
+    const out = [];
+    primes.forEach((p, i) => {
+      const a = p + 1 - c.live[i], bad = c.N % p === 0, lp = Math.log(p);
+      let before = 2, now = a;
+      for (let j = 1, q = p; q <= LAST; j++, q *= p) {
+        out.push([j * lp, now * lp / q]);
+        const next = bad ? now * a : a * now - p * before; before = now; now = next;
+      }
+    });
+    return out;
+  }
+  const S = (c, T) => { let s = 0; for (const [l, w] of c.terms) if (l < T) s -= w * (T - l); return s; };
+  // self-check: every count and one value of the sum per curve, against the numbers the data tool wrote
+  let agree = 0, asked = 0;
+  DATA.curves.forEach(c => {
+    c.live = primes.map(p => count(c, p));
+    c.lin = Math.log(2 * Math.PI / Math.sqrt(c.N)) + EULER;
+    c.terms = terms(c);
+    if (c.counts.length !== primes.length) fail.push(c.name + ": the expected counts do not match the list of primes");
+    primes.forEach((p, i) => { asked++; if (c.live[i] === c.counts[i]) agree++; else fail.push(c.name + ": " + c.live[i] + " points modulo " + p + ", expected " + c.counts[i]); });
+    asked++;
+    if (Math.abs(S(c, Math.log(LAST)) - c.S499) < 1e-6) agree++; else fail.push(c.name + ": the sum up to " + LAST + " differs from the expected one");
+  });
+  return { curves: DATA.curves, primes, LAST, solutions, count, S, agree, asked, fail };
+})();
+if (typeof module !== "undefined") module.exports = CTP;   // lets node run the block above
+
+/* ---------- drawing ---------- */
+if (typeof document !== "undefined") (function () {
+  const $ = id => document.getElementById(id), M = CTP, SHOWN = M.primes.filter(p => p >= 5);
+  function stop(msg) { $("err").style.display = "block"; $("err").textContent = "This page failed its own checks and stopped: " + msg; $("self").textContent = "Self-check failed."; }
+  if (M.fail.length) return stop(M.fail.slice(0, 4).join("; "));
+  $("self").textContent = "Self-check passed: " + M.agree + " of " + M.asked + ". Your browser counted the points of all five curves modulo every prime up to " + M.LAST + " and got the numbers of our tables.";
+
+  const GOLD = [1.0, 0.79, 0.30], reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const minus = v => String(v).replace("-", "\u2212");
+  let ci = 4, pi = SHOWN.indexOf(101), dots = [];
+  const curve = () => M.curves[ci], prime = () => SHOWN[pi];
+
+  /* the flat square, and the torus when WebGL is there */
+  const flat = $("flat"), torus = $("torus"), ctx = flat.getContext("2d");
+  let gl = null, G = null, showFlat = false, spin = false, yaw = 0.5, pitch = -0.9, dist = 4.1, queued = false, last = 0, drag = null;
+  const BIG = 1, SMALL = 0.46;                                       // the two radii; setup() below needs them
+  try { gl = torus.getContext("webgl", { antialias: true, alpha: false }); if (gl) G = setup(); } catch (e) { gl = null; }
+  torus.addEventListener("webglcontextlost", e => { e.preventDefault(); gl = null; mode(); });
+
+  function onTorus(u, v, lift) {                                     // position and outward normal
+    const nx = Math.cos(v) * Math.cos(u), ny = Math.cos(v) * Math.sin(u), nz = Math.sin(v), r = SMALL + lift;
+    return [BIG * Math.cos(u) + r * nx, BIG * Math.sin(u) + r * ny, r * nz, nx, ny, nz];
+  }
+  function setup() {
+    const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, shader(gl.VERTEX_SHADER, `attribute vec3 aP, aN; uniform mat4 uM, uR; uniform float uSize; varying float vL;
+      void main() { gl_Position = uM * vec4(aP, 1.0); vL = max(0.0, (uR * vec4(aN, 0.0)).z); gl_PointSize = uSize; }`));
+    gl.attachShader(pr, shader(gl.FRAGMENT_SHADER, `precision mediump float; varying float vL; uniform vec3 uCol; uniform float uDot;
+      void main() { if (uDot > 0.5) { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard;
+          gl_FragColor = vec4(r > 0.75 ? uCol * 0.35 : uCol, 1.0); return; }
+        gl_FragColor = vec4(uCol * (0.35 + 0.65 * vL), 1.0); }`));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    const g = { pr, at: {}, un: {}, skin: gl.createBuffer(), lines: gl.createBuffer(), seams: gl.createBuffer(), dots: gl.createBuffer(), nLines: 0, nDots: 0 };
+    ["aP", "aN"].forEach(k => { g.at[k] = gl.getAttribLocation(pr, k); });
+    ["uM", "uR", "uSize", "uCol", "uDot"].forEach(k => { g.un[k] = gl.getUniformLocation(pr, k); });
+    const skin = [], NU = 96, NV = 40, TAU = 2 * Math.PI;
+    for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) {
+      const q = (a, b) => skin.push(...onTorus(TAU * a / NU, TAU * b / NV, 0));
+      q(i, j); q(i + 1, j); q(i + 1, j + 1); q(i, j); q(i + 1, j + 1); q(i, j + 1);
+    }
+    g.nSkin = fill(g.skin, skin);
+    const seams = []; circle(seams, true, 0, 0.008); circle(seams, false, 0, 0.008);
+    g.nSeams = fill(g.seams, seams);
+    return g;
+  }
+  function fill(buf, list) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list), gl.STATIC_DRAW); return list.length / 6; }
+  function circle(out, fixX, angle, lift) {                          // x fixed (a short circle) or y fixed (a long one)
+    const n = fixX ? 60 : 140;
+    for (let k = 0; k < n; k++) for (const t of [k, k + 1]) { const w = 2 * Math.PI * t / n; out.push(...(fixX ? onTorus(angle, w, lift) : onTorus(w, angle, lift))); }
+  }
+  const gridStep = p => Math.ceil(p / 31);                           // a line at every remainder, or at every 2nd, 3rd, ... one
+  function load() {                                                  // the chosen dots and grid, to the graphics card
+    const p = prime(), TAU = 2 * Math.PI, lines = [], pts = [];
+    for (let k = 0; k < p; k += gridStep(p)) { circle(lines, true, TAU * k / p, 0.004); circle(lines, false, TAU * k / p, 0.004); }
+    for (const [x, y] of dots) pts.push(...onTorus(TAU * x / p, TAU * y / p, 0.02));
+    G.nLines = fill(G.lines, lines); G.nDots = fill(G.dots, pts);
+  }
+
+  // tiny matrix helpers (column-major)
+  const mul = (a, b) => { const o = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; };
+  const persp = (fov, asp, nr, fr) => { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0]; };
+  const rotX = t => [1, 0, 0, 0, 0, Math.cos(t), Math.sin(t), 0, 0, -Math.sin(t), Math.cos(t), 0, 0, 0, 0, 1];
+  const rotZ = t => [Math.cos(t), Math.sin(t), 0, 0, -Math.sin(t), Math.cos(t), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const away = z => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, z, 1];
+
+  function size(canvas) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    return [w, h, dpr];
+  }
+  function drawTorus() {
+    const [w, h, dpr] = size(torus), rot = mul(rotX(pitch), rotZ(yaw)), view = mul(persp(0.75, w / h, 0.1, 50), mul(away(-dist), rot));
+    gl.viewport(0, 0, w, h); gl.clearColor(0.078, 0.086, 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(G.pr); gl.uniformMatrix4fv(G.un.uM, false, new Float32Array(view)); gl.uniformMatrix4fv(G.un.uR, false, new Float32Array(rot));
+    const part = (buf, n, kind, col, dot) => {
+      if (!n) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.enableVertexAttribArray(G.at.aP); gl.vertexAttribPointer(G.at.aP, 3, gl.FLOAT, false, 24, 0);
+      gl.enableVertexAttribArray(G.at.aN); gl.vertexAttribPointer(G.at.aN, 3, gl.FLOAT, false, 24, 12);
+      gl.uniform3f(G.un.uCol, col[0], col[1], col[2]); gl.uniform1f(G.un.uDot, dot ? 1 : 0); gl.uniform1f(G.un.uSize, dot || 1);
+      gl.drawArrays(kind, 0, n);
+    };
+    part(G.skin, G.nSkin, gl.TRIANGLES, [0.20, 0.27, 0.36], 0);
+    part(G.lines, G.nLines, gl.LINES, [0.36, 0.46, 0.58], 0);
+    part(G.seams, G.nSeams, gl.LINES, GOLD, 0);
+    part(G.dots, G.nDots, gl.POINTS, [0.98, 0.95, 0.88], dpr * Math.max(5, Math.min(15, 60 / Math.sqrt(prime()))));
+  }
+  function drawFlat() {
+    if (!ctx) return;
+    const [w, h] = size(flat), p = prime(), m = 0.05 * w, s = (w - 2 * m) / p, X = v => m + (v + 0.5) * s, Y = v => h - m - (v + 0.5) * s;
+    ctx.fillStyle = "#14161c"; ctx.fillRect(0, 0, w, h); ctx.lineWidth = 1;
+    for (let k = 0; k < p; k += gridStep(p)) {
+      ctx.strokeStyle = k ? "#2d3745" : "#ffc94d"; ctx.beginPath();
+      ctx.moveTo(X(k), m); ctx.lineTo(X(k), h - m); ctx.moveTo(m, Y(k)); ctx.lineTo(w - m, Y(k)); ctx.stroke();
+    }
+    ctx.fillStyle = "#faf2e0"; const r = Math.max(w / 260, Math.min(w / 45, 0.36 * s));
+    for (const [x, y] of dots) { ctx.beginPath(); ctx.arc(X(x), Y(y), r, 0, 2 * Math.PI); ctx.fill(); }
+  }
+  function frame(now) {
+    queued = false;
+    if (showFlat || !gl) { drawFlat(); return; }
+    if (spin && !drag) yaw += 0.3 * Math.max(0, Math.min(0.05, (now - last) / 1000));
+    last = now; drawTorus();
+    if (spin) redraw();
+  }
+  function redraw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+  function mode() {
+    const f = showFlat || !gl;
+    torus.hidden = f; flat.hidden = !f; $("bSpin").disabled = f; $("bFlat").disabled = !gl;
+    $("bFlat").setAttribute("aria-pressed", String(f)); $("bSpin").setAttribute("aria-pressed", String(spin && !f));
+    $("view").textContent = !gl ? "WebGL is not available here, so the same dots are drawn on a flat square: x to the right, y upward. Glue opposite edges in your mind to get the ring."
+      : f ? "The same dots on a flat square: x to the right, y upward. Opposite edges belong together." : "Drag to turn it; the arrow keys work too when it has the focus.";
+    redraw();
+  }
+
+  function small() {                                                 // the sum up to 499, with the chosen prime marked
+    const c = curve(), W = 380, H = 230, x0 = 34, x1 = W - 10, y0 = 12, y1 = H - 34, T1 = Math.log(M.LAST), n = 200, s = [], f = [];
+    for (let i = 0; i <= n; i++) { const T = T1 * i / n; s.push([T, M.S(c, T)]); f.push([T, c.rank * T * T / 2 + c.lin * T]); }
+    const all = s.concat(f).map(q => q[1]), lo = Math.min(0, ...all), hi = Math.max(...all), pad = 0.05 * (hi - lo);
+    const X = T => x0 + (x1 - x0) * T / T1, Y = v => y1 - (y1 - y0) * (v - lo + pad) / (hi - lo + 2 * pad), line = a => a.map(q => X(q[0]).toFixed(1) + "," + Y(q[1]).toFixed(1)).join(" ");
+    const step = [1, 2, 5, 10, 20].find(q => (hi - lo) / q <= 6) || 50, T = Math.log(prime()), v = M.S(c, T);
+    let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The weighted sum for ${c.name} up to 499; at p = ${prime()} it is ${v.toFixed(2)}.">`;
+    for (let k = Math.ceil(lo / step) * step; k <= hi; k += step) g += `<line class="${k === 0 ? "ax" : "grid"}" x1="${x0}" y1="${Y(k).toFixed(1)}" x2="${x1}" y2="${Y(k).toFixed(1)}"/><text class="lab" x="${x0 - 5}" y="${(Y(k) + 4).toFixed(1)}" text-anchor="end">${minus(k)}</text>`;
+    for (const q of [2, 5, 20, 100, 499]) g += `<text class="lab" x="${X(Math.log(q)).toFixed(1)}" y="${y1 + 17}" text-anchor="${q === 499 ? "end" : "middle"}">${q}</text>`;
+    g += `<polyline class="c k${ci}" style="stroke-width:1.2;stroke-dasharray:4 4" points="${line(f)}"/><polyline class="c k${ci}" points="${line(s)}"/>`;
+    g += `<line class="tick" x1="${X(T).toFixed(1)}" y1="${y0}" x2="${X(T).toFixed(1)}" y2="${y1}"/><circle cx="${X(T).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="5" fill="var(--accent)"/>`;
+    $("small").innerHTML = g + "</svg>";
+  }
+  function show() {
+    const c = curve(), p = prime(), n = M.count(c, p), a = p + 1 - n;
+    dots = M.solutions(c, p);
+    if (dots.length + 1 !== n) return stop("the two ways of counting disagree for " + c.name + " modulo " + p);
+    $("pval").textContent = String(p); $("prime").setAttribute("aria-valuetext", "p = " + p);
+    document.querySelectorAll("#curves button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === ci)));
+    $("count").innerHTML = `N<sub>${p}</sub> = <b>${n}</b> points: ${dots.length} dots and the one at infinity, which has no place on the picture.`;
+    $("surplus").innerHTML = `a<sub>${p}</sub> = ${p} + 1 \u2212 ${n} = <b>${minus(a)}</b>: ` + (a < 0 ? `${-a} more than the share of ${p + 1}.` : a > 0 ? `${a} fewer than the share of ${p + 1}.` : `exactly the share of ${p + 1}.`)
+      + (c.N % p === 0 ? ` (${p} divides the conductor: modulo ${p} the curve has a singular point, which is counted as one of the dots.)` : "");
+    small(); if (gl) load(); redraw();
+  }
+
+  $("curves").innerHTML = M.curves.map(c => `<button aria-pressed="false">${c.name}, rank ${c.rank}</button>`).join("");
+  document.querySelectorAll("#curves button").forEach((b, i) => { b.onclick = () => { ci = i; show(); }; });
+  $("prime").max = String(SHOWN.length - 1); $("prime").value = String(pi);
+  $("prime").addEventListener("input", () => { pi = +$("prime").value; show(); });
+  $("bSpin").onclick = () => { spin = !spin; last = performance.now(); mode(); };
+  $("bFlat").onclick = () => { showFlat = !showFlat; mode(); };
+  const turn = (dx, dy) => { yaw += dx; pitch = Math.max(-1.55, Math.min(0, pitch + dy)); redraw(); };
+  torus.tabIndex = 0;
+  torus.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; torus.setPointerCapture(e.pointerId); });
+  torus.addEventListener("pointermove", e => { if (drag) { turn((e.clientX - drag[0]) * 0.008, (e.clientY - drag[1]) * 0.008); drag = [e.clientX, e.clientY]; } });
+  ["pointerup", "pointercancel"].forEach(k => torus.addEventListener(k, () => { drag = null; }));
+  torus.addEventListener("keydown", e => { const d = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key]; if (d) { e.preventDefault(); turn(d[0], d[1]); } });
+  window.addEventListener("resize", redraw);
+  if (/flat/.test(location.hash)) showFlat = true;                    // count_the_points.html#flat opens on the flat square
+  spin = !!gl && !showFlat && !reduced; last = performance.now();
+  mode(); show();
+})();
+</script>
+</body>
+</html>
