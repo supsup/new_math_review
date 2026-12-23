@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Three in a Row</title>
+<style>
+  :root { --bg: #0b0d16; --ink: #ecebf3; --dim: #a8a6bd; --accent: #ffd36e; --cool: #8fd3ff; --ok: #8fe3a8; --warn: #ffb86b; --bad: #ff8f8f; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  #c { cursor: grab; }
+  #ov { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 1; }
+  #hud, #panel, #bar, #err, #notes { z-index: 2; }
+  #hud { position: fixed; left: 0; top: 0; right: 0; padding: 14px 16px 24px; pointer-events: none;
+    background: linear-gradient(rgba(11,13,22,0.94), rgba(11,13,22,0.80) 72%, rgba(11,13,22,0)); }
+  #hud h1 { margin: 0; font-size: clamp(18px, 4.6vw, 26px); font-weight: normal; }
+  #hud p { margin: 4px 0 0; font-size: 13.5px; color: var(--dim); max-width: 860px; line-height: 1.4; }
+  #panel { position: fixed; right: 16px; top: 120px; width: min(350px, calc(100vw - 32px)); box-sizing: border-box; background: rgba(12,14,24,0.90);
+    border: 1px solid #3a3f62; border-radius: 6px; padding: 10px 12px 4px; font-size: 13.5px; line-height: 1.5; color: var(--dim);
+    max-height: calc(100vh - 240px); overflow: auto; }
+  #panel b { color: var(--ink); font-weight: normal; }
+  #panel .big { font-size: 17px; color: var(--accent); }
+  #panel .ok { color: var(--ok); } #panel .bad { color: var(--bad); } #panel .warn { color: var(--warn); }
+  #panel .gold { color: var(--accent); } #panel .blue { color: var(--cool); }
+  #panel .num { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+  #panel p { margin: 0 0 7px; }
+  #bar { position: fixed; left: 16px; bottom: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #bar .sep { width: 10px; }
+  button { background: #1c2140; color: var(--ink); border: 1px solid #39406e; border-radius: 6px;
+    padding: 7px 12px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: #39406e; border-color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  #notes { position: fixed; inset: 0; background: rgba(8,9,16,0.97); overflow: auto; padding: 22px 18px 60px; }
+  #notes .in { max-width: 760px; margin: 0 auto; font-size: 15.5px; line-height: 1.55; color: #d9d7e6; }
+  #notes h2 { font-weight: normal; font-size: 22px; color: var(--ink); margin: 0 0 8px; }
+  #notes h3 { font-weight: normal; font-size: 17px; color: var(--accent); margin: 20px 0 4px; }
+  #notes a { color: var(--cool); }
+  #notes li { margin-bottom: 6px; }
+  #notes .tex { color: var(--ink); }
+  #notes code { font-size: 13px; color: var(--ink); }
+  #bClose { position: fixed; right: 18px; top: 14px; }
+  @media (max-width: 760px) {
+    #hud p { font-size: 12px; line-height: 1.32; }
+    #panel { left: 16px; right: 16px; width: auto; top: auto; font-size: 12.5px; max-height: 27vh; }
+    button { padding: 6px 9px; font-size: 12.5px; }
+    #bar { gap: 6px; } #bar .sep { display: none; }
+  }
+  #err { position: fixed; inset: auto 16px 16px 16px; background: #5a1020; color: #fff; padding: 12px;
+    border-radius: 6px; display: none; font: 14px monospace; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Every powerful number up to ten billion as a point on a spiral; rings mark powerful numbers that are 1 or 2 apart"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+<div id="hud">
+  <h1>No three in a row</h1>
+  <p id="lead"></p>
+</div>
+<div id="panel" role="status"></div>
+<div id="bar">
+  <button id="vSky" aria-pressed="true">the sky</button>
+  <button id="vLad" aria-pressed="false">the ladder</button>
+  <button id="vStep" aria-pressed="false">the steps</button>
+  <button id="vErd" aria-pressed="false">a question of Erd&#337;s</button>
+  <span class="sep"></span>
+  <button id="bPrev">previous</button>
+  <button id="bNext">next</button>
+  <button id="bAll">whole view</button>
+  <button id="bTilt" aria-pressed="false">tilt</button>
+  <button id="bNotes">what was checked</button>
+</div>
+<div id="notes" hidden>
+<div class="in">
+<button id="bClose">close</button>
+<h2>What this page claims, and what was checked</h2>
+<p>A whole number is <b>powerful</b> when every prime in it appears at least twice: 8 = 2&middot;2&middot;2 and 9 = 3&middot;3 are,
+12 = 2&middot;2&middot;3 is not. Each powerful number can be written in exactly one way as
+<span class="tex" data-say="n equals a squared times b cubed" data-tex="n=a^{2}b^{3}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.12 -34.432 146.7542 36.912" style="display:inline-block;width:3.669em;height:0.923em;vertical-align:-0.062em" role="img" aria-label="n equals a squared times b cubed"><g fill="currentColor"><path d="M521 112 L542 97 Q529 79 510 53 Q492 28 466 9 Q440 -10 404 -10 Q367 -10 353 8 Q339 27 339 49 Q339 61 341 72 Q343 84 344 88 L403 319 Q403 319 406 335 Q410 352 410 367 Q410 384 403 395 Q397 407 380 407 Q358 407 333 388 Q308 369 282 339 Q257 309 233 275 Q210 241 192 210 Q175 179 165 158 L129 0 L47 0 L128 380 Q128 380 129 391 Q131 402 131 413 Q131 440 99 440 Q89 440 77 439 Q66 438 66 438 L66 465 L205 476 L227 476 L177 259 L185 259 Q201 287 224 324 Q248 362 279 397 Q310 432 348 455 Q386 479 430 479 Q468 479 482 457 Q496 435 496 408 Q496 389 492 367 Q489 345 487 334 L430 103 Q430 103 429 95 Q428 88 428 79 Q428 60 447 60 Q473 60 491 79 Q510 98 521 112 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M658 327 L62 327 L62 395 L658 395 L658 327 Z M658 123 L62 123 L62 190 L658 190 L658 123 Z" transform="translate(33.7111 0) scale(0.04 -0.04)"/><path d="M502 472 L430 118 Q430 118 427 105 Q425 92 425 81 Q425 71 429 65 Q433 60 445 60 Q461 60 475 69 Q490 79 501 91 Q513 104 519 112 L539 97 Q508 49 474 19 Q440 -10 395 -10 Q339 -10 339 38 Q339 49 341 60 Q344 72 346 85 L339 85 Q260 -12 172 -12 Q118 -12 83 30 Q49 72 49 159 Q49 227 70 285 Q92 344 128 387 Q164 431 210 455 Q256 479 305 479 Q345 479 369 464 Q393 449 409 426 L413 426 L449 472 L502 472 Z M389 344 Q389 384 366 412 Q344 441 302 441 Q265 441 234 417 Q204 394 182 355 Q161 316 149 267 Q138 219 138 169 Q138 100 159 77 Q181 54 218 54 Q268 54 302 85 Q336 117 358 181 Q368 211 375 242 Q382 274 385 301 Q389 329 389 344 Z" transform="translate(73.6222 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(95.8222 -14.4) scale(0.028 -0.028)"/><path d="M198 402 L203 402 Q235 438 268 458 Q302 479 342 479 Q401 479 442 436 Q483 394 483 304 Q483 243 464 186 Q446 129 410 84 Q375 40 323 14 Q271 -12 204 -12 Q119 -12 46 25 L159 606 Q160 609 161 620 Q163 632 163 641 Q163 658 152 664 Q142 670 127 670 Q119 670 108 669 Q97 668 97 668 L97 694 L235 705 L257 705 L198 402 Z M184 316 L135 66 Q145 57 166 43 Q188 30 219 30 Q279 30 318 66 Q357 102 376 163 Q395 224 395 300 Q395 368 371 395 Q347 423 313 423 Q281 423 256 406 Q231 389 213 364 Q195 340 184 316 Z" transform="translate(111.2822 0) scale(0.04 -0.04)"/><path d="M86 498 L63 511 Q120 644 244 644 Q321 644 363 605 Q405 567 405 510 Q405 458 374 426 Q344 394 297 364 L297 361 Q337 349 370 326 Q404 304 424 271 Q444 239 444 194 Q444 126 406 79 Q368 33 306 10 Q244 -13 171 -13 Q126 -13 102 -4 Q78 4 68 16 Q59 29 59 42 Q59 58 69 72 Q79 86 98 86 Q110 86 120 81 Q131 77 157 63 Q189 47 204 42 Q220 37 238 37 Q270 37 298 48 Q326 60 344 87 Q362 115 362 164 Q362 209 337 242 Q312 275 270 293 Q229 312 181 312 L161 312 L161 350 L180 350 Q214 350 246 367 Q278 384 298 415 Q319 446 319 486 Q319 530 291 554 Q264 579 217 579 Q172 579 142 558 Q112 538 86 498 Z" transform="translate(132.2022 -14.4) scale(0.028 -0.028)"/></g></svg></span>
+with b free of square factors.</p>
+
+<h3>The claim</h3>
+<p>OpenAI, <i>The Erd&#337;s&ndash;Mollin&ndash;Walsh conjecture and gaps in powerful progressions</i> (edition of 14 December 2026;
+family 385 of <a href="https://github.com/openai/math/tree/25d68c071/preprints/The-Erdos-Mollin-Walsh-conjecture-and-gaps-in-powerful-progressions-December-14-2026">openai/math at revision 25d68c071</a>):
+no three consecutive whole numbers are all powerful. More: if three powerful numbers
+<span class="tex" data-say="n minus d, n, n plus d" data-tex="n-d,\ n,\ n+d"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.12 -30.2 266.1156 37.48" style="display:inline-block;width:6.653em;height:0.937em;vertical-align:-0.182em" role="img" aria-label="n minus d, n, n plus d"><g fill="currentColor"><path d="M521 112 L542 97 Q529 79 510 53 Q492 28 466 9 Q440 -10 404 -10 Q367 -10 353 8 Q339 27 339 49 Q339 61 341 72 Q343 84 344 88 L403 319 Q403 319 406 335 Q410 352 410 367 Q410 384 403 395 Q397 407 380 407 Q358 407 333 388 Q308 369 282 339 Q257 309 233 275 Q210 241 192 210 Q175 179 165 158 L129 0 L47 0 L128 380 Q128 380 129 391 Q131 402 131 413 Q131 440 99 440 Q89 440 77 439 Q66 438 66 438 L66 465 L205 476 L227 476 L177 259 L185 259 Q201 287 224 324 Q248 362 279 397 Q310 432 348 455 Q386 479 430 479 Q468 479 482 457 Q496 435 496 408 Q496 389 492 367 Q489 345 487 334 L430 103 Q430 103 429 95 Q428 88 428 79 Q428 60 447 60 Q473 60 491 79 Q510 98 521 112 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M658 225 L62 225 L62 293 L658 293 L658 225 Z" transform="translate(31.4889 0) scale(0.04 -0.04)"/><path d="M529 705 L423 121 Q423 121 420 105 Q418 89 418 79 Q418 60 437 60 Q461 60 480 79 Q500 98 510 112 L530 97 Q515 75 496 50 Q477 25 452 7 Q428 -10 393 -10 Q363 -10 347 4 Q332 19 332 42 Q332 51 334 63 Q336 76 337 85 L329 85 Q292 39 249 13 Q207 -12 163 -12 Q108 -12 72 31 Q37 74 37 162 Q37 229 57 286 Q78 344 114 387 Q150 431 197 455 Q244 479 296 479 Q330 479 355 468 Q380 458 398 439 L401 439 L434 607 Q434 607 435 618 Q437 629 437 639 Q437 652 431 661 Q425 670 402 670 Q393 670 382 669 Q371 668 371 668 L371 694 L507 705 L529 705 Z M346 177 Q359 215 365 251 Q372 288 374 315 Q377 342 377 351 Q377 383 356 412 Q335 441 291 441 Q253 441 222 417 Q192 393 170 353 Q149 314 137 266 Q126 218 126 169 Q126 101 147 77 Q169 54 206 54 Q257 54 291 87 Q326 120 346 177 Z" transform="translate(69.1778 0) scale(0.04 -0.04)"/><path d="M70 -132 L58 -107 Q77 -99 96 -86 Q115 -74 128 -50 Q141 -26 141 14 Q125 8 110 8 Q81 8 68 24 Q55 40 55 62 Q55 86 71 103 Q87 121 117 121 Q155 121 174 97 Q194 74 194 33 Q194 -9 180 -38 Q167 -67 147 -85 Q127 -103 106 -114 Q85 -125 70 -132 Z" transform="translate(91.4178 0) scale(0.04 -0.04)"/><path d="M521 112 L542 97 Q529 79 510 53 Q492 28 466 9 Q440 -10 404 -10 Q367 -10 353 8 Q339 27 339 49 Q339 61 341 72 Q343 84 344 88 L403 319 Q403 319 406 335 Q410 352 410 367 Q410 384 403 395 Q397 407 380 407 Q358 407 333 388 Q308 369 282 339 Q257 309 233 275 Q210 241 192 210 Q175 179 165 158 L129 0 L47 0 L128 380 Q128 380 129 391 Q131 402 131 413 Q131 440 99 440 Q89 440 77 439 Q66 438 66 438 L66 465 L205 476 L227 476 L177 259 L185 259 Q201 287 224 324 Q248 362 279 397 Q310 432 348 455 Q386 479 430 479 Q468 479 482 457 Q496 435 496 408 Q496 389 492 367 Q489 345 487 334 L430 103 Q430 103 429 95 Q428 88 428 79 Q428 60 447 60 Q473 60 491 79 Q510 98 521 112 Z" transform="translate(121.2178 0) scale(0.04 -0.04)"/><path d="M70 -132 L58 -107 Q77 -99 96 -86 Q115 -74 128 -50 Q141 -26 141 14 Q125 8 110 8 Q81 8 68 24 Q55 40 55 62 Q55 86 71 103 Q87 121 117 121 Q155 121 174 97 Q194 74 194 33 Q194 -9 180 -38 Q167 -67 147 -85 Q127 -103 106 -114 Q85 -125 70 -132 Z" transform="translate(143.8178 0) scale(0.04 -0.04)"/><path d="M521 112 L542 97 Q529 79 510 53 Q492 28 466 9 Q440 -10 404 -10 Q367 -10 353 8 Q339 27 339 49 Q339 61 341 72 Q343 84 344 88 L403 319 Q403 319 406 335 Q410 352 410 367 Q410 384 403 395 Q397 407 380 407 Q358 407 333 388 Q308 369 282 339 Q257 309 233 275 Q210 241 192 210 Q175 179 165 158 L129 0 L47 0 L128 380 Q128 380 129 391 Q131 402 131 413 Q131 440 99 440 Q89 440 77 439 Q66 438 66 438 L66 465 L205 476 L227 476 L177 259 L185 259 Q201 287 224 324 Q248 362 279 397 Q310 432 348 455 Q386 479 430 479 Q468 479 482 457 Q496 435 496 408 Q496 389 492 367 Q489 345 487 334 L430 103 Q430 103 429 95 Q428 88 428 79 Q428 60 447 60 Q473 60 491 79 Q510 98 521 112 Z" transform="translate(173.6178 0) scale(0.04 -0.04)"/><path d="M658 225 L396 225 L396 -40 L324 -40 L324 225 L62 225 L62 293 L324 293 L324 558 L396 558 L396 293 L658 293 L658 225 Z" transform="translate(205.1067 0) scale(0.04 -0.04)"/><path d="M529 705 L423 121 Q423 121 420 105 Q418 89 418 79 Q418 60 437 60 Q461 60 480 79 Q500 98 510 112 L530 97 Q515 75 496 50 Q477 25 452 7 Q428 -10 393 -10 Q363 -10 347 4 Q332 19 332 42 Q332 51 334 63 Q336 76 337 85 L329 85 Q292 39 249 13 Q207 -12 163 -12 Q108 -12 72 31 Q37 74 37 162 Q37 229 57 286 Q78 344 114 387 Q150 431 197 455 Q244 479 296 479 Q330 479 355 468 Q380 458 398 439 L401 439 L434 607 Q434 607 435 618 Q437 629 437 639 Q437 652 431 661 Q425 670 402 670 Q393 670 382 669 Q371 668 371 668 L371 694 L507 705 L529 705 Z M346 177 Q359 215 365 251 Q372 288 374 315 Q377 342 377 351 Q377 383 356 412 Q335 441 291 441 Q253 441 222 417 Q192 393 170 353 Q149 314 137 266 Q126 218 126 169 Q126 101 147 77 Q169 54 206 54 Q257 54 291 87 Q326 120 346 177 Z" transform="translate(242.7956 0) scale(0.04 -0.04)"/></g></svg></span> are evenly spaced, then the step d is at least 3 and
+<span class="tex" data-say="d is greater than n to the power 1 minus 3 over the square root of 10, divided by 52" data-tex="d&gt;\frac{n^{\,1-3/\sqrt{10}}}{52}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.52 -57.161 181.7489 82.925" style="display:inline-block;width:4.544em;height:2.073em;vertical-align:-0.644em" role="img" aria-label="d is greater than n to the power 1 minus 3 over the square root of 10, divided by 52"><g fill="currentColor"><path d="M529 705 L423 121 Q423 121 420 105 Q418 89 418 79 Q418 60 437 60 Q461 60 480 79 Q500 98 510 112 L530 97 Q515 75 496 50 Q477 25 452 7 Q428 -10 393 -10 Q363 -10 347 4 Q332 19 332 42 Q332 51 334 63 Q336 76 337 85 L329 85 Q292 39 249 13 Q207 -12 163 -12 Q108 -12 72 31 Q37 74 37 162 Q37 229 57 286 Q78 344 114 387 Q150 431 197 455 Q244 479 296 479 Q330 479 355 468 Q380 458 398 439 L401 439 L434 607 Q434 607 435 618 Q437 629 437 639 Q437 652 431 661 Q425 670 402 670 Q393 670 382 669 Q371 668 371 668 L371 694 L507 705 L529 705 Z M346 177 Q359 215 365 251 Q372 288 374 315 Q377 342 377 351 Q377 383 356 412 Q335 441 291 441 Q253 441 222 417 Q192 393 170 353 Q149 314 137 266 Q126 218 126 169 Q126 101 147 77 Q169 54 206 54 Q257 54 291 87 Q326 120 346 177 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M650 255 L71 -25 L71 42 L513 260 L71 478 L71 547 L650 265 L650 255 Z" transform="translate(33.3511 0) scale(0.04 -0.04)"/><path d="M521 112 L542 97 Q529 79 510 53 Q492 28 466 9 Q440 -10 404 -10 Q367 -10 353 8 Q339 27 339 49 Q339 61 341 72 Q343 84 344 88 L403 319 Q403 319 406 335 Q410 352 410 367 Q410 384 403 395 Q397 407 380 407 Q358 407 333 388 Q308 369 282 339 Q257 309 233 275 Q210 241 192 210 Q175 179 165 158 L129 0 L47 0 L128 380 Q128 380 129 391 Q131 402 131 413 Q131 440 99 440 Q89 440 77 439 Q66 438 66 438 L66 465 L205 476 L227 476 L177 259 L185 259 Q201 287 224 324 Q248 362 279 397 Q310 432 348 455 Q386 479 430 479 Q468 479 482 457 Q496 435 496 408 Q496 389 492 367 Q489 345 487 334 L430 103 Q430 103 429 95 Q428 88 428 79 Q428 60 447 60 Q473 60 491 79 Q510 98 521 112 Z" transform="translate(73.2622 -23.4) scale(0.028 -0.028)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(92.7489 -33.48) scale(0.022 -0.022)"/><path d="M658 225 L62 225 L62 293 L658 293 L658 225 Z" transform="translate(103.6389 -33.48) scale(0.022 -0.022)"/><path d="M86 498 L63 511 Q120 644 244 644 Q321 644 363 605 Q405 567 405 510 Q405 458 374 426 Q344 394 297 364 L297 361 Q337 349 370 326 Q404 304 424 271 Q444 239 444 194 Q444 126 406 79 Q368 33 306 10 Q244 -13 171 -13 Q126 -13 102 -4 Q78 4 68 16 Q59 29 59 42 Q59 58 69 72 Q79 86 98 86 Q110 86 120 81 Q131 77 157 63 Q189 47 204 42 Q220 37 238 37 Q270 37 298 48 Q326 60 344 87 Q362 115 362 164 Q362 209 337 242 Q312 275 270 293 Q229 312 181 312 L161 312 L161 350 L180 350 Q214 350 246 367 Q278 384 298 415 Q319 446 319 486 Q319 530 291 554 Q264 579 217 579 Q172 579 142 558 Q112 538 86 498 Z" transform="translate(119.4789 -33.48) scale(0.022 -0.022)"/><path d="M351 709 L91 -89 L35 -89 L296 709 L351 709 Z" transform="translate(130.3689 -33.48) scale(0.022 -0.022)"/><path d="M667 922 L829 922 L829 854 L713 854 L413 -265 L371 -265 L138 319 L34 279 L18 307 L177 417 L197 417 L395 -93 L399 -93 L667 922 Z" transform="translate(138.8609 -34.877) scale(0.022 -0.022)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(156.3289 -33.48) scale(0.022 -0.022)"/><path d="M468 317 Q468 253 455 194 Q443 135 416 89 Q390 43 348 16 Q306 -11 247 -11 Q187 -11 145 15 Q103 42 77 88 Q51 134 39 194 Q27 254 27 320 Q27 415 52 487 Q78 560 127 601 Q177 642 249 642 Q314 642 363 603 Q412 565 440 492 Q468 420 468 317 Z M371 311 Q371 463 339 535 Q308 608 246 608 Q187 608 155 536 Q123 464 123 315 Q123 170 155 97 Q187 25 247 25 Q306 25 338 96 Q371 167 371 311 Z" transform="translate(167.2189 -33.48) scale(0.022 -0.022)"/><path d="M417 549 L182 549 L155 435 L202 432 Q246 429 289 417 Q332 405 367 381 Q402 357 422 317 Q443 278 443 219 Q443 142 409 90 Q375 39 314 13 Q254 -13 174 -13 Q59 -13 59 43 Q59 60 69 73 Q80 86 99 86 Q119 86 138 74 Q158 62 181 49 Q204 37 236 37 Q272 37 302 51 Q333 65 351 96 Q370 127 370 179 Q370 273 314 310 Q258 347 154 352 Q135 354 127 354 Q120 354 109 354 L97 369 L159 630 L433 630 L417 549 Z" transform="translate(112.3856 23.4) scale(0.028 -0.028)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(126.2456 23.4) scale(0.028 -0.028)"/><rect x="156.3289" y="-55.161" width="21.78" height="1.496"/><rect x="73.2622" y="-11.68" width="105.9667" height="2.72"/></g></svg></span>.</p>
+<p><b>Status: claimed.</b> The Lean files of that family prove Beal's conjecture and Fermat's Last Theorem. The family's own
+<a href="https://github.com/openai/math/blob/25d68c071/lean/docs/385.md">scope page</a> says the formalization does not cover the main results of the other
+three papers, and this paper is one of them. The proof rests on a new height inequality that, as far as we know, nobody outside has checked.</p>
+
+<h3>The finite half of the proof</h3>
+<p>The inequality leaves a finite range, and the paper closes it with two tables found by a lattice search: 46 pairs n, n + 1 with n divisible by 4, and
+15 pairs n, n + 2 with n odd, up to 36 digits. In every row one prime divides the third number exactly once, so no row grows into three.
+The ladder on this page shows all 61 rows.</p>
+
+<h3>What we checked ourselves</h3>
+<ul>
+<li><b>Every row of both tables</b>: the two factorizations, that the named prime is prime, and that it divides the third number exactly once
+(<code>tools/no_three_in_a_row_data.py</code> refuses to build this page otherwise).</li>
+<li><b>A census by another method.</b> We listed all <span id="nCount"></span> powerful numbers up to 10<sup>19</sup>, sorted them and read off the neighbours
+(<code>tools/powerful_census.c</code>, one core, three and a half minutes). Below 10<sup>19</sup> it finds exactly the 24 rows of the first table and the 9 rows of the second:
+no more and no fewer. Cut into 512 slices and again into 333, its output is the same byte for byte.</li>
+<li><b>The count</b> agrees with the OEIS (A118896) at 10<sup>2</sup>, 10<sup>3</sup>, 10<sup>6</sup>, 10<sup>12</sup>, 10<sup>15</sup>, 10<sup>17</sup> and 10<sup>19</sup>,
+and the 33 neighbour pairs below 10<sup>19</sup> are the first 33 terms of A060355.</li>
+<li><b>Two more controls.</b> The build tool lists the powerful numbers below 10<sup>10</sup> again, in a plain set, and gets the same neighbours and the same evenly spaced triples there.
+Confluence, with a plain sieve over all integers to 50,000,000, gets the same pairs and the same small steps.</li>
+</ul>
+
+<h3>What we did not check</h3>
+<p>The 22 rows of the first table and the 6 rows of the second that lie above 10<sup>19</sup>; that the lattice search is complete (we did not replay it);
+and the inequality that makes the tables enough. This page supports the tables where we could reach them. It says nothing about the proof beyond them.</p>
+
+<h3>The steps</h3>
+<p>Up to 10<sup>19</sup> there are exactly 21 triples of evenly spaced powerful numbers with step at most 100. The smallest step is 24 (1, 25, 49) and the last
+such triple is 5324, 5400, 5476. So in this range the step is never below 24, while the paper's inequality stays below 3 until the middle number has 43 digits:
+here it adds nothing to "at least 3".</p>
+<p>The census also lists every evenly spaced triple whose step is at most twice the square root of the middle number: 691 of them. Only 7 have a middle number and a step
+without a common factor, and all 7 have a step above the square root of the middle. That is what the abc conjecture predicts for such triples: a step above
+<span class="tex" data-say="n to the power one half minus epsilon" data-tex="n^{1/2-\varepsilon}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.12 -36.252 94.048 38.652" style="display:inline-block;width:2.351em;height:0.966em;vertical-align:-0.060em" role="img" aria-label="n to the power one half minus epsilon"><g fill="currentColor"><path d="M521 112 L542 97 Q529 79 510 53 Q492 28 466 9 Q440 -10 404 -10 Q367 -10 353 8 Q339 27 339 49 Q339 61 341 72 Q343 84 344 88 L403 319 Q403 319 406 335 Q410 352 410 367 Q410 384 403 395 Q397 407 380 407 Q358 407 333 388 Q308 369 282 339 Q257 309 233 275 Q210 241 192 210 Q175 179 165 158 L129 0 L47 0 L128 380 Q128 380 129 391 Q131 402 131 413 Q131 440 99 440 Q89 440 77 439 Q66 438 66 438 L66 465 L205 476 L227 476 L177 259 L185 259 Q201 287 224 324 Q248 362 279 397 Q310 432 348 455 Q386 479 430 479 Q468 479 482 457 Q496 435 496 408 Q496 389 492 367 Q489 345 487 334 L430 103 Q430 103 429 95 Q428 88 428 79 Q428 60 447 60 Q473 60 491 79 Q510 98 521 112 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(22.6 -14.4) scale(0.028 -0.028)"/><path d="M351 709 L91 -89 L35 -89 L296 709 L351 709 Z" transform="translate(36.46 -14.4) scale(0.028 -0.028)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(47.268 -14.4) scale(0.028 -0.028)"/><path d="M658 225 L62 225 L62 293 L658 293 L658 225 Z" transform="translate(61.128 -14.4) scale(0.028 -0.028)"/><path d="M142 258 Q161 267 192 276 Q224 285 250 287 Q261 287 261 253 Q261 234 253 220 Q245 207 237 207 Q210 207 187 212 Q165 217 139 227 Q123 213 106 192 Q90 172 90 139 Q90 98 118 82 Q147 66 181 66 Q233 66 260 81 Q287 96 309 115 L319 115 Q324 107 327 97 Q331 88 331 77 Q331 49 315 31 Q299 14 273 4 Q248 -6 220 -10 Q192 -14 168 -14 Q131 -14 98 -1 Q66 12 46 38 Q26 65 26 105 Q26 149 48 180 Q71 211 115 243 L115 247 Q93 271 79 293 Q65 315 65 345 Q65 381 83 406 Q102 432 132 448 Q162 465 198 473 Q234 481 268 481 Q306 481 334 474 Q362 468 380 460 L380 446 Q377 424 367 406 Q358 388 334 388 Q311 388 290 395 Q270 403 240 403 Q215 403 186 397 Q158 391 138 376 Q119 361 119 333 Q119 312 126 292 Q133 272 142 258 Z" transform="translate(81.288 -14.4) scale(0.028 -0.028)"/></g></svg></span> (T. H. Chan).
+Confluence's point: the abc line speaks about triples without a common factor only, and 18 of the 21 small-step triples have one.</p>
+
+<h3>The question of Erd&#337;s (problem 938)</h3>
+<p>Erd&#337;s asked whether three <i>neighbours</i> in the list of powerful numbers can be evenly spaced only finitely often.
+W. van Doorn (<a href="https://arxiv.org/abs/2605.06697">arXiv 2605.06697</a>, May 2026) lists 18 such triples below 10<sup>14</sup>, each with exactly one square,
+and conjectures that their number up to n grows like log n.</p>
+<ul>
+<li>Our census finds the same 18 below 10<sup>14</sup>, and <b>346 below 10<sup>19</sup></b>. 38 of them hold no square; the first of those begins at 15,344,450,649,475,200.
+None holds two squares: the only powerful number of the form k&sup2; &minus; 2 below 10<sup>19</sup> is 130,576,327, and its triple is not one of neighbours.</li>
+<li><b>Why so many.</b> If u, v, w is such a triple and k is a number that keeps all three powerful, then ku, kv, kw is evenly spaced and powerful again,
+and it is again a triple of neighbours as long as no other powerful number falls between. That must stop. No square lies between two neighbours, and from that one gets
+<span class="tex" data-say="g squared is at most 4 v" data-tex="g^{2}\le 4v"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-2.08 -34.432 129.6422 45.432" style="display:inline-block;width:3.241em;height:1.136em;vertical-align:-0.275em" role="img" aria-label="g squared is at most 4 v"><g fill="currentColor"><path d="M489 467 L483 416 L396 426 L396 423 Q413 404 422 375 Q432 347 432 321 Q432 276 414 245 Q396 215 367 196 Q338 178 303 168 Q268 159 235 156 Q195 152 178 139 Q162 126 162 112 Q162 94 182 84 Q202 75 233 69 Q265 63 301 55 Q337 48 368 35 Q400 22 420 -1 Q440 -25 440 -64 Q440 -107 412 -143 Q384 -180 329 -202 Q274 -225 194 -225 Q122 -225 79 -207 Q36 -190 17 -162 Q-2 -135 -2 -105 Q-2 -57 35 -27 Q72 2 119 17 L119 21 Q106 29 94 43 Q83 58 83 81 Q83 106 96 121 Q109 136 129 145 Q150 155 170 162 L170 168 Q131 185 102 216 Q73 247 73 304 Q73 356 98 395 Q123 435 166 457 Q210 479 264 479 Q300 479 318 475 Q337 472 355 467 L489 467 Z M368 -101 Q368 -71 343 -52 Q318 -34 281 -23 Q244 -12 206 -5 Q169 1 143 6 Q118 -10 97 -30 Q76 -51 76 -90 Q76 -130 107 -160 Q138 -190 214 -190 Q286 -190 327 -163 Q368 -137 368 -101 Z M343 332 Q343 382 324 415 Q305 449 261 449 Q218 449 190 413 Q162 377 162 304 Q162 252 180 219 Q198 187 241 187 Q291 187 317 229 Q343 271 343 332 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(20.12 -14.4) scale(0.028 -0.028)"/><path d="M650 52 L71 332 L71 342 L650 623 L650 557 L207 337 L650 116 L650 52 Z M650 -106 L71 -106 L71 -38 L650 -38 L650 -106 Z" transform="translate(46.6911 0) scale(0.04 -0.04)"/><path d="M481 158 L379 158 L379 0 L290 0 L290 158 L13 158 L13 221 L318 645 L379 645 L379 227 L481 227 L481 158 Z M290 227 L290 536 L286 536 L68 231 L68 227 L290 227 Z" transform="translate(86.6022 0) scale(0.04 -0.04)"/><path d="M200 476 L222 476 L175 284 Q168 258 160 221 Q153 185 153 151 Q153 112 169 83 Q185 55 231 55 Q282 55 319 79 Q356 104 379 142 Q403 180 414 222 Q426 264 426 299 Q426 325 417 344 Q408 363 395 378 Q383 393 374 407 Q365 421 365 437 Q365 457 376 468 Q387 479 403 479 Q437 479 458 445 Q479 411 479 358 Q479 312 467 261 Q456 211 433 163 Q410 115 376 76 Q342 37 298 14 Q254 -9 200 -9 Q150 -9 122 11 Q94 31 82 64 Q71 97 71 135 Q71 171 78 209 Q85 247 93 278 L113 354 Q115 362 119 378 Q123 394 123 409 Q123 422 118 431 Q113 440 99 440 Q87 440 70 438 Q53 437 53 437 L53 465 L200 476 Z" transform="translate(106.4022 0) scale(0.04 -0.04)"/></g></svg></span> for three neighbours with step g and middle v
+(take r with r&sup2; &le; u &lt; (r + 1)&sup2;: then v &le; (r + 1)&sup2;, so g &le; 2r + 1). A multiple has step kg and middle kv, so
+<span class="tex" data-say="k is at most 4 v over g squared" data-tex="k\le\frac{4v}{g^{2}}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.36 -43.46 102.6742 75.16" style="display:inline-block;width:2.567em;height:1.879em;vertical-align:-0.792em" role="img" aria-label="k is at most 4 v over g squared"><g fill="currentColor"><path d="M256 705 L167 238 L172 238 L328 379 Q339 388 345 397 Q352 406 352 416 Q352 432 338 437 Q325 442 307 442 L310 467 L525 467 L522 442 Q471 441 443 423 Q415 405 390 382 L279 284 L353 112 Q364 87 374 72 Q385 58 407 58 Q433 58 451 75 Q470 93 486 116 L507 102 Q503 95 492 77 Q481 59 463 39 Q445 19 421 4 Q398 -10 369 -10 Q344 -10 328 2 Q312 14 302 32 Q293 50 285 68 L216 235 L158 184 L123 0 L41 0 L159 608 Q159 608 160 618 Q162 628 162 638 Q162 670 127 670 Q118 670 107 669 Q96 668 96 668 L96 694 L234 705 L256 705 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M650 52 L71 332 L71 342 L650 623 L650 557 L207 337 L650 116 L650 52 Z M650 -106 L71 -106 L71 -38 L650 -38 L650 -106 Z" transform="translate(32.4311 0) scale(0.04 -0.04)"/><path d="M481 158 L379 158 L379 0 L290 0 L290 158 L13 158 L13 221 L318 645 L379 645 L379 227 L481 227 L481 158 Z M290 227 L290 536 L286 536 L68 231 L68 227 L290 227 Z" transform="translate(72.3422 -23.4) scale(0.028 -0.028)"/><path d="M200 476 L222 476 L175 284 Q168 258 160 221 Q153 185 153 151 Q153 112 169 83 Q185 55 231 55 Q282 55 319 79 Q356 104 379 142 Q403 180 414 222 Q426 264 426 299 Q426 325 417 344 Q408 363 395 378 Q383 393 374 407 Q365 421 365 437 Q365 457 376 468 Q387 479 403 479 Q437 479 458 445 Q479 411 479 358 Q479 312 467 261 Q456 211 433 163 Q410 115 376 76 Q342 37 298 14 Q254 -9 200 -9 Q150 -9 122 11 Q94 31 82 64 Q71 97 71 135 Q71 171 78 209 Q85 247 93 278 L113 354 Q115 362 119 378 Q123 394 123 409 Q123 422 118 431 Q113 440 99 440 Q87 440 70 438 Q53 437 53 437 L53 465 L200 476 Z" transform="translate(86.2022 -23.4) scale(0.028 -0.028)"/><path d="M489 467 L483 416 L396 426 L396 423 Q413 404 422 375 Q432 347 432 321 Q432 276 414 245 Q396 215 367 196 Q338 178 303 168 Q268 159 235 156 Q195 152 178 139 Q162 126 162 112 Q162 94 182 84 Q202 75 233 69 Q265 63 301 55 Q337 48 368 35 Q400 22 420 -1 Q440 -25 440 -64 Q440 -107 412 -143 Q384 -180 329 -202 Q274 -225 194 -225 Q122 -225 79 -207 Q36 -190 17 -162 Q-2 -135 -2 -105 Q-2 -57 35 -27 Q72 2 119 17 L119 21 Q106 29 94 43 Q83 58 83 81 Q83 106 96 121 Q109 136 129 145 Q150 155 170 162 L170 168 Q131 185 102 216 Q73 247 73 304 Q73 356 98 395 Q123 435 166 457 Q210 479 264 479 Q300 479 318 475 Q337 472 355 467 L489 467 Z M368 -101 Q368 -71 343 -52 Q318 -34 281 -23 Q244 -12 206 -5 Q169 1 143 6 Q118 -10 97 -30 Q76 -51 76 -90 Q76 -130 107 -160 Q138 -190 214 -190 Q286 -190 327 -163 Q368 -137 368 -101 Z M343 332 Q343 382 324 415 Q305 449 261 449 Q218 449 190 413 Q162 377 162 304 Q162 252 180 219 Q198 187 241 187 Q291 187 317 229 Q343 271 343 332 Z" transform="translate(73.2812 23.4) scale(0.028 -0.028)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(87.3652 16.344) scale(0.022 -0.022)"/><rect x="72.3422" y="-11.68" width="27.972" height="2.72"/></g></svg></span>.
+Every triple belongs to a finite family, and a family can be listed in full. In the picture of the steps, a family is a ray that ends at the upper line.</li>
+<li>The 346 triples come from <b>16 seeds</b>. One seed, 284,156,493,508,800; 284,156,493,591,364; 284,156,493,673,928 (step 82,564, about 0.005 of the square root of
+the middle), has <b>exactly 361 members</b>, 272 of them below 10<sup>19</sup>. A second program (<code>tools/powerful_family.c</code>) lists each family by searching
+the interval itself; on every seed it agrees with the census below 10<sup>19</sup>. Families that begin above 10<sup>19</sup> are not known to us.</li>
+<li><b>The tight seed is an abc hit.</b> Without its common factor 4 it reads 3y&sup2;, x&sup2;, 2z&sup2; with x = 8,428,471, y = 4,866,180, z = 5,959,829 and step 20,641, which gives
+<span class="tex" data-say="6 y squared z squared plus 20641 squared equals x to the fourth" data-tex="6y^{2}z^{2}+20641^{2}=x^{4}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.2 -34.46 341.328 45.26" style="display:inline-block;width:8.533em;height:1.131em;vertical-align:-0.270em" role="img" aria-label="6 y squared z squared plus 20641 squared equals x to the fourth"><g fill="currentColor"><path d="M415 646 L417 617 Q347 607 289 572 Q231 537 192 481 Q153 425 140 352 L147 351 Q178 381 208 397 Q238 413 277 413 Q359 413 408 357 Q457 301 457 203 Q457 101 405 44 Q354 -12 259 -12 Q185 -12 137 24 Q90 61 67 122 Q45 184 45 257 Q45 378 92 463 Q140 548 224 595 Q308 642 415 646 Z M370 195 Q370 263 339 309 Q309 355 247 355 Q218 355 192 343 Q167 332 151 306 Q135 280 135 236 Q135 174 149 126 Q163 78 191 50 Q220 23 263 23 Q313 23 341 61 Q370 100 370 195 Z" transform="translate(0 0) scale(0.04 -0.04)"/><path d="M251 325 L275 179 L284 79 L290 79 L405 264 Q423 293 430 313 Q438 333 438 351 Q438 364 426 378 Q414 392 401 408 Q389 424 389 443 Q389 459 400 470 Q411 482 433 482 Q461 482 478 460 Q496 438 496 406 Q496 377 486 343 Q476 309 452 268 Q412 197 370 133 Q328 69 289 15 Q243 -48 205 -101 Q168 -155 133 -187 Q98 -220 60 -220 Q29 -220 6 -201 Q-17 -183 -17 -155 Q-17 -132 -6 -122 Q5 -112 22 -112 Q41 -112 52 -125 Q64 -138 73 -151 Q82 -165 93 -165 Q100 -165 116 -147 Q133 -129 153 -103 Q173 -77 191 -51 Q210 -25 220 -9 L161 343 Q158 366 152 387 Q147 409 133 423 Q119 437 88 437 Q78 437 65 436 Q53 435 53 435 L53 464 L195 475 L210 475 Q221 456 228 437 Q235 418 240 391 Q245 365 251 325 Z" transform="translate(19.8 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(40.8 -14.4) scale(0.028 -0.028)"/><path d="M438 172 L393 0 L13 0 L17 29 L368 395 L368 398 L205 398 Q173 398 156 390 Q139 383 129 365 Q120 347 110 313 L79 313 L115 467 L481 467 L477 440 L126 75 L126 72 L280 72 Q316 72 337 79 Q359 87 374 108 Q389 130 405 172 L438 172 Z" transform="translate(56.26 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(77.38 -14.4) scale(0.028 -0.028)"/><path d="M658 225 L396 225 L396 -40 L324 -40 L324 225 L62 225 L62 293 L324 293 L324 558 L396 558 L396 293 L658 293 L658 225 Z" transform="translate(101.7289 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(139.4178 0) scale(0.04 -0.04)"/><path d="M468 317 Q468 253 455 194 Q443 135 416 89 Q390 43 348 16 Q306 -11 247 -11 Q187 -11 145 15 Q103 42 77 88 Q51 134 39 194 Q27 254 27 320 Q27 415 52 487 Q78 560 127 601 Q177 642 249 642 Q314 642 363 603 Q412 565 440 492 Q468 420 468 317 Z M371 311 Q371 463 339 535 Q308 608 246 608 Q187 608 155 536 Q123 464 123 315 Q123 170 155 97 Q187 25 247 25 Q306 25 338 96 Q371 167 371 311 Z" transform="translate(159.2178 0) scale(0.04 -0.04)"/><path d="M415 646 L417 617 Q347 607 289 572 Q231 537 192 481 Q153 425 140 352 L147 351 Q178 381 208 397 Q238 413 277 413 Q359 413 408 357 Q457 301 457 203 Q457 101 405 44 Q354 -12 259 -12 Q185 -12 137 24 Q90 61 67 122 Q45 184 45 257 Q45 378 92 463 Q140 548 224 595 Q308 642 415 646 Z M370 195 Q370 263 339 309 Q309 355 247 355 Q218 355 192 343 Q167 332 151 306 Q135 280 135 236 Q135 174 149 126 Q163 78 191 50 Q220 23 263 23 Q313 23 341 61 Q370 100 370 195 Z" transform="translate(179.0178 0) scale(0.04 -0.04)"/><path d="M481 158 L379 158 L379 0 L290 0 L290 158 L13 158 L13 221 L318 645 L379 645 L379 227 L481 227 L481 158 Z M290 227 L290 536 L286 536 L68 231 L68 227 L290 227 Z" transform="translate(198.8178 0) scale(0.04 -0.04)"/><path d="M426 0 L80 0 L80 28 Q151 28 180 43 Q209 58 209 95 L209 518 Q209 544 202 555 Q195 567 176 567 Q161 567 129 563 Q97 559 74 551 L74 584 L268 639 L297 639 L297 95 Q297 58 327 43 Q357 28 426 28 L426 0 Z" transform="translate(218.6178 0) scale(0.04 -0.04)"/><path d="M464 160 L432 0 L38 0 L38 34 L190 186 Q240 237 273 278 Q306 320 322 362 Q339 404 339 456 Q339 512 305 545 Q272 579 214 579 Q165 579 130 558 Q96 537 68 481 L44 491 Q67 564 117 604 Q167 644 240 644 Q297 644 340 622 Q383 601 407 562 Q432 524 432 471 Q432 427 413 386 Q395 346 358 303 Q322 260 269 206 L137 81 L137 76 L207 79 L346 79 Q386 79 402 97 Q418 115 435 160 L464 160 Z" transform="translate(236.4178 -14.4) scale(0.028 -0.028)"/><path d="M658 327 L62 327 L62 395 L658 395 L658 327 Z M658 123 L62 123 L62 190 L658 190 L658 123 Z" transform="translate(262.9889 0) scale(0.04 -0.04)"/><path d="M315 298 L364 382 Q384 418 415 448 Q446 479 490 479 Q519 479 529 467 Q540 456 540 435 Q540 417 527 402 Q514 388 494 388 Q482 388 467 393 Q452 398 442 398 Q425 398 413 387 Q401 377 388 356 L327 259 L348 191 Q369 122 386 92 Q404 62 427 62 Q447 62 463 76 Q479 91 499 118 L520 102 Q506 80 486 54 Q467 28 441 9 Q415 -10 381 -10 Q347 -10 328 17 Q310 44 299 93 L274 194 L270 194 L206 90 Q182 51 154 21 Q126 -9 81 -9 Q49 -9 36 6 Q23 21 23 40 Q23 55 33 68 Q44 82 62 82 Q79 82 95 75 Q112 69 125 69 Q127 69 134 71 Q141 74 154 86 Q167 98 186 126 L258 231 L230 322 Q217 364 204 388 Q191 412 172 422 Q153 433 120 432 Q108 432 98 430 Q89 429 89 429 L89 459 L228 475 L243 475 Q261 454 275 422 Q290 390 300 349 L312 298 L315 298 Z" transform="translate(302.9 0) scale(0.04 -0.04)"/><path d="M481 158 L379 158 L379 0 L290 0 L290 158 L13 158 L13 221 L318 645 L379 645 L379 227 L481 227 L481 158 Z M290 227 L290 536 L286 536 L68 231 L68 227 L290 227 Z" transform="translate(325.66 -14.4) scale(0.028 -0.028)"/></g></svg></span>:
+three terms without a common factor whose distinct primes multiply to far less than the largest term (quality 1.135).</li>
+<li><b>Our reading, not a theorem:</b> a seed whose step is a small part of the square root of its middle gives many triples, so the count is carried by rare tight seeds
+and need not follow a plain logarithm. The number of seeds might.</li>
+</ul>
+
+<h3>Sources</h3>
+<p>The paper, its tables and its Lean scope page were read by us in a local copy of openai/math at 25d68c071. The arXiv paper and the OEIS entries
+(A118896, A060355, A395235) were read for us by a web reader on 23 December 2026; the Erd&#337;s problems site refused that reader, so problem 938 is quoted from the arXiv paper.
+Everything on this page is computed by the tools named above. Nothing here is a peer-reviewed mathematical claim.</p>
+</div>
+</div>
+<div id="err"></div>
+<script>
+"use strict";
+const DATA = {"rev":"25d68c071","bound":19,"count":"6869227848","pairs1":["8","288","675","9800","12167","235224","332928","465124","1825200","11309768","384199200","592192224","4931691075","5425069447","13051463048","221322261600","443365544448","865363202000","8192480787000","11968683934831","13325427460800","15061377048200","28821995554247","48689748233307","511643454094368","1558709801289000","17050177433963583","17380816062160328","36005300067391875","208241673295152024","590436102659356800","1402766523033033600","1610006506595061124"],"pairs2":["25","70225","130576327","189750625","512706121225","13837575261123","99612037019889","1385331749802025","3743165875258953025"],"t1":[{"n":"8","a":"1","b":2,"c":"3","d":1,"p":"7","reach":true},{"n":"288","a":"6","b":2,"c":"17","d":1,"p":"7","reach":true},{"n":"9800","a":"35","b":2,"c":"99","d":1,"p":"41","reach":true},{"n":"235224","a":"33","b":6,"c":"485","d":1,"p":"71","reach":true},{"n":"332928","a":"204","b":2,"c":"577","d":1,"p":"7","reach":true},{"n":"465124","a":"682","b":1,"c":"61","d":5,"p":"3","reach":true},{"n":"1825200","a":"260","b":3,"c":"1351","d":1,"p":"1153","reach":true},{"n":"11309768","a":"1189","b":2,"c":"3363","d":1,"p":"7","reach":true},{"n":"384199200","a":"6930","b":2,"c":"19601","d":1,"p":"23","reach":true},{"n":"592192224","a":"78","b":46,"c":"24335","d":1,"p":"7","reach":true},{"n":"13051463048","a":"40391","b":2,"c":"114243","d":1,"p":"7","reach":true},{"n":"221322261600","a":"32010","b":6,"c":"470449","d":1,"p":"2713","reach":true},{"n":"443365544448","a":"235416","b":2,"c":"665857","d":1,"p":"7","reach":true},{"n":"865363202000","a":"83204","b":5,"c":"930249","d":1,"p":"37591","reach":true},{"n":"8192480787000","a":"321","b":430,"c":"2862251","d":1,"p":"151","reach":true},{"n":"13325427460800","a":"702520","b":3,"c":"3650401","d":1,"p":"13325427460799","reach":true},{"n":"15061377048200","a":"1372105","b":2,"c":"3880899","d":1,"p":"103","reach":true},{"n":"511643454094368","a":"7997214","b":2,"c":"22619537","d":1,"p":"239","reach":true},{"n":"1558709801289000","a":"1248483","b":10,"c":"39480499","d":1,"p":"1151","reach":true},{"n":"17380816062160328","a":"46611179","b":2,"c":"131836323","d":1,"p":"47","reach":true},{"n":"208241673295152024","a":"31049667","b":6,"c":"456335045","d":1,"p":"208241673295152023","reach":true},{"n":"590436102659356800","a":"271669860","b":2,"c":"768398401","d":1,"p":"41","reach":true},{"n":"1402766523033033600","a":"3796260","b":46,"c":"1184384449","d":1,"p":"41","reach":true},{"n":"1610006506595061124","a":"1268860318","b":1,"c":"113490317","d":5,"p":"3","reach":true},{"n":"20057446674355970888","a":"1583407981","b":2,"c":"4478554083","d":1,"p":"7","reach":false},{"n":"97286307456665386800","a":"1898208780","b":3,"c":"9863382151","d":1,"p":"23","reach":false},{"n":"117725514040791821024","a":"207130114","b":14,"c":"10850138895","d":1,"p":"6291487","reach":false},{"n":"161461422688535037152","a":"388918","b":1022,"c":"29527189","d":57,"p":"75659","reach":false},{"n":"681362750825443653408","a":"9228778026","b":2,"c":"26102926097","d":1,"p":"7","reach":false},{"n":"23146276081390728245000","a":"53789260175","b":2,"c":"152139002499","d":1,"p":"424577","reach":false},{"n":"195934173919840627286400","a":"30118144980","b":6,"c":"442644523201","d":1,"p":"370385962041286630031","reach":false},{"n":"786292024016459316676608","a":"313506783024","b":2,"c":"886731088897","d":1,"p":"7","reach":false},{"n":"2995413885506232668808000","a":"154800875592","b":5,"c":"1730726404001","d":1,"p":"28591","reach":false},{"n":"26710782540478226038759688","a":"1827251437969","b":2,"c":"5168247530883","d":1,"p":"7","reach":false},{"n":"710268068052224243856403200","a":"5128959421040","b":3,"c":"26650854921601","d":1,"p":"530641","reach":false},{"n":"907380314352243226001152800","a":"10650001844790","b":2,"c":"30122754096401","d":1,"p":"41","reach":false},{"n":"3322829710916250618861165024","a":"184763974122","b":46,"c":"57643991108495","d":1,"p":"53719847633183","reach":false},{"n":"9482766332091483269809558224","a":"1011902298628","b":21,"c":"97379496466615","d":1,"p":"1319","reach":false},{"n":"30824219905435791458000435528","a":"62072759630771","b":2,"c":"175568277047523","d":1,"p":"7","reach":false},{"n":"184354072372621964859224505624","a":"29214569580933","b":6,"c":"429364731169925","d":1,"p":"8039","reach":false},{"n":"1047116096470464666346013655168","a":"361786555939836","b":2,"c":"1023286908188737","d":1,"p":"7","reach":false},{"n":"2130548494946799848717665989136","a":"1459639851109444","b":1,"c":"20824391977457","d":17,"p":"5","reach":false},{"n":"5572961543154964861345352253124","a":"2360712083917682","b":1,"c":"211148507797805","d":5,"p":"3","reach":false},{"n":"9718304978537581699085289156000","a":"98581463666034","b":10,"c":"3117419602578001","d":1,"p":"6449","reach":false},{"n":"35571123060090362864306463840200","a":"2108646576008245","b":2,"c":"5964153172084899","d":1,"p":"2297","reach":false},{"n":"1208371067946601872720073756911648","a":"12290092900109634","b":2,"c":"34761632124320657","d":1,"p":"7","reach":false}],"t2":[{"n":"25","a":"5","b":1,"c":"1","d":3,"p":"23","reach":true},{"n":"70225","a":"265","b":1,"c":"51","d":3,"p":"70223","reach":true},{"n":"130576327","a":"617","b":7,"c":"11427","d":1,"p":"11","reach":true},{"n":"189750625","a":"13775","b":1,"c":"2651","d":3,"p":"189750623","reach":true},{"n":"512706121225","a":"716035","b":1,"c":"137801","d":3,"p":"632353","reach":true},{"n":"13837575261123","a":"715893","b":3,"c":"332717","d":5,"p":"13837575261121","reach":true},{"n":"99612037019889","a":"9980583","b":1,"c":"273569","d":11,"p":"7","reach":true},{"n":"1385331749802025","a":"37220045","b":1,"c":"7163001","d":3,"p":"47","reach":true},{"n":"3743165875258953025","a":"1934726305","b":1,"c":"372338251","d":3,"p":"983","reach":true},{"n":"10114032809617941274225","a":"100568547815","b":1,"c":"19354426051","d":3,"p":"10114032809617941274223","reach":false},{"n":"8905398244301708746029223","a":"161131189369","b":7,"c":"2984191388685","d":1,"p":"103","reach":false},{"n":"27328112908421802064005625","a":"5227629760075","b":1,"c":"1006057816401","d":3,"p":"12155929","reach":false},{"n":"73840550964522899559001927225","a":"271736178976085","b":1,"c":"52295652026801","d":3,"p":"44687","reach":false},{"n":"199517141378027966186621143359025","a":"14125053676996345","b":1,"c":"2718367847577251","d":3,"p":"114553","reach":false},{"n":"539095242162880600113350770354161025","a":"734231055024833855","b":1,"c":"141302832421990251","d":3,"p":"23","reach":false}],"aps":[{"m":1,"d":24,"prim":true},{"m":4,"d":96,"prim":false},{"m":8,"d":28,"prim":false},{"m":16,"d":56,"prim":false},{"m":16,"d":92,"prim":false},{"m":25,"d":100,"prim":false},{"m":36,"d":36,"prim":false},{"m":72,"d":28,"prim":false},{"m":72,"d":36,"prim":false},{"m":72,"d":72,"prim":false},{"m":81,"d":44,"prim":true},{"m":144,"d":56,"prim":false},{"m":144,"d":72,"prim":false},{"m":169,"d":87,"prim":true},{"m":256,"d":68,"prim":false},{"m":343,"d":49,"prim":false},{"m":392,"d":92,"prim":false},{"m":800,"d":100,"prim":false},{"m":1728,"d":36,"prim":false},{"m":3456,"d":72,"prim":false},{"m":5324,"d":76,"prim":false}],"seeds":[{"u":"1728","v":"1764","w":"1800","g":36,"rho":0.85714,"ks":[1,4],"kmax":5,"tested":6},{"u":"729000","v":"729316","w":"729632","g":316,"rho":0.37002,"ks":[1,2,4,16],"kmax":29,"tested":10},{"u":"149022674775","v":"149022848000","w":"149023021225","g":173225,"rho":0.44873,"ks":[1],"kmax":19,"tested":8},{"u":"260102040004","v":"260102223752","w":"260102407500","g":183748,"rho":0.36029,"ks":[1,4],"kmax":30,"tested":10},{"u":"348796224200","v":"348796548100","w":"348796872000","g":323900,"rho":0.54843,"ks":[1,2,4],"kmax":13,"tested":8},{"u":"1206916971500","v":"1206917268552","w":"1206917565604","g":297052,"rho":0.27039,"ks":[1,2,4,9,18,50],"kmax":54,"tested":14},{"u":"265887367432064","v":"265887397050916","w":"265887426669768","g":29618852,"rho":1.81643,"ks":[1],"kmax":1,"tested":3},{"u":"284156493508800","v":"284156493591364","w":"284156493673928","g":82564,"rho":0.0049,"ks":[1,2,4,8,9,16,18,25,27,32,36,49,50,54,64,81,98,100,108,121,128,144,162,169,196,200,216,225,242,243,250,256,289,324,338,343,361,392,400,432,441,450,484,486,512,529,578,625,675,676,686,722,729,784,800,841,864,882,900,968,972,1024,1058,1089,1156,1250,1296,1323,1350,1352,1369,1372,1444,1458,1521,1568,1600,1681,1682,1728,1764,1849,1936,2048,2116,2178,2197,2250,2312,2401,2500,2601,2662,2700,2704,2738,2744,2809,2888,2916,3025,3087,3136,3200,3249,3267,3362,3364,3456,3481,3600,3698,3721,3872,3888,3969,4096,4225,4232,4356,4394,4489,4563,4624,4761,4802,5000,5041,5202,5292,5329,5400,5408,5476,5618,5625,5776,5929,6050,6075,6084,6174,6241,6250,6272,6400,6498,6534,6728,6750,6889,6912,6962,7056,7225,7396,7442,7569,7744,7803,7921,7938,8281,8450,8978,9248,9409,9604,9801,10000,10082,10201,10404,10658,10800,10816,10976,11236,11250,11449,11552,11664,11858,11881,11907,12100,12150,12250,12321,12348,12482,12544,12800,13068,13225,13448,13456,13689,13778,13924,14161,14283,14450,14641,14884,15129,15138,15488,15842,15876,16129,16384,16562,16641,16875,16900,16928,17161,17424,17689,17956,18252,18496,18818,19208,19321,19602,20000,20164,20402,21218,21316,21600,21609,21632,21904,22201,22472,22500,22898,23104,23409,23716,23762,24200,24642,24964,25088,25538,25600,26136,26450,27225,27556,27648,27848,27889,28322,28900,29282,29584,29768,30258,30276,30976,31329,31684,32761,33282,33489,33800,34225,35378,35721,35912,36992,38416,38642,38809,39204,39601,40000,40328,40401,40804,40898,41616,42025,42849,43264,44944,45369,45796,46225,47524,48400,48841,49284,49729,50176,52441,52900,53361,54756,55696,56644,58081,58564,62001,63504,64009,65025,66049,66564,67081,67600,68644,70756,71289,71824,72361,73441,73984,74529,76729,77284,80656,83521,84681,86436,90000,90601,92416,93025,94864,97969,99856,100489,103041,104329,105625,108900,110889,115600,117649,121104,121801,123201,123904,125316,126736,142884,152881,153664,155236,156816,157609,159201,160000,161604,165649],"kmax":166738,"tested":1021},{"u":"5192127333376000","v":"5192127374990724","w":"5192127416605448","g":41614724,"rho":0.57753,"ks":[1,4],"kmax":11,"tested":5},{"u":"9706593919559525","v":"9706593942114304","w":"9706593964669083","g":22554779,"rho":0.22893,"ks":[1,9,25],"kmax":76,"tested":13},{"u":"20405997355401216","v":"20405997363591844","w":"20405997371782472","g":8190628,"rho":0.05734,"ks":[1,2,4,8,9,18,25,27,32,36,50,54,72,81,98,100,108,162,200,225,242,289,529,625,729,900],"kmax":1216,"tested":75},{"u":"47332639474271649","v":"47332639561678848","w":"47332639649086047","g":87407199,"rho":0.40176,"ks":[3],"kmax":24,"tested":11},{"u":"142435066921358436","v":"142435066952211912","w":"142435066983065388","g":30853476,"rho":0.08175,"ks":[1,2,3,4,6,8,9,12,16,18,24,25,27,32,36,48,50,54,64,72,75,100,108,121,144,162,200,242,288],"kmax":598,"tested":70},{"u":"207390500260505100","v":"207390500321481000","w":"207390500382456900","g":60975900,"rho":0.13389,"ks":[2,5,6,10,18,45],"kmax":223,"tested":54},{"u":"396476230691699464","v":"396476231534379396","w":"396476232377059328","g":842679932,"rho":1.3383,"ks":[1],"kmax":2,"tested":3},{"u":"5794300244500831368","v":"5794300246592137284","w":"5794300248683443200","g":2091305916,"rho":0.86879,"ks":[1],"kmax":5,"tested":6}],"steps":[[1.398,1.38,10],[1.556,1.447,8],[1.857,1.556,8],[1.857,1.748,8],[2.0,1.447,8],[2.0,1.982,8],[2.033,1.556,8],[2.033,1.964,8],[2.097,1.643,10],[2.097,2.0,8],[2.158,1.857,8],[2.301,1.748,8],[2.334,1.857,8],[2.408,1.94,10],[2.511,1.833,8],[2.593,1.69,8],[2.685,1.964,8],[2.954,2.0,8],[3.548,1.857,0],[3.724,2.033,0],[3.732,1.881,0],[4.033,2.182,0],[5.22,2.56,0],[5.478,2.805,2],[5.668,3.135,2],[5.822,3.162,0],[6.213,3.149,2],[6.766,3.403,0],[6.817,3.454,0],[6.873,3.699,0],[7.118,3.755,0],[7.261,3.898,0],[7.294,3.931,0],[7.342,3.819,0],[7.447,3.958,0],[7.518,3.527,0],[7.643,4.12,0],[7.808,3.874,0],[7.819,3.828,0],[8.109,4.175,0],[8.116,4.359,2],[8.12,4.129,0],[8.345,4.317,0],[8.41,4.476,0],[8.421,4.43,0],[8.472,4.481,0],[8.646,4.619,0],[8.799,4.335,0],[9.1,4.636,0],[9.401,4.937,0],[9.941,4.266,0],[10.242,4.567,0],[10.543,4.868,0],[10.844,5.169,0],[10.867,5.442,0],[10.895,5.22,0],[11.145,5.47,0],[11.196,5.521,0],[11.339,5.664,0],[11.372,5.697,0],[11.446,5.771,0],[11.461,5.885,0],[11.497,5.822,0],[11.631,5.956,0],[11.64,5.965,0],[11.673,5.998,0],[11.691,6.124,0],[11.716,5.565,0],[11.747,6.072,0],[11.775,5.841,0],[11.798,6.123,0],[11.849,6.174,0],[11.872,5.938,0],[11.932,6.257,0],[11.936,6.246,0],[11.941,6.266,0],[12.076,6.142,0],[12.127,6.193,0],[12.242,6.209,0],[12.287,6.353,0],[12.318,6.167,0],[12.369,6.218,0],[12.377,6.443,0],[12.446,6.414,0],[12.497,6.465,0],[12.543,6.51,0],[12.619,6.468,0],[12.67,6.519,0],[12.813,6.662,0],[12.847,6.696,0],[12.985,6.376,0],[13.163,6.671,0],[13.227,6.721,0],[13.286,6.677,0],[13.357,6.86,0],[13.464,6.972,0],[13.48,6.871,0],[13.513,6.904,0],[13.527,6.977,2],[13.528,7.022,0],[13.587,6.978,0],[13.638,7.029,0],[13.772,7.163,0],[13.814,7.205,0],[14.74,7.582,2],[15.545,7.674,0],[15.708,8.084,0],[15.966,8.138,0],[16.016,7.92,0],[16.147,8.276,0],[16.311,6.774,0],[16.55,7.014,0],[16.589,7.955,0],[16.618,8.522,0],[16.664,8.572,0],[16.67,8.573,0],[16.675,7.942,0],[16.807,8.519,0],[16.89,8.256,0],[16.913,7.376,0],[17.108,8.82,0],[17.153,7.616,0],[17.191,8.557,0],[17.214,7.677,0],[17.265,7.728,0],[17.277,8.544,0],[17.317,7.785,0],[17.418,8.785,0],[17.436,7.9,0],[17.449,8.816,0],[17.454,7.917,0],[17.492,8.858,0],[17.505,7.968,0],[17.514,8.117,0],[17.515,7.978,0],[17.542,8.005,0],[17.543,8.91,0],[17.578,8.041,0],[17.578,8.845,0],[17.629,8.896,0],[17.677,9.043,0],[17.709,8.172,0],[17.737,8.201,0],[17.742,8.205,0],[17.754,9.021,0],[17.755,8.218,0],[17.76,8.223,0],[17.793,9.159,0],[17.793,8.257,0],[17.794,8.262,0],[17.798,8.261,0],[17.816,8.279,0],[17.843,8.306,0],[17.844,9.211,0],[17.867,8.33,0],[17.876,8.339,0],[17.879,9.146,0],[17.899,9.227,0],[17.919,8.387,0],[17.937,8.4,0],[17.948,8.412,0],[17.982,8.445,0],[18.0,8.604,0],[18.001,8.464,0],[18.037,9.303,0],[18.038,8.502,0],[18.055,9.322,0],[18.056,8.519,0],[18.061,8.524,0],[18.094,8.558,0],[18.099,8.562,0],[18.107,8.57,0],[18.116,8.719,0],[18.117,8.58,0],[18.144,8.607,0],[18.145,8.608,0],[18.168,8.631,0],[18.18,8.643,0],[18.193,8.656,0],[18.207,9.404,2],[18.219,8.683,0],[18.22,8.688,0],[18.241,8.704,0],[18.271,8.734,0],[18.271,8.739,0],[18.281,8.744,0],[18.29,8.753,0],[18.311,8.774,0],[18.339,8.803,0],[18.344,8.808,0],[18.357,8.82,0],[18.362,8.825,0],[18.367,8.83,0],[18.381,8.844,0],[18.387,8.85,0],[18.391,8.854,0],[18.393,8.996,0],[18.394,8.857,0],[18.395,8.859,0],[18.396,8.864,0],[18.397,8.861,0],[18.4,8.863,0],[18.407,9.01,0],[18.408,8.871,0],[18.409,8.872,0],[18.414,8.877,0],[18.417,9.021,0],[18.418,8.881,0],[18.42,8.883,0],[18.432,8.896,0],[18.442,8.906,0],[18.445,8.908,0],[18.446,8.909,0],[18.459,8.922,0],[18.468,9.072,0],[18.469,8.932,0],[18.478,8.941,0],[18.479,8.942,0],[18.481,8.944,0],[18.49,9.419,0],[18.493,8.961,0],[18.493,8.956,0],[18.496,8.959,0],[18.521,8.989,0],[18.532,8.995,0],[18.538,9.141,0],[18.539,9.002,0],[18.539,9.002,0],[18.55,9.014,0],[18.56,9.023,0],[18.567,9.031,0],[18.572,9.035,0],[18.584,9.047,0],[18.591,9.054,0],[18.594,9.057,0],[18.602,9.206,0],[18.603,9.066,0],[18.612,9.075,0],[18.618,9.086,0],[18.624,9.087,0],[18.633,9.096,0],[18.64,9.529,0],[18.64,9.104,0],[18.644,9.248,0],[18.645,9.109,0],[18.647,9.11,0],[18.647,9.111,0],[18.658,9.121,0],[18.663,9.126,0],[18.679,9.142,0],[18.688,9.151,0],[18.692,9.155,0],[18.695,9.299,0],[18.696,9.16,0],[18.697,9.165,0],[18.698,9.162,0],[18.701,9.164,0],[18.708,9.311,0],[18.709,9.172,0],[18.71,9.173,0],[18.714,9.177,0],[18.715,9.183,0],[18.718,9.322,0],[18.719,9.182,0],[18.721,9.184,0],[18.727,9.19,0],[18.733,9.197,0],[18.743,9.207,0],[18.746,9.209,0],[18.747,9.21,0],[18.748,9.211,0],[18.748,9.217,0],[18.75,9.213,0],[18.752,9.215,0],[18.76,9.223,0],[18.764,9.227,0],[18.769,9.373,0],[18.77,9.234,0],[18.772,9.235,0],[18.776,9.24,0],[18.778,9.242,0],[18.779,9.242,0],[18.782,9.245,0],[18.794,9.262,0],[18.795,9.258,0],[18.797,9.26,0],[18.81,9.273,0],[18.812,9.275,0],[18.82,9.424,0],[18.821,9.285,0],[18.822,9.29,0],[18.83,9.294,0],[18.833,9.296,0],[18.834,9.297,0],[18.839,9.442,0],[18.839,9.302,0],[18.84,9.303,0],[18.84,9.303,0],[18.841,9.304,0],[18.843,9.306,0],[18.844,9.18,0],[18.845,9.449,0],[18.845,9.309,0],[18.846,9.309,0],[18.851,9.315,0],[18.856,9.32,0],[18.867,9.33,0],[18.867,9.471,0],[18.868,9.331,0],[18.868,9.332,0],[18.873,9.336,0],[18.873,9.341,0],[18.878,9.341,0],[18.883,9.346,0],[18.884,9.347,0],[18.885,9.348,0],[18.891,9.354,0],[18.892,9.355,0],[18.897,9.361,0],[18.903,9.366,0],[18.903,9.507,0],[18.904,9.367,0],[18.909,9.373,0],[18.909,9.373,0],[18.912,9.515,0],[18.913,9.376,0],[18.919,9.387,0],[18.92,9.383,0],[18.922,9.385,0],[18.928,9.391,0],[18.93,9.393,0],[18.934,9.398,0],[18.936,9.399,0],[18.94,9.403,0],[18.941,9.405,0],[18.945,9.549,0],[18.946,9.41,0],[18.948,9.411,0],[18.948,9.412,0],[18.954,9.558,0],[18.955,9.419,0],[18.959,9.422,0],[18.959,9.422,0],[18.962,9.425,0],[18.963,9.567,0],[18.964,9.427,0],[18.969,9.432,0],[18.973,9.436,0],[18.974,9.437,0],[18.976,9.439,0],[18.98,9.443,0],[18.982,9.445,0],[18.983,9.446,0],[18.989,9.452,0],[18.989,9.452,0],[18.993,9.456,0],[18.995,9.598,0],[18.996,9.459,0],[18.996,9.6,0],[18.997,9.46,0],[18.998,9.461,0],[18.998,9.466,0],[19.0,9.463,0]],"e938":{"total":449,"below":346,"nosq_below":38}};
+const $ = id => document.getElementById(id);
+const canvas = $("c"), ov = $("ov"), octx = ov.getContext("2d"), panel = $("panel");
+const REDUCE = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function fail(msg) { const e = $("err"); e.textContent = msg; e.style.display = "block"; }
+window.addEventListener("error", e => fail("Error: " + e.message));
+
+/* ---------- the arithmetic (no drawing) ---------- */
+function grp(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+const SUP = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079";
+function p10(e) { return "10" + String(e).split("").map(ch => SUP[+ch]).join(""); }
+function factorSmall(n) {                       // n a Number below 2^53; returns [[prime, exponent], ...]
+  const f = []; let m = n;
+  for (let p = 2; p * p <= m; p += (p === 2 ? 1 : 2)) {
+    if (m % p === 0) { let e = 0; while (m % p === 0) { m /= p; e++; } f.push([p, e]); }
+  }
+  if (m > 1) f.push([m, 1]);
+  return f;
+}
+function isPowerfulF(f) { return f.every(pe => pe[1] >= 2); }
+function fhtml(f) {
+  if (!f.length) return "1";
+  return f.map(pe => pe[1] === 1 ? '<span class="bad">' + grp(pe[0]) + "</span>" : grp(pe[0]) + "<sup>" + pe[1] + "</sup>").join(" &middot; ");
+}
+function ab(a, b) {                              // a^2 b^3 as text, from the table's a and b
+  const A = (a === "1" || a === 1) ? "" : grp(a) + "<sup>2</sup>", B = (b === 1) ? "" : grp(b) + "<sup>3</sup>";
+  return (A && B) ? A + " &middot; " + B : (A || B || "1");
+}
+function log10big(s) { return s.length - 1 + Math.log10(Number(s.slice(0, 15)) / Math.pow(10, Math.min(14, s.length - 1))); }
+function gcdBig(a, b) { while (b) { const t = a % b; a = b; b = t; } return a; }
+
+/* ---------- the sky: every powerful number up to NV on a spiral, one turn per square root ---------- */
+const NV = 1e10;
+function hsv(h, s, v) {
+  const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  return [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6];
+}
+function buildSky() {
+  const B = Math.floor(Math.cbrt(NV) + 1e-9);
+  const sf = new Uint8Array(B + 1).fill(1); sf[0] = 0;
+  for (let p = 2; p * p <= B; p++) for (let m = p * p; m <= B; m += p * p) sf[m] = 0;
+  const amaxOf = b => { let a = Math.floor(Math.sqrt(NV / (b * b * b))); while (a * a * b * b * b > NV) a--; return a; };
+  let cnt = 0; for (let b = 1; b <= B; b++) if (sf[b]) cnt += amaxOf(b);
+  const P = new Float32Array(cnt * 3), C = new Float32Array(cnt * 3), S = new Float32Array(cnt), F = new Uint16Array(cnt), css = [];
+  let i = 0, bi = 0, last = 1;
+  for (let b = 1; b <= B; b++) {
+    if (!sf[b]) continue;
+    const rb = b * Math.sqrt(b), amax = amaxOf(b), z = -Math.log(b);
+    const col = b === 1 ? [1.0, 0.86, 0.55] : hsv((0.52 + bi * 0.618034) % 1, 0.72, 1.0);
+    css.push("rgb(" + Math.round(col[0] * 255) + "," + Math.round(col[1] * 255) + "," + Math.round(col[2] * 255) + ")");
+    for (let a = 1; a <= amax; a++) {
+      const r = a * rb, th = 2 * Math.PI * (r - Math.floor(r));
+      P[3 * i] = r * Math.cos(th); P[3 * i + 1] = r * Math.sin(th); P[3 * i + 2] = z;
+      C[3 * i] = col[0]; C[3 * i + 1] = col[1]; C[3 * i + 2] = col[2]; S[i] = b === 1 ? 1.0 : 0.85; F[i] = bi; i++;
+    }
+    bi++; last = b;
+  }
+  return { P: P, C: C, S: S, F: F, css: css, n: cnt, sq: amaxOf(1), arms: bi, lastB: last };
+}
+function spot(m) { const r = Math.sqrt(m), th = 2 * Math.PI * (r - Math.floor(r)); return [r * Math.cos(th), r * Math.sin(th)]; }
+const SKY = buildSky();
+const PAIRS = [];                                 // powerful numbers 1 or 2 apart, inside the sky
+DATA.pairs1.forEach(s => { const n = Number(s); if (n + 2 <= NV) PAIRS.push({ n: n, k: 1 }); });
+DATA.pairs2.forEach(s => { const n = Number(s); if (n + 2 <= NV) PAIRS.push({ n: n, k: 2 }); });
+PAIRS.sort((x, y) => x.n - y.n);
+
+/* ---------- the two tables, and the families of evenly spaced neighbours ---------- */
+const LADDER = DATA.t1.map(r => Object.assign({ k: 1 }, r)).concat(DATA.t2.map(r => Object.assign({ k: 2 }, r)))
+  .map(r => Object.assign(r, { lg: log10big(r.n) })).sort((x, y) => x.lg - y.lg);
+const FAM = [];                                   // every member of every family
+DATA.seeds.forEach((s, si) => {
+  const v = BigInt(s.v), w = BigInt(s.w), g = BigInt(s.g), top = 10n ** BigInt(DATA.bound);
+  s.lv = log10big(s.v); s.lg = Math.log10(s.g); s.lw = log10big(s.w);
+  s.ks.forEach(k => { const K = BigInt(k);
+    FAM.push({ si: si, k: k, lx: log10big((v * K).toString()), ly: log10big((g * K).toString()), lw: log10big((w * K).toString()),
+               above: w * K > top, prim: gcdBig(v * K, g * K) === 1n }); });
+});
+const TRIPLES = FAM.slice().sort((x, y) => x.lw - y.lw);
+const BIG = DATA.seeds.reduce((best, s, i) => s.ks.length > DATA.seeds[best].ks.length ? i : best, 0);
+const OTHERS = DATA.steps.filter(p => !(p[2] & 8));                       // evenly spaced, not neighbours
+const COUNT = { nb: FAM.filter(p => !p.above).length, above: FAM.filter(p => p.above).length, others: OTHERS.length,
+                prim: OTHERS.filter(p => p[2] & 2).length + FAM.filter(p => p.prim && !p.above).length };
+$("nCount").textContent = grp(DATA.count);
+
+/* ---------- camera ---------- */
+const FOV = 40 * Math.PI / 180, FK = 1 / Math.tan(FOV / 2), RSKY = Math.sqrt(NV);
+let W = 0, H = 0, DPR = 1, FR = { l: 0, t: 0, r: 200, b: 200 };
+const cam = { tx: 0, ty: 0, dist: RSKY * 3.8, yaw: 0, pitch: 0, lift: 0 };
+let fly = null, tilt = false, spin = 0;
+function homeDist() { return RSKY * (H / 2 * FK) / (0.46 * Math.min(FR.r - FR.l, FR.b - FR.t)); }
+function offsets() { return [((FR.l + FR.r) / 2 - W / 2) / (W / 2), -((FR.t + FR.b) / 2 - H / 2) / (H / 2)]; }
+function flyTo(tx, ty, dist, ms) {
+  if (REDUCE || ms === 0) { cam.tx = tx; cam.ty = ty; cam.dist = dist; fly = null; return; }
+  const a = [cam.tx, cam.ty, cam.dist], b = [tx, ty, dist], far = Math.hypot(tx - a[0], ty - a[1]);
+  if (Math.abs(Math.log(dist / a[2])) < 0.7 && far > 2 * a[2]) {          // same height, far apart: rise, cross, come down
+    const mid = [(a[0] + tx) / 2, (a[1] + ty) / 2, Math.min(homeDist(), Math.max(dist, a[2], far) * 1.5)];
+    fly = { legs: [{ a: a, b: mid, ms: ms * 0.5 }, { a: mid, b: b, ms: ms * 0.6 }], i: 0, t0: performance.now() };
+  } else fly = { legs: [{ a: a, b: b, ms: ms }], i: 0, t0: performance.now() };
+}
+function flyStep(now) {
+  if (!fly) return;
+  const L = fly.legs[fly.i], u = Math.min(1, (now - fly.t0) / L.ms), s = u * u * (3 - 2 * u);
+  const d = Math.exp(Math.log(L.a[2]) + (Math.log(L.b[2]) - Math.log(L.a[2])) * s);
+  const f = Math.abs(L.b[2] - L.a[2]) < 1e-9 ? s : (d - L.a[2]) / (L.b[2] - L.a[2]);   // the place flown to keeps its spot on the screen
+  cam.tx = L.a[0] + (L.b[0] - L.a[0]) * f; cam.ty = L.a[1] + (L.b[1] - L.a[1]) * f; cam.dist = d;
+  if (u >= 1) { fly.i++; fly.t0 = now; if (fly.i >= fly.legs.length) fly = null; }
+}
+function matrix() {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const near = cam.dist * 0.02, far = cam.dist * 30, asp = W / H, A = (far + near) / (near - far), Bz = 2 * far * near / (near - far), d = cam.dist;
+  // world (relative to the target) -> turn about z -> tip about x -> step back by d; then shift to the middle of the free part of the screen
+  const r0 = [FK / asp * cy, FK / asp * sy, 0, 0];
+  const r1 = [-FK * cp * sy, FK * cp * cy, FK * sp, 0];
+  const r2 = [A * sp * sy, -A * sp * cy, A * cp, -A * d + Bz];
+  const r3 = [-sp * sy, sp * cy, -cp, d];
+  const o = offsets();
+  for (let i = 0; i < 4; i++) { r0[i] += o[0] * r3[i]; r1[i] += o[1] * r3[i]; }
+  const m = new Float32Array([r0[0], r1[0], r2[0], r3[0], r0[1], r1[1], r2[1], r3[1], r0[2], r1[2], r2[2], r3[2], r0[3], r1[3], r2[3], r3[3]]);
+  const proj = (x, y, z) => {
+    const X = x - cam.tx, Y = y - cam.ty, cw = r3[0] * X + r3[1] * Y + r3[2] * z + r3[3];
+    return [((r0[0] * X + r0[1] * Y + r0[2] * z + r0[3]) / cw * 0.5 + 0.5) * W, (1 - ((r1[0] * X + r1[1] * Y + r1[2] * z + r1[3]) / cw * 0.5 + 0.5)) * H, cw];
+  };
+  return { m: m, proj: proj, ppu: H / 2 * FK / d, r0: r0, r1: r1, r3: r3 };
+}
+function liftNow() { return cam.lift * Math.min(1, Math.max(0, (cam.dist - 300) / 2700)) * cam.dist * 0.05; }
+
+/* ---------- WebGL (with a plain 2D fallback) ---------- */
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false });
+let prog = null, uM, uT, uLift, uK, uMin, uFar, bufP, bufC, bufS, aP, aC, aS;
+if (gl) {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, `attribute vec3 aP; attribute vec3 aC; attribute float aS;
+    uniform mat4 uM; uniform vec2 uT; uniform float uLift, uK, uMin, uFar; varying vec3 vC; varying float vG;
+    void main() { vec4 c = uM * vec4(aP.xy - uT, aP.z * uLift, 1.0); gl_Position = c;
+      float sq = step(0.9, aS), mn = uMin * mix(1.0, 1.6, sq);            // the squares keep their full light, and a wider dot
+      float s = aS * uK / c.w; float g = clamp(s / mn, 0.0, 1.0);
+      gl_PointSize = max(s, mn); vG = g; vC = aC * mix(mix(uFar, 1.0, sq), 1.0, sqrt(g)); }`));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision mediump float; varying vec3 vC; varying float vG;
+    void main() { float r = length(gl_PointCoord - 0.5); float a = 1.0 - smoothstep(mix(0.42, 0.05, vG), 0.5, r); gl_FragColor = vec4(vC * a, a); }`));
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  uM = gl.getUniformLocation(prog, "uM"); uT = gl.getUniformLocation(prog, "uT"); uLift = gl.getUniformLocation(prog, "uLift");
+  uK = gl.getUniformLocation(prog, "uK"); uMin = gl.getUniformLocation(prog, "uMin"); uFar = gl.getUniformLocation(prog, "uFar");
+  aP = gl.getAttribLocation(prog, "aP"); aC = gl.getAttribLocation(prog, "aC"); aS = gl.getAttribLocation(prog, "aS");
+  const mk = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+  bufP = mk(SKY.P); bufC = mk(SKY.C); bufS = mk(SKY.S);
+}
+const ctx2 = gl ? null : canvas.getContext("2d");
+document.documentElement.setAttribute("data-renderer", gl ? "webgl" : "canvas");
+let thin = 4;                                      // the fallback draws every thin-th point that is in view
+function drawFallback(mx) {
+  ctx2.setTransform(DPR, 0, 0, DPR, 0, 0); ctx2.fillStyle = "#0b0d16"; ctx2.fillRect(0, 0, W, H);
+  const P = SKY.P, r0 = mx.r0, r1 = mx.r1, r3 = mx.r3, lz = liftNow(), s = Math.max(1.2, 0.55 * mx.ppu), round = s > 3.5;
+  let seen = 0;
+  for (let i = 0; i < SKY.n; i++) {
+    const X = P[3 * i] - cam.tx, Y = P[3 * i + 1] - cam.ty, Z = P[3 * i + 2] * lz, cw = r3[0] * X + r3[1] * Y + r3[2] * Z + r3[3];
+    if (cw <= 0) continue;
+    const x = ((r0[0] * X + r0[1] * Y + r0[2] * Z + r0[3]) / cw * 0.5 + 0.5) * W; if (x < -s || x > W + s) continue;
+    const y = (1 - ((r1[0] * X + r1[1] * Y + r1[2] * Z + r1[3]) / cw * 0.5 + 0.5)) * H; if (y < -s || y > H + s) continue;
+    if (seen++ % thin) continue;
+    ctx2.fillStyle = SKY.css[SKY.F[i]];
+    if (round) { ctx2.beginPath(); ctx2.arc(x, y, s / 2, 0, 2 * Math.PI); ctx2.fill(); } else ctx2.fillRect(x - s / 2, y - s / 2, s, s);
+  }
+  thin = Math.max(1, Math.ceil(seen / 40000));
+}
+
+/* ---------- state ---------- */
+let view = "sky", sel = -1, selInfo = [], selLad = 0, selSeed = -1, hits = [];
+const LEAD = {
+  sky: "A number is powerful when every prime in it appears at least twice: 8 = 2\u00b72\u00b72, 9 = 3\u00b73. Every dot is a powerful number up to ten billion, on a spiral that makes one turn per square root: the squares line up on the bright ray, and every other family of arms is one cube part b in n = a\u00b2b\u00b3. A blue ring marks two powerful numbers in a row, a green ring two that are 2 apart. The claim: a third never joins.",
+  lad: "The finite half of the claimed proof is two tables: 46 pairs n, n + 1 and 15 pairs n, n + 2, up to 36 digits. In every row one prime divides the third number exactly once. Green rungs lie below 10\u00b9\u2079, where our own list of all 6,869,227,848 powerful numbers finds exactly these rows and no others. Amber rungs are beyond what we listed.",
+  step: "Each dot is three evenly spaced powerful numbers: across, the size of the middle one; up, the step between them. The claim says the step is never 1 or 2. In everything we listed it is never below 24. Gold dots are three neighbours in the list of powerful numbers. Multiply such a triple and it climbs a ray; the ray must end at the upper line.",
+  erd: "An open question of Erd\u0151s (problem 938): are three evenly spaced neighbours in the list of powerful numbers only finitely many? A paper of May 2026 lists 18 below 10\u00b9\u2074. Our census finds the same 18, and 346 below 10\u00b9\u2079. Nearly all are one triple in many sizes: 361 of the 449 we know come from a single seed."
+};
+
+/* ---------- panels ---------- */
+function panelSky() {
+  if (tilt) {
+    panel.innerHTML = '<p><span class="big">' + grp(SKY.arms) + "</span> families of arms, one for each cube part b.</p>" +
+      "<p>Tilted, every family hangs at the depth of its b. The squares (b = 1) lie on top; below them b = 2, 3, 5, 6, 7 and so on, down to b = " + grp(SKY.lastB) + ".</p>";
+    return;
+  }
+  if (sel < 0) {
+    panel.innerHTML = '<p><span class="big">' + grp(SKY.n) + "</span> powerful numbers up to ten billion.</p>" +
+      "<p>" + PAIRS.length + ' rings: <span class="blue">' + PAIRS.filter(p => p.k === 1).length + ' pairs n, n + 1</span> and <span class="ok">' + PAIRS.filter(p => p.k === 2).length +
+      " pairs n, n + 2</span>. Press <b>next</b> to visit the first. Drag to move, scroll or pinch to zoom.</p>";
+    return;
+  }
+  const p = PAIRS[sel], n = p.n, line = (m, tag) => { const f = factorSmall(m), ok = isPowerfulF(f);
+    return '<p><span class="num">' + grp(m) + "</span> = " + fhtml(f) + ' <span class="' + (ok ? "ok" : "bad") + '">' + tag(ok) + "</span></p>"; };
+  const yes = () => "powerful", no = ok => ok ? "POWERFUL" : "a prime appears once";
+  let h = '<p><span class="big">' + (sel + 1) + " of " + PAIRS.length + "</span> &nbsp; " + (p.k === 1 ? "two in a row: n, n + 1" : "two apart: n, n + 2") + "</p>";
+  if (p.k === 1) h += line(n - 1, no) + line(n, yes) + line(n + 1, yes) + line(n + 2, no) + "<p>Two in a row, and the number on either side fails.</p>";
+  else h += line(n - 2, no) + line(n, yes) + line(n + 2, yes) + line(n + 4, no) + "<p>Evenly spaced by 2, and the next number on either side fails.</p>";
+  panel.innerHTML = h;
+}
+function panelLad() {
+  const r = LADDER[selLad], third = r.k === 1 ? "n &minus; 1" : "n &minus; 2", sec = r.k === 1 ? "n + 1" : "n + 2";
+  panel.innerHTML = '<p><span class="big">row ' + (selLad + 1) + " of " + LADDER.length + "</span> &nbsp; " + (r.k === 1 ? "table one: n, n + 1" : "table two: n, n + 2") + "</p>" +
+    '<p>n = <span class="num">' + grp(r.n) + "</span><br>= " + ab(r.a, r.b) + "</p>" +
+    "<p>" + sec + " = " + ab(r.c, r.d) + "</p>" +
+    "<p>" + third + ' is divisible by <span class="bad">' + grp(r.p) + "</span> exactly once, so it is not powerful.</p>" +
+    (r.reach ? '<p class="ok">Below 10<sup>19</sup>: also found by our census, which finds no other row there.</p>'
+             : '<p class="warn">Above 10<sup>19</sup>: from the paper\'s lattice search. We re-checked this row, not that the list is complete up here.</p>');
+}
+function seedHtml() {
+  const s = DATA.seeds[selSeed];
+  return "<p>Seed " + (selSeed + 1) + " of " + DATA.seeds.length + ':<br><span class="num">' + grp(s.u) + "<br>" + grp(s.v) + "<br>" + grp(s.w) + "</span><br>step " + grp(s.g) +
+    ", which is " + s.rho.toFixed(4) + " of the square root of the middle.</p>" +
+    "<p><b>" + s.ks.length + "</b> " + (s.ks.length === 1 ? "member" : "members") + ". A multiple k can only work up to 4v / g<sup>2</sup> = " + grp(s.kmax) +
+    "; all " + grp(s.tested) + " candidates were tested.</p>";
+}
+function panelStep() {
+  let h = '<p><span class="big">' + grp(COUNT.nb + COUNT.others) + "</span> evenly spaced triples with step at most twice the square root of the middle, up to 10<sup>19</sup>.</p>" +
+    '<p><span class="gold">' + COUNT.nb + " are three neighbours</span> (hollow: " + COUNT.above + ' more above 10<sup>19</sup>, known from their families). <span class="blue">' +
+    COUNT.others + " have another powerful number in between.</span></p>";
+  if (selSeed >= 0) h += seedHtml();
+  else h += "<p>White rings: the " + COUNT.prim + " triples whose middle and step have no common factor. All lie close under the upper line, as the abc conjecture predicts.</p>" +
+    "<p>Press <b>next</b> to light up one family and its ray.</p>";
+  panel.innerHTML = h;
+}
+function panelErd() {
+  const e = DATA.e938;
+  let h = '<p><span class="big">' + e.below + "</span> triples of evenly spaced neighbours below 10<sup>19</sup>; the published table has 18, all below 10<sup>14</sup>.</p>" +
+    "<p>They come from <b>" + DATA.seeds.length + " seeds</b>. Each family is finite and listed in full: " + e.total + " triples, " + (e.total - e.below) + " of them above 10<sup>19</sup>.</p>";
+  if (selSeed >= 0) h += seedHtml();
+  else h += '<p><span class="gold">Gold steps:</span> all triples. <span class="blue">Blue steps:</span> without the one big family, whose seed is near 2.8 &middot; 10<sup>14</sup>. Press <b>next</b> to walk through the seeds.</p>';
+  panel.innerHTML = h;
+}
+function layout() {
+  const narrow = W <= 760, hudH = $("hud").offsetHeight, barH = $("bar").offsetHeight;
+  if (narrow) { panel.style.top = "auto"; panel.style.bottom = (barH + 28) + "px"; }
+  else { panel.style.bottom = "auto"; panel.style.top = Math.max(96, hudH - 4) + "px"; }
+  const barTop = H - barH - 22;
+  FR = { l: 0, t: hudH - 14, r: narrow ? W : W - panel.offsetWidth - 30, b: narrow ? Math.min(barTop, panel.getBoundingClientRect().top) - 8 : barTop };
+  if (FR.r < 180) FR.r = 180;
+  if (FR.b < FR.t + 140) FR.b = FR.t + 140;
+}
+function refreshPanel() { if (view === "sky") panelSky(); else if (view === "lad") panelLad(); else if (view === "step") panelStep(); else panelErd(); layout(); }
+
+/* ---------- drawing on the overlay ---------- */
+function drawSkyMarks(mx) {
+  hits = [];
+  if (cam.lift > 0.03) return;                    // tilted: the rings belong to the flat picture
+  const near = mx.ppu > 9;
+  octx.lineWidth = 1.4; octx.font = "12px Georgia, serif"; octx.textAlign = "center";
+  PAIRS.forEach((p, i) => {
+    const a = spot(p.n), b = spot(p.n + p.k), q = mx.proj((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0);
+    if (q[2] <= 0 || q[0] < -80 || q[0] > W + 80 || q[1] < -80 || q[1] > H + 80) return;
+    const rad = Math.max(9, (Math.hypot(a[0] - b[0], a[1] - b[1]) / 2 + 1.1) * mx.ppu);
+    octx.strokeStyle = i === sel ? "#ffd36e" : (p.k === 1 ? "rgba(143,211,255,0.85)" : "rgba(143,227,168,0.85)");
+    octx.beginPath(); octx.arc(q[0], q[1], rad, 0, 2 * Math.PI); octx.stroke();
+    if (!(i === sel && near) && (i === sel || mx.ppu > 0.02)) { octx.fillStyle = "rgba(236,235,243,0.9)"; octx.fillText(grp(p.n), q[0], q[1] - rad - 5); }
+    hits.push({ x: q[0], y: q[1], r: rad + 6, i: i });
+  });
+  if (sel >= 0 && near) {                         // close enough: the whole numbers around the pair, one by one
+    const p = PAIRS[sel], flank = p.k === 1 ? [p.n - 1, p.n + 2] : [p.n - 2, p.n + 4];
+    octx.font = "12px ui-monospace, Menlo, monospace";
+    selInfo.forEach(o => {
+      const q = mx.proj(o.s[0], o.s[1], 0);
+      octx.beginPath(); octx.arc(q[0], q[1], o.ok ? 6 : 4, 0, 2 * Math.PI);
+      if (o.ok) { octx.fillStyle = "#ffd36e"; octx.fill(); } else { octx.strokeStyle = "rgba(168,166,189,0.8)"; octx.stroke(); }
+      octx.fillStyle = o.ok ? "#ffd36e" : "rgba(168,166,189,0.95)";
+      octx.fillText(grp(o.m), q[0], q[1] + 20);
+      if (!o.ok && flank.indexOf(o.m) >= 0) { octx.fillStyle = "#ff8f8f"; octx.fillText(grp(o.once[0]) + " only once", q[0], q[1] + 34); }
+    });
+  }
+}
+function frameBox() { return { l: FR.l + 56, r: FR.r - 18, t: FR.t + 40, b: FR.b - 46 }; }
+function veil() { octx.fillStyle = "rgba(11,13,22,0.84)"; octx.fillRect(0, 0, W, H); }
+function axisX(bx, X, lo, hi, title) {
+  const every = (bx.r - bx.l) / (hi - lo) > 34 ? 1 : ((bx.r - bx.l) / (hi - lo) > 17 ? 2 : 4);
+  octx.font = "12px Georgia, serif"; octx.textAlign = "center"; octx.fillStyle = "rgba(168,166,189,0.95)"; octx.strokeStyle = "rgba(168,166,189,0.45)"; octx.lineWidth = 1;
+  for (let e = lo; e <= hi; e += every) { octx.beginPath(); octx.moveTo(X(e), bx.b); octx.lineTo(X(e), bx.b + 5); octx.stroke(); octx.fillText(p10(e), X(e), bx.b + 19); }
+  octx.beginPath(); octx.moveTo(bx.l, bx.b); octx.lineTo(bx.r, bx.b); octx.stroke();
+  octx.fillText(title, (bx.l + bx.r) / 2, bx.b + 36);
+}
+function drawLadder() {
+  hits = [];
+  const bx = frameBox(), X = lg => bx.l + (bx.r - bx.l) * lg / 36.5, rows = [bx.t + (bx.b - bx.t) * 0.30, bx.t + (bx.b - bx.t) * 0.74];
+  veil();
+  octx.fillStyle = "rgba(143,227,168,0.10)"; octx.fillRect(X(0), bx.t, X(19) - X(0), bx.b - bx.t);
+  axisX(bx, X, 0, 36, "size of n");
+  octx.textAlign = "left";
+  octx.fillStyle = "rgba(143,227,168,0.95)"; octx.fillText("every powerful number listed by us, up to " + p10(19), X(0) + 6, bx.t + 15);
+  octx.fillStyle = "rgba(236,235,243,0.92)";
+  octx.fillText("n and n + 1 powerful, n divisible by 4: 46 rows", bx.l + 6, rows[0] - 44);
+  octx.fillText("n and n + 2 powerful, n odd: 15 rows", bx.l + 6, rows[1] - 44);
+  LADDER.forEach((r, i) => {
+    const x = X(r.lg), y = rows[r.k - 1], on = i === selLad;
+    octx.strokeStyle = on ? "#ffffff" : (r.reach ? "rgba(143,227,168,0.95)" : "rgba(255,184,107,0.95)"); octx.lineWidth = on ? 3 : 1.6;
+    octx.beginPath(); octx.moveTo(x, y - (on ? 34 : 24)); octx.lineTo(x, y + (on ? 34 : 24)); octx.stroke();
+    hits.push({ x: x, y: y, r: 30, i: i, thin: true });
+  });
+  const r = LADDER[selLad], x = X(r.lg), y = rows[r.k - 1];
+  octx.textAlign = x > (bx.l + bx.r) / 2 ? "right" : "left"; octx.fillStyle = "#ffffff"; octx.font = "12px ui-monospace, Menlo, monospace";
+  octx.fillText((r.n.length > 16 ? r.n.length + " digits" : grp(r.n)) + ", spoiled by " + grp(r.p), x + (octx.textAlign === "right" ? -8 : 8), y + 52);
+}
+function dot(x, y, r, fill, stroke) { octx.beginPath(); octx.arc(x, y, r, 0, 2 * Math.PI); if (fill) { octx.fillStyle = fill; octx.fill(); } if (stroke) { octx.strokeStyle = stroke; octx.stroke(); } }
+function drawSteps() {
+  hits = [];
+  const bx = frameBox(), x1 = 20, y1 = 10.4, L2 = Math.log10(2);
+  const X = lg => bx.l + (bx.r - bx.l) * lg / x1, Y = ld => bx.b - (bx.b - bx.t) * ld / y1;
+  veil();
+  octx.fillStyle = "rgba(255,184,107,0.07)"; octx.beginPath(); octx.moveTo(X(0), Y(y1)); octx.lineTo(X(0), Y(2)); octx.lineTo(X(4 - 2 * L2), Y(2));
+  octx.lineTo(X(x1), Y(L2 + x1 / 2)); octx.lineTo(X(x1), Y(y1)); octx.closePath(); octx.fill();
+  axisX(bx, X, 0, 20, "size of the middle number");
+  octx.textAlign = "right";
+  for (let e = 0; e <= 10; e += 2) { octx.strokeStyle = "rgba(168,166,189,0.16)"; octx.beginPath(); octx.moveTo(bx.l - 4, Y(e)); octx.lineTo(bx.r, Y(e)); octx.stroke(); octx.fillText(p10(e), bx.l - 8, Y(e) + 4); }
+  octx.save(); octx.translate(bx.l - 40, (bx.t + bx.b) / 2); octx.rotate(-Math.PI / 2); octx.textAlign = "center"; octx.fillText("step", 0, 0); octx.restore();
+  // the upper line: step = 2 * sqrt(middle)
+  octx.strokeStyle = "rgba(236,235,243,0.8)"; octx.lineWidth = 1.2; octx.beginPath(); octx.moveTo(X(0), Y(L2)); octx.lineTo(X(x1), Y(L2 + x1 / 2)); octx.stroke();
+  const ang = Math.atan2(Y(L2 + x1 / 2) - Y(L2), X(x1) - X(0));
+  octx.save(); octx.translate(X(9.2), Y(L2 + 4.6) - 9); octx.rotate(ang); octx.textAlign = "center"; octx.fillStyle = "rgba(236,235,243,0.92)";
+  octx.fillText((bx.r - bx.l > 560 ? "step = 2 \u00d7 \u221amiddle: above this line a square always falls in between" : "step = 2 \u00d7 \u221amiddle"), 0, 0); octx.restore();
+  // the claim
+  octx.setLineDash([5, 4]); octx.strokeStyle = "rgba(255,143,143,0.9)"; octx.beginPath(); octx.moveTo(bx.l, Y(Math.log10(3))); octx.lineTo(bx.r, Y(Math.log10(3))); octx.stroke(); octx.setLineDash([]);
+  octx.textAlign = "right"; octx.fillStyle = "rgba(255,143,143,0.95)"; octx.fillText("the claim: no step below 3", bx.r - 6, Y(Math.log10(3)) - 6);
+  octx.textAlign = "left"; octx.fillStyle = "rgba(236,235,243,0.9)"; octx.fillText("1, 25, 49: the smallest step, 24", X(Math.log10(25)) + 9, Y(Math.log10(24)) + 4);
+  // the dots
+  octx.lineWidth = 1;
+  DATA.steps.forEach(p => { const x = X(p[0]), y = Y(p[1]);
+    if (p[2] & 8) dot(x, y, 2.4, null, "rgba(168,166,189,0.9)"); else dot(x, y, 2, "rgba(143,211,255,0.85)", null);
+    if (p[2] & 2) dot(x, y, 5.5, null, "#ffffff"); });
+  const lit = selSeed >= 0 ? selSeed : -1;
+  FAM.forEach(p => { if (p.si === lit) return; const x = X(p.lx), y = Y(p.ly);
+    if (p.above) dot(x, y, 2.2, null, "rgba(255,211,110,0.9)"); else dot(x, y, 2.2, "rgba(255,211,110,0.9)", null);
+    if (p.prim) dot(x, y, 5.5, null, "#ffffff"); hits.push({ x: x, y: y, r: 7, i: p.si }); });
+  const s = DATA.seeds[lit >= 0 ? lit : BIG], t = 2 * L2 + s.lv - 2 * s.lg;              // the ray of one family ends where it meets the line
+  octx.strokeStyle = lit >= 0 ? "rgba(255,255,255,0.75)" : "rgba(255,211,110,0.35)"; octx.lineWidth = 1.2;
+  octx.beginPath(); octx.moveTo(X(s.lv), Y(s.lg)); octx.lineTo(X(s.lv + t), Y(s.lg + t)); octx.stroke();
+  if (lit >= 0) FAM.forEach(p => { if (p.si !== lit) return; const x = X(p.lx), y = Y(p.ly); dot(x, y, 3.2, p.above ? null : "#ffffff", "#ffffff"); hits.push({ x: x, y: y, r: 7, i: p.si }); });
+  // the key
+  const kx = bx.l + 14; let ky = bx.t + 14; octx.font = "12px Georgia, serif"; octx.textAlign = "left";
+  [["rgba(255,211,110,0.9)", true, "three neighbours"], ["rgba(255,211,110,0.9)", false, "the same above " + p10(19) + ", from the families"],
+   ["rgba(143,211,255,0.85)", true, "another powerful number lies between"], ["#ffffff", false, "no common factor"]].forEach((k, i) => {
+    dot(kx, ky - 4, i === 3 ? 5 : 3, k[1] ? k[0] : null, k[1] ? null : k[0]); octx.fillStyle = "rgba(236,235,243,0.92)"; octx.fillText(k[2], kx + 12, ky); ky += 17; });
+}
+function drawErdos() {
+  hits = [];
+  const bx = frameBox(), lo = 3, hi = 20, top = DATA.e938.total * 1.08;
+  const X = lg => bx.l + (bx.r - bx.l) * (lg - lo) / (hi - lo), Y = c => bx.b - (bx.b - bx.t) * c / top;
+  veil();
+  octx.fillStyle = "rgba(255,184,107,0.08)"; octx.fillRect(X(19), bx.t, X(hi) - X(19), bx.b - bx.t);
+  axisX(bx, X, lo, hi, "largest of the three numbers");
+  octx.textAlign = "right";
+  for (let c = 0; c <= top; c += 100) { octx.strokeStyle = "rgba(168,166,189,0.16)"; octx.beginPath(); octx.moveTo(bx.l - 4, Y(c)); octx.lineTo(bx.r, Y(c)); octx.stroke(); octx.fillText(String(c), bx.l - 8, Y(c) + 4); }
+  // seeds as discs on the base line (area by family size), and the members of one family as a comb above it
+  const lit = selSeed >= 0 ? selSeed : BIG;
+  DATA.seeds.forEach((s, i) => { const x = X(s.lw), rad = 3 + 11 * Math.sqrt(s.ks.length / DATA.seeds[BIG].ks.length);
+    dot(x, bx.b, rad, i === selSeed ? "rgba(255,255,255,0.95)" : (i === BIG ? "rgba(255,211,110,0.55)" : "rgba(143,211,255,0.55)"), null);
+    hits.push({ x: x, y: bx.b, r: rad + 6, i: i }); });
+  octx.strokeStyle = lit === BIG ? "rgba(255,211,110,0.8)" : "rgba(255,255,255,0.85)"; octx.lineWidth = 1; octx.beginPath();
+  TRIPLES.forEach(t => { if (t.si !== lit) return; const x = Math.round(X(t.lw)) + 0.5; octx.moveTo(x, bx.b - 20); octx.lineTo(x, bx.b - 32); }); octx.stroke();
+  // two staircases: every triple, and the triples of the other fifteen families
+  const stair = (pick, colour, width) => { let c = 0; octx.strokeStyle = colour; octx.lineWidth = width; octx.beginPath(); octx.moveTo(X(lo), Y(0));
+    TRIPLES.forEach(t => { if (!pick(t)) return; octx.lineTo(X(t.lw), Y(c)); c++; octx.lineTo(X(t.lw), Y(c)); }); octx.lineTo(X(hi), Y(c)); octx.stroke(); return c; };
+  stair(() => true, "#ffd36e", 2.2);
+  const others = stair(t => t.si !== BIG, "#8fd3ff", 2);
+  octx.setLineDash([5, 4]); octx.strokeStyle = "rgba(236,235,243,0.6)"; octx.lineWidth = 1;
+  [14, 19].forEach(v => { octx.beginPath(); octx.moveTo(X(v), bx.t); octx.lineTo(X(v), bx.b); octx.stroke(); });
+  octx.setLineDash([]);
+  octx.font = "12px Georgia, serif"; octx.textAlign = "right"; octx.fillStyle = "rgba(236,235,243,0.92)";
+  octx.fillText("the published table ends: 18", X(14) - 6, bx.t + 14); octx.fillText("our census ends: " + DATA.e938.below, X(19) - 6, bx.t + 31);
+  octx.save(); octx.translate((X(19) + X(hi)) / 2 + 4, (bx.t + bx.b) / 2); octx.rotate(-Math.PI / 2); octx.textAlign = "center"; octx.fillStyle = "rgba(255,184,107,0.95)";
+  octx.fillText("above " + p10(19) + ": known from the families only", 0, 0); octx.restore();
+  octx.textAlign = "left"; octx.fillStyle = "#ffd36e"; octx.fillText("all triples: " + DATA.e938.total, bx.l + 10, bx.t + 14);
+  octx.fillStyle = "#8fd3ff"; octx.fillText("without the one big family: " + others, bx.l + 10, bx.t + 31);
+  octx.fillStyle = "rgba(168,166,189,0.95)"; octx.fillText(selSeed >= 0 ? "comb: the members of seed " + (selSeed + 1) : "comb: the members of the big family", bx.l + 10, bx.b - 40);
+}
+
+/* ---------- one frame ---------- */
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight;
+  [canvas, ov].forEach(c => { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); });
+  ov.style.width = W + "px"; ov.style.height = H + "px"; layout();
+}
+function frame(now) {
+  flyStep(now);
+  const want = tilt ? 1 : 0; cam.lift += (want - cam.lift) * 0.08; if (Math.abs(want - cam.lift) < 0.002) cam.lift = want; cam.pitch = cam.lift * 1.02;
+  if (tilt && !REDUCE && view === "sky") { spin += 0.0016; cam.yaw = spin; }
+  else if (!tilt) { cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)) * 0.92; if (Math.abs(cam.yaw) < 0.001) cam.yaw = 0; spin = cam.yaw; }
+  const mx = matrix();
+  if (gl) {
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0.043, 0.051, 0.086, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(prog); gl.enable(gl.BLEND);
+    gl.uniformMatrix4fv(uM, false, mx.m); gl.uniform2f(uT, cam.tx, cam.ty); gl.uniform1f(uLift, liftNow());
+    gl.uniform1f(uK, 0.62 * canvas.height / 2 * FK); const zoom = Math.max(0, Math.min(3, Math.log10(homeDist() / cam.dist)));                      // 0 at the whole view; stars grow and brighten as they thin out
+    gl.uniform1f(uMin, (1.0 + 0.8 * zoom) * DPR); gl.uniform1f(uFar, Math.min(1, 0.55 + 0.3 * zoom));
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufP); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufC); gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufS); gl.enableVertexAttribArray(aS); gl.vertexAttribPointer(aS, 1, gl.FLOAT, false, 0, 0);
+    gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, SKY.sq, SKY.n - SKY.sq);              // everything but the squares: light adds up
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.POINTS, 0, SKY.sq);          // the squares on top, in their own colour
+  } else drawFallback(mx);
+  octx.setTransform(DPR, 0, 0, DPR, 0, 0); octx.clearRect(0, 0, W, H);
+  if (view === "sky") drawSkyMarks(mx); else if (view === "lad") drawLadder(); else if (view === "step") drawSteps(); else drawErdos();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+function setTilt(on) { tilt = on; $("bTilt").setAttribute("aria-pressed", String(on)); }
+function setView(v) {
+  view = v; [["vSky", "sky"], ["vLad", "lad"], ["vStep", "step"], ["vErd", "erd"]].forEach(b => $(b[0]).setAttribute("aria-pressed", String(b[1] === v)));
+  $("lead").textContent = LEAD[v]; $("bTilt").disabled = v !== "sky"; $("bAll").disabled = v !== "sky";
+  if (v !== "sky") { sel = -1; setTilt(false); }
+  refreshPanel();
+  if (v !== "sky") flyTo(0, 0, homeDist(), 1200);
+}
+function goPair(i) {
+  sel = (i + PAIRS.length) % PAIRS.length; setTilt(false);
+  const p = PAIRS[sel], a = spot(p.n), b = spot(p.n + p.k);
+  selInfo = [];
+  for (let m = p.n - 3; m <= p.n + p.k + 3; m++) { if (m < 1) continue; const f = factorSmall(m);
+    selInfo.push({ m: m, s: spot(m), ok: isPowerfulF(f), once: f.filter(pe => pe[1] === 1).map(pe => pe[0]) }); }
+  refreshPanel();
+  flyTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, p.n < 60 ? 24 : 46, 2400);
+}
+function step(d) {
+  if (view === "sky") goPair(sel < 0 ? (d > 0 ? 0 : PAIRS.length - 1) : sel + d);
+  else if (view === "lad") { selLad = (selLad + d + LADDER.length) % LADDER.length; refreshPanel(); }
+  else { const n = DATA.seeds.length; selSeed = selSeed < 0 ? (d > 0 ? 0 : n - 1) : (selSeed + d + n) % n; refreshPanel(); }
+}
+$("vSky").onclick = () => setView("sky"); $("vLad").onclick = () => setView("lad"); $("vStep").onclick = () => setView("step"); $("vErd").onclick = () => setView("erd");
+$("bNext").onclick = () => step(1); $("bPrev").onclick = () => step(-1);
+$("bAll").onclick = () => { sel = -1; refreshPanel(); flyTo(0, 0, homeDist(), 1800); };
+$("bTilt").onclick = () => { setTilt(!tilt); sel = -1; refreshPanel(); if (tilt && cam.dist < homeDist() * 0.5) flyTo(0, 0, homeDist(), 1800); };
+$("bNotes").onclick = () => { $("notes").hidden = false; $("bClose").focus(); };
+$("bClose").onclick = () => { $("notes").hidden = true; $("bNotes").focus(); };
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape") $("notes").hidden = true;
+  else if (!$("notes").hidden) return;
+  else if (e.key === "ArrowRight") step(1); else if (e.key === "ArrowLeft") step(-1);
+});
+const ptrs = new Map(); let pinch = 0, moved = 0;
+function clampDist(d) { return Math.max(8, Math.min(homeDist() * 1.6, d)); }
+canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; canvas.style.cursor = "grabbing";
+  if (ptrs.size === 2) { const p = Array.from(ptrs.values()); pinch = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]); } });
+canvas.addEventListener("pointermove", e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const was = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (view !== "sky") return;
+  if (ptrs.size === 2) { const p = Array.from(ptrs.values()), dd = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
+    if (pinch > 0 && dd > 0) cam.dist = clampDist(cam.dist * pinch / dd); pinch = dd; fly = null; moved = 99; return; }
+  const dx = e.clientX - was[0], dy = e.clientY - was[1]; moved += Math.abs(dx) + Math.abs(dy);
+  const k = cam.dist / (H / 2 * FK), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), ux = -dx * k, uy = dy * k / Math.max(0.35, Math.cos(cam.pitch));
+  cam.tx += cy * ux - sy * uy; cam.ty += sy * ux + cy * uy; fly = null;
+});
+function up(e) { ptrs.delete(e.pointerId); pinch = 0; canvas.style.cursor = "grab";
+  if (moved >= 6) return;
+  const h = hits.map(t => ({ t: t, dx: Math.abs(e.clientX - t.x), dy: Math.abs(e.clientY - t.y) }))
+    .filter(o => o.dx <= (o.t.thin ? 6 : o.t.r) && o.dy <= o.t.r)
+    .sort((a, b) => (a.dx * a.dx + (a.t.thin ? 0 : a.dy * a.dy)) - (b.dx * b.dx + (b.t.thin ? 0 : b.dy * b.dy)))[0];
+  if (!h) return;
+  if (view === "sky") goPair(h.t.i); else if (view === "lad") { selLad = h.t.i; refreshPanel(); } else { selSeed = h.t.i; refreshPanel(); } }
+canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+canvas.addEventListener("wheel", e => { e.preventDefault(); if (view !== "sky") return; fly = null;
+  const d1 = clampDist(cam.dist * Math.exp(e.deltaY * 0.0012));
+  if (cam.lift < 0.03) {                           // flat: zoom about the place under the pointer
+    const o = offsets(), cx = W / 2 * (1 + o[0]), cy = H / 2 * (1 - o[1]), k0 = cam.dist / (H / 2 * FK), k1 = d1 / (H / 2 * FK);
+    cam.tx += (e.clientX - cx) * (k0 - k1); cam.ty -= (e.clientY - cy) * (k0 - k1);
+  }
+  cam.dist = d1; }, { passive: false });
+window.addEventListener("resize", resize);
+resize(); setView("sky"); resize(); cam.dist = homeDist(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
