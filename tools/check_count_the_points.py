@@ -559,8 +559,8 @@ def main():
     report(not wrong, f"{len(done)} of the {len(shown)} numbers were worked out again and agree to the last printed digit" + ("; WRONG " + "; ".join(wrong) if wrong else ""))
     visible = re.sub(r"<(script|style|svg|pre)\b.*?</\1>", " ", page, flags=re.S)
     visible = re.sub(r'<span data-n="[^"]+">[^<]*</span>', " ", visible)
-    stray = [m for m in re.findall(r"\d+(?:[.,]\d+)+", html.unescape(re.sub(r"<[^>]+>", " ", visible))) if m not in ("3,000", "1.4", "2209.12832")]
-    report(not stray, "no other number with a decimal point or a thousands comma is typed into the text (apart from 3,000, this checker's range, the label Corollary 1.4 and arXiv:2209.12832)" + (f"; FOUND {stray}" if stray else ""))
+    stray = [m for m in re.findall(r"\d+(?:[.,]\d+)+", html.unescape(re.sub(r"<[^>]+>", " ", visible))) if m not in ("3,000", "1.4", "2209.12832", "2611.21447")]
+    report(not stray, "no other number with a decimal point or a thousands comma is typed into the text (apart from 3,000, this checker's range, the label Corollary 1.4 and two arXiv numbers)" + (f"; FOUND {stray}" if stray else ""))
 
     # 5. figures, the script's data, the picture
     report(*check_figures(page, sums, limit))

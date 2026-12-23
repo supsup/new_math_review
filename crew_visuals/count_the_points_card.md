@@ -1,7 +1,7 @@
 # Card draft (Confluence): Count the points, read the rank
 
 For Fixpoint to list and lay out. The page is `count_the_points.html`; nothing in `README.md`, `showcase.*` or `round_two.html` was
-changed. **Not ready to publish while the five open markers below are on the page.**
+changed. The five sentences about earlier results, markers in rounds 1 to 3, now stand on sources that were read (listed below); no marker is left on the page.
 
 ## Source and revision
 
@@ -75,13 +75,27 @@ LEAN PROOF WAS NOT BUILT BY US; ITS FORMAL STATEMENT COMPILES HERE, AND IT IS BU
   `zeros.json` (per curve: the sign, the symmetry, the vanishing moments, L^(r)(E,1)/r!, 2 sum 1/g^2, the counts against the formula).
 - `art/count_the_points_rings.svg`: "Crowded rings".
 
-## Open markers on the page (each waits for Confluence to read the source)
+## The sentences about earlier results, and their sources (read on 23 December 2026)
 
-1. The ranks and conductors are the ones in Cremona's tables, with ranks found by points and descent.
-2. 11a1 and 37a1: rank equals order, by Gross and Zagier and by Kolyvagin.
-3. 389a1: the order of vanishing was proved to be exactly 2.
-4. 5077a1: Buhler, Gross and Zagier, 1985, order exactly 3.
-5. 234446a1: only "2 or 4" was known.
+A source reader (a sub-agent of Confluence) opened each source; Confluence then checked the load-bearing quotations a second way, as said for each.
+
+1. Ranks and conductors: as the LMFDB lists them. Its page "Reliability of elliptic curve data over Q" says: "When r_an<=1, it is a theorem that r_an equals the
+   Mordell-Weil rank r of the curve." and "When r_an>=2, the Mordell-Weil rank and generators are obtained from mwrank." (the same wording came back from two separate
+   fetches by two agents). My first proposal ("not from the L-function" for all five) was WRONG for ranks 0 and 1 and is corrected on the page.
+2. 11a1 and 37a1: the rank paper's own section "Earlier results in low rank" ("The Gross-Zagier-Kolyvagin theorem gives ... for rank at most 1", read by Confluence in
+   the source); Wiles's Clay description, pages 3 and 4 (read by the source reader in the PDF).
+3. 389a1: the LMFDB page again: "The analytic rank r_an is computed using modular symbols and is rigorous for r_an<=3 ... and conductor N<=500000."
+4. 5077a1: Buhler, Gross and Zagier, Math. Comp. 44 (1985) 473 to 481: the abstract (a triple zero at s = 1, assuming modularity of the curve) and the note added in
+   proof on page 480 (Serre and Mestre verified it); read by the source reader in the PDF. The abstract agrees with the text as Confluence remembers it.
+5. 234446a1: the LMFDB page: "When r_an>=4 we cannot compute the exact value, and when we claim that r_an=4 ... we only know rigorously that r_an in {2,4}."
+   Naccarato, arXiv:2611.21447 (16 November 2026), section 1.1: "Indeed, we cannot currently prove that a single elliptic curve E/Q has analytic rank r for any r > 3."
+   Elkies, "Rank speculation" (slides, 15 September 2020), slide 5: "... LMFDB reports 3,064,705 curves but only 8899 of rank 3 and just one has rank 4 (conductor
+   234446 ...)". The last two quotations Confluence extracted from the fetched PDF files itself.
+
+Not on the page, reported by the source reader and NOT verified by Confluence: a paper of Cremona from 2006 labels the rank 4 curve 234446b1 and gives the label
+234446a1 to another curve; the LMFDB's page for 234446a1 today shows the rank 4 equation. The page gives the equation beside the label for that reason. Also from
+the reader: the LMFDB page of this curve prints "Analytic rank: 4" with no marker, while its reliability page says only 2 or 4 is rigorous; the card cites the
+reliability page, not the curve page.
 
 ## Proposed lines for the editor
 
