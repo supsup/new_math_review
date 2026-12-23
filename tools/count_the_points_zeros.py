@@ -31,6 +31,7 @@ OUT = ROOT / "tools" / "count_the_points_data"
 CURVES = [("11a1", 11, 0), ("37a1", 37, 1), ("389a1", 389, 2), ("5077a1", 5077, 3), ("234446a1", 234446, 4)]
 PREC, H_DEN, TMAX, SCAN = 520, 50, 100, 50          # bits; step 1/50 in v; zeros below 100; scan t in steps of 1/50
 HEIGHTS = (20, 40, 60, 80, 100)
+REAL = 200                                               # points of the real axis between the centre and s = 2
 ONE = 1 << PREC
 
 
@@ -156,6 +157,22 @@ class Curve:
         s = sgn * (s >> (PREC * j)) + (self.F[0] if j == 0 else 0)
         return fmul(s, self.h)
 
+    def real_changes(self):
+        """Changes of sign (or zeros) of Lambda(1 + w) at w = j/REAL, j = 1..REAL: h times the sum of F_k (e^(w k h) + eps e^(-w k h))."""
+        changes, prev = 0, 0
+        for j in range(1, REAL + 1):
+            e = exp_fp((self.h * j) // REAL)
+            einv, up, down = (ONE << PREC) // e, ONE, ONE
+            acc = self.F[0] * ONE if self.eps == 1 else 0
+            for k in range(1, self.K + 1):
+                up, down = fmul(up, e), fmul(down, einv)
+                acc += self.F[k] * (up + self.eps * down)
+            sign = (acc > 0) - (acc < 0)
+            if sign == 0 or (prev and sign != prev):
+                changes += 1
+            prev = sign or prev
+        return changes
+
     def value(self, t_num, t_den):
         """Proportional to Lambda(1 + it): the cosine sum for eps = +1, the sine sum for eps = -1 (t = t_num / t_den)."""
         c, s = cos_sin_fp((self.h * t_num) // t_den)
@@ -235,10 +252,10 @@ def main():
                                                f"tools/count_the_points_zeros.py, {PREC} bits, step 1/{H_DEN}\n" + "".join(f"{z:.12f}\n" for z in zs))
         summary[name] = {"N": N, "rank": r, "eps": E.eps, "symmetry_log2": [s for _, s in sym], "vanishing_log2": {str(j): v for j, v in low.items()},
                          "L_r_over_r_factorial": lr, "two_sum_inv_g2": second, "zeros_below": TMAX, "zeros": len(zs), "counts": counts,
-                         "step": f"1/{H_DEN}", "bits": PREC}
+                         "step": f"1/{H_DEN}", "bits": PREC, "real_axis": {"points": REAL, "sign_changes": E.real_changes()}}
         print(f"{name}: eps {E.eps:+d}, symmetry to 2^{', 2^'.join(str(s) for _, s in sym)}; vanishing moments "
               f"{', '.join(f'mu_{j} 2^{v}' for j, v in low.items()) or 'none'}; L^({r})(E,1)/{r}! = {lr}; (log Lambda_r)''(1) = {second}; "
-              f"{len(zs)} zeros below {TMAX}; found/formula {', '.join(f'{T}: {f}/{c:.2f}' for T, f, c in counts)} ({time.time() - t0:.1f} s)")
+              f"{len(zs)} zeros below {TMAX}; real axis {summary[name]['real_axis']['sign_changes']} changes of sign at {REAL} points; found/formula {', '.join(f'{T}: {f}/{c:.2f}' for T, f, c in counts)} ({time.time() - t0:.1f} s)")
     (OUT / "zeros.json").write_text(json.dumps(summary, indent=1) + "\n")
     print("wrote tools/count_the_points_data/zeros-<curve>.txt and zeros.json")
 

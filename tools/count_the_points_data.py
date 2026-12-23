@@ -179,6 +179,7 @@ def numbers(curves, rings):
         # decimal places to which the moments of the rank 4 curve below its rank vanish, relative to the fourth: from the worst of them
         "places": str(math.floor(-max(last["info"]["vanishing_log2"].values()) * math.log10(2))),
         "L4short": fmt(float(last["info"]["L_r_over_r_factorial"]), 4),
+        "realpoints": fmt(last["info"]["real_axis"]["points"], 0),
     }
     for k in curves:
         s = k["name"]

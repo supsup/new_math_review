@@ -41,7 +41,11 @@
    ]
   ],
   "step": "1/50",
-  "bits": 520
+  "bits": 520,
+  "real_axis": {
+   "points": 200,
+   "sign_changes": 0
+  }
  },
  "37a1": {
   "N": 37,
@@ -85,7 +89,11 @@
    ]
   ],
   "step": "1/50",
-  "bits": 520
+  "bits": 520,
+  "real_axis": {
+   "points": 200,
+   "sign_changes": 0
+  }
  },
  "389a1": {
   "N": 389,
@@ -131,7 +139,11 @@
    ]
   ],
   "step": "1/50",
-  "bits": 520
+  "bits": 520,
+  "real_axis": {
+   "points": 200,
+   "sign_changes": 0
+  }
  },
  "5077a1": {
   "N": 5077,
@@ -177,7 +189,11 @@
    ]
   ],
   "step": "1/50",
-  "bits": 520
+  "bits": 520,
+  "real_axis": {
+   "points": 200,
+   "sign_changes": 0
+  }
  },
  "234446a1": {
   "N": 234446,
@@ -224,6 +240,10 @@
    ]
   ],
   "step": "1/50",
-  "bits": 520
+  "bits": 520,
+  "real_axis": {
+   "points": 200,
+   "sign_changes": 0
+  }
  }
 }

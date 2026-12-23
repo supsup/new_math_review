@@ -19,7 +19,8 @@ term), what needs the Riemann hypothesis for L(E, s) (one floor at −π²/6 for
 height 100 (800 in all), computed a second way by Hecke's integral, rebuild the measured remainder to within 0.005; each curve gets a ceiling
 beside the common floor; and the exact form of the remainder is credited to the proof of the lemma "Rectangle estimate" in the family's companion paper (with
 Suzuki's explicit formula, arXiv:2209.12832v2, cited there and not read by us). Round 3 (Confluence) adds Lean: the first counts proved in Lean's kernel in
-Mathlib's own terms, and what the family's formal statement rests on.
+Mathlib's own terms, and what the family's formal statement rests on. Round 6 (Confluence) reads Suzuki's paper and gives it the credit in full: the formula is its
+Theorem 4.1 and, by its Theorem 1.1, the floor is not only a consequence of the Riemann hypothesis for L(E, s) but equivalent to it (in the form M(T) >= 0 from some T on).
 
 ## Verdict line
 
@@ -59,7 +60,11 @@ LEAN PROOF WAS NOT BUILT BY US; ITS FORMAL STATEMENT COMPILES HERE, AND IT IS BU
   `RankCircuits` and `Transcendence`, which were not searched.
 - In Lean: that the curve modulo p of our file is the reduction that Mathlib's `LFunction` takes (through the p-adic completion and a minimal model). Read, not proved.
 - The checker does not run the page's own script. The script compares its counts with a table that the checker has verified, and says so on the page when it is opened.
-- Suzuki's paper (arXiv:2209.12832v2), which the companion paper credits for the explicit formula; not read.
+- Of Suzuki's paper (arXiv:2209.12832v2; Int. J. Number Theory 21 (2025) 1815 to 1823) Confluence read the statements and the start of the proofs, in a text extracted from
+  the PDF (formulas partly garbled by the extraction): the abstract, definition (1.1), Theorem 1.1, (2.5) and (2.6), the first lines of the proof of Theorem 1.1, Theorem 4.1 with
+  (4.1) and (4.2), and the start of its proof. Not read: the rest of the proofs, and its reference [10] for the zeta function.
+- Suzuki's Theorem 1.1 assumes no real zero besides the centre. For the five curves the tool and the checker each find no change of sign of the completed function at 200
+  points of the real axis between the centre and s = 2; a grid is not a proof.
 - That no zero below 100 is missing rests on comparing the number found with the counting formula; that is a comparison, not a proof with error
   bounds. Sign changes see only zeros on the line, and nothing here sees zeros above 100.
 
@@ -107,16 +112,17 @@ reliability page, not the curve page.
   (a flat square when WebGL is missing); it counts every prime up to 499 again in the browser before drawing. Checked against `tools/check_count_the_points.py`, a separate program.
 - Caption for the picture: the one `tools/count_the_points_art.py` prints.
 
-## Proposed entry for possible_further_findings.md (a complement we offer; no priority claimed)
+## Proposed entry for possible_further_findings.md (a complement we offer; nothing new is claimed)
 
 In section C, after item 16 (or wherever the editor files family 386):
 
-**Family 386 (the weighted count of the rank paper, cor:counts).** The proof of the lemma "Rectangle estimate" in the companion paper
-"The Riemann hypothesis for elliptic curves over ℚ and their symmetric powers" gives more than the corollary states. Summed, its terms
-give an explicit remainder: R(T) = sum over zeros 1 ± iγ of (4/γ²) sin²(γT/2) − π²/6 + Li₂(e^(−T)), so R(T) − Li₂(e^(−T)) has a floor −π²/6
-common to all curves, a ceiling −π²/6 + 2 (log Λ_r)''(1) with Λ_r(1 + w) = Λ(1 + w)/w^r, and the mean (log Λ_r)''(1) − π²/6 between them
-(the gamma terms of that proof add up to π²/6 − Li₂(e^(−T)); the paper concludes only "bounded"). This is a remark the authors could add.
-Checked on five curves (11a1, 37a1, 389a1, 5077a1, 234446a1; ranks 0 to 4) with every prime up to a million: no crossing of the floor, and the
-remainder rebuilt from the 800 zeros below height 100 (computed by Hecke's integral) agrees with the measured one to within 0.005. Not checked:
-Suzuki's explicit formula, which the companion paper cites for the expansion. Page `count_the_points.html`; replay
-`tools/check_count_the_points.py`.
+**Family 386 (the weighted count of the rank paper, cor:counts).** The corollary states a bounded remainder. The companion paper's proof (lemma "Rectangle
+estimate") and the paper it credits, M. Suzuki, "Screw functions of Dirichlet series in the extended Selberg class" (arXiv:2209.12832v2), give much more, and
+the rank paper could say so in one remark: with M(T) = S(T) − cT + π²/6 − Li₂(e^(−T)), Suzuki's Theorem 4.1 gives M(T) = (order/2) T² + sum over zeros 1 ± iγ of
+(4/γ²) sin²(γT/2) when the zeros are on the line, and his Theorem 1.1 says that M(T) ≥ 0 from some T on is EQUIVALENT to the Riemann hypothesis for L(E, s)
+(for L-functions with no real zero besides the centre). So the family's Riemann hypothesis for E is the statement that the weighted count never drops below
+cT − π²/6 + Li₂(e^(−T)); the remainder of cor:counts then has the floor −π²/6 common to all curves, the ceiling −π²/6 + 2 (log Λ_r)''(1) with
+Λ_r(1 + w) = Λ(1 + w)/w^r, and the mean (log Λ_r)''(1) − π²/6. Checked on five curves (11a1, 37a1, 389a1, 5077a1, 234446a1; ranks 0 to 4) with every prime up to
+a million: no crossing of the floor, and the remainder rebuilt from the 800 zeros below height 100 (Hecke's integral) agrees with the measured one to within
+0.005. One wrong count is enough to break it: with the sign of a_7 of 389a1 flipped in a scratch copy, the checker reports the remainder 27 below the floor.
+Page `count_the_points.html`; replay `tools/check_count_the_points.py`.

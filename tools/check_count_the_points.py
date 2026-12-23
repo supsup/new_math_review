@@ -274,6 +274,22 @@ class Hecke:
         tot = sum(f * (k * self.h) ** j for k, f in enumerate(self.F) if k)
         return self.h * ((self.F[0] if j == 0 else 0) + (1 + self.eps * (-1) ** j) * tot)
 
+    def real_changes(self, points):
+        """Changes of sign (or zeros) of Lambda(1 + w) at w = j/points, j = 1..points, on the real axis from the centre to s = 2."""
+        D, changes, prev = decimal.Decimal, 0, 0
+        for j in range(1, points + 1):
+            e = (self.h * j / points).exp()
+            einv, up, down = 1 / e, D(1), D(1)
+            acc = self.F[0] if self.eps == 1 else D(0)
+            for f in self.F[1:]:
+                up, down = up * e, down * einv
+                acc += f * (up + self.eps * down)
+            sign = (acc > 0) - (acc < 0)
+            if sign == 0 or (prev and sign != prev):
+                changes += 1
+            prev = sign or prev
+        return changes
+
     def sign(self, t):
         """The sign of Lambda(1 + it) (eps = +1) or of Lambda(1 + it)/i (eps = -1)."""
         c, s = dcis(self.h * decimal.Decimal(repr(t)))
@@ -306,6 +322,10 @@ def check_zeros(tables, small, page_numbers, sums, Tend, full):
         worst = max(low) if low else decimal.Decimal(0)
         report(all(v < D10(-places) for v in low), f"{name}: the moments below the rank vanish relative to mu_{r}: largest {float(worst):.0e}" +
                (f" (the page says {places} decimal places for the rank 4 curve)" if r == 4 else ""))
+        real = info[name]["real_axis"]
+        report(real["sign_changes"] == 0 and E.real_changes(real["points"]) == 0,
+               f"{name}: the completed function keeps one sign at {real['points']} points of the real axis between the centre and s = 2 (no real zero is seen there)")
+        out["realpoints"] = real["points"]
         zs = [float(v) for v in (small / f"zeros-{name}.txt").read_text().splitlines() if not v.startswith("#")]
         left = [E.sign(g - 1e-9) for g in zs]
         right = [E.sign(g + 1e-9) for g in zs]
@@ -528,7 +548,7 @@ def main():
                      f"rings.{name}.fewer": sum(a > 0 for _, a in t), "rings.primes": len(t)})
     for k in ("Lr", "exact", "nz", "nzf", "ceil"):
         want.update({f"{n}.{k}": ZEROS[f"{n}.{k}"] for n in CURVES})
-    want.update({"L4short": ZEROS["L4short"], "zerostotal": ZEROS["zerostotal"], "rebuiltgrid": 1400})
+    want.update({"L4short": ZEROS["L4short"], "zerostotal": ZEROS["zerostotal"], "rebuiltgrid": 1400, "realpoints": ZEROS["realpoints"]})
     later = {f"{n}.{k}" for n in CURVES for k in ("read", "fit", "Rmin", "Rmax", "bound", "zeros", "diff")} | {"gapabove", "worstfit", "near", "spanmin", "spanmax"}
     claims = {"places", "zerobound"}        # checked above as claims (a bound that must hold), not as values
     if args.full:
@@ -559,8 +579,8 @@ def main():
     report(not wrong, f"{len(done)} of the {len(shown)} numbers were worked out again and agree to the last printed digit" + ("; WRONG " + "; ".join(wrong) if wrong else ""))
     visible = re.sub(r"<(script|style|svg|pre)\b.*?</\1>", " ", page, flags=re.S)
     visible = re.sub(r'<span data-n="[^"]+">[^<]*</span>', " ", visible)
-    stray = [m for m in re.findall(r"\d+(?:[.,]\d+)+", html.unescape(re.sub(r"<[^>]+>", " ", visible))) if m not in ("3,000", "1.4", "2209.12832", "2611.21447")]
-    report(not stray, "no other number with a decimal point or a thousands comma is typed into the text (apart from 3,000, this checker's range, the label Corollary 1.4 and two arXiv numbers)" + (f"; FOUND {stray}" if stray else ""))
+    stray = [m for m in re.findall(r"\d+(?:[.,]\d+)+", html.unescape(re.sub(r"<[^>]+>", " ", visible))) if m not in ("3,000", "1.4", "1.1", "4.1", "2209.12832", "2611.21447")]
+    report(not stray, "no other number with a decimal point or a thousands comma is typed into the text (apart from 3,000, this checker's range, the labels Corollary 1.4, Theorem 1.1 and Theorem 4.1, and two arXiv numbers)" + (f"; FOUND {stray}" if stray else ""))
 
     # 5. figures, the script's data, the picture
     report(*check_figures(page, sums, limit))
