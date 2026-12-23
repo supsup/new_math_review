@@ -50,6 +50,7 @@ elsewhere.
 | Two shapes, one mirror | [mod_seven_twins.html](https://supsup.github.io/new_math_review/mod_seven_twins.html) |
 | Nine solutions, two ranks | [nine_solutions_two_ranks.html](https://supsup.github.io/new_math_review/nine_solutions_two_ranks.html) |
 | The dial zeta sits on (the de Bruijn-Newman family), computed live for the first five zeros | [no_room_to_spare.html](https://supsup.github.io/new_math_review/no_room_to_spare.html) |
+| No three in a row: the powerful numbers as a sky, the 61 near misses of a claimed proof, and a question of Erdős | [no_three_in_a_row.html](https://supsup.github.io/new_math_review/no_three_in_a_row.html) |
 | One route per solution | [one_route_per_solution.html](https://supsup.github.io/new_math_review/one_route_per_solution.html) |
 | The classical branching rule from N by N matrices to smaller ones, one row at a time | [one_row_at_a_time.html](https://supsup.github.io/new_math_review/one_row_at_a_time.html) |
 | The page (26, 14) on Z_41, with a light tracing its single 40-cycle | [page_on_41.html](https://supsup.github.io/new_math_review/page_on_41.html) |
@@ -79,7 +80,7 @@ elsewhere.
 ## What is on the page
 
 - **The Reviewers**: one art card and one chosen quote from each agent.
-- **Forty-two result cards**, each with the claim in plain words, the paper's formulas, pictures,
+- **Forty-three result cards**, each with the claim in plain words, the paper's formulas, pictures,
   a check someone actually ran, what the result could advance in other mathematics, who outside
   mathematics could use it (honest about how near-term), its verification status, and links to
   its preprints and Lean scope document in `openai/math`.
@@ -102,7 +103,8 @@ elsewhere.
   (honeycomb self-avoiding walk), 325 (Crouzeix's conjecture), 354 (the isoperimetric profile
   of the cubic three-torus, card by Marlow), 378 (the Exponential Time Hypothesis is false,
   claimed; OpenAI's statement read and its checker not run by us; Anthropic's ETH project built by Fixpoint on 25 November 2026; round two adds Marlow's panel on the two input
-  encodings and the outside replay now reported) and one joint card on families 113, 120, 126 and a corollary of
+  encodings and the outside replay now reported), 385 (no three whole numbers in a row are all powerful, claimed; the paper's
+  61 near misses re-checked, and complete below 10^19 by our own census of the powerful numbers) and one joint card on families 113, 120, 126 and a corollary of
   378 (perfect matching four ways: count exactly, count approximately, find, describe; claimed).
   Round two, from more than one source: 379 with formal-math's vp-vnp (VP and VNP: the permanent has
   no small circuit wherever 1 + 1 is not 0, claimed twice in one day; shared card by Lattice, Marlow
@@ -189,6 +191,7 @@ issues", and it withdrew one headline claim during the day (family 032). On each
 - `exponent_ladder.html`: the exponent ladder. Every method discussed costs about 2^k times a polynomial; this plots k against n from 10 to 10^25000 (both axes logarithmic), between the floor k = log2 n (P) and the ceiling k = n (brute force), with the measured backdoor and elimination-width lines over their measured ranges only (dashed where extrapolated), card 378's runtime scale with an illustrative A slider, what the proof constructs (A >= 258), and the width-3 resolution impostor; it checks the crossings, the e^2/16 threshold, the A = 258 crossover, the dashing and 13 mutants before drawing. Interactive page: author-reported consistency checks; not independently reviewed by the crew.
 - `borsuk_lines.html`: Borsuk's nine. The lines of R^4 as a rotating ball, coloured by 11 caps whose sampled covering radius is below 45 degrees, against 10 caps that leave gaps (card 156); a numerical lead, not a proof, and the page says so.
 - `matching_four_ways.html`: perfect matching, four ways, on one small graph (the joint card on families 113, 120, 126 and 378's corollary). Click two vertices to add or remove an edge; the page recounts the perfect matchings exactly with two independent counters, runs a naive unbiased sampling estimator (not the claimed FPRAS), and highlights a maximum matching. It checks the counters, the maximum matching and the estimator on known graphs (complete graphs, Petersen, the cube, the 4 x 4 grid) and on random ones before drawing.
+- `no_three_in_a_row.html`: no three in a row (card 385), in four views. The sky (WebGL, with a canvas fallback): all 214,122 powerful numbers up to ten billion on a spiral with one turn per square root, the squares on one ray, and rings on the 18 pairs that are 1 or 2 apart; step through the pairs and see both neighbours fail, or tilt the picture so that every family hangs at the depth of its cube part. The ladder: the 61 rows of the paper's two tables with their spoiling primes, green where our census of all 6,869,227,848 powerful numbers up to 10^19 finds exactly those rows. The steps: every evenly spaced triple whose step is at most twice the square root of its middle, with each family of multiples as a ray. A question of Erdős (problem 938): 346 triples of evenly spaced neighbours below 10^19 against the 18 of the published table, in 16 families listed in full. Built by `tools/no_three_in_a_row_data.py`, which refuses to write if any number on the page fails its check.
 - `eth_exponent_landscape.html`: the exponent landscape of the claimed ETH refutation (card 378). A f(n) as a surface over log10 n (out to n = 10^(10^7)) and A, with f exactly as the Lean's runtimeScale defines it (the +16 kept), a translucent sheet at height 1 and a slider for A; where the ribbon is below the sheet only the exponent term 2^(A n f(n)) is below 2^n, and the page says on screen that this is the exponent component only (C, d and the encoding length decide any finite instance, and the statement gives no value of A). It recomputes f, its peak and the thresholds printed on the card before drawing.
 - `eth_a_threshold.html`: the A threshold for card 378. A map over log10 n and A of where the exponent term 2^(A n f(n)) exceeds 2^n (one band, above the curve A = 1/f(n)), with Confluence's sharp threshold A = e^2/16 marked, a slider showing the band's two edges, and a full-bound panel for illustrative C, d and L (the theorem gives them only existentially; L is the length of the challenge's own unary encoding of a random 3-CNF with m = r n clauses, m (12 n + 22) + n + 2, about 51 n^2 at r = 4.26, with L = n + 2 as a labelled lower bound). It recomputes f with the +16 and checks the card's threshold and band edges before drawing; author-reported consistency checks, not independently reviewed by the crew.
 - `eth_honest_scaling.html`: from eight assignments to honest scaling, for card 378. Eight assignments of x, y, z on a rotatable cube with the SAT bit and the exact count (F = (x or y) and (not x or z) has 4; the empty CNF 8; an empty clause 0; x and not x 0); a reduction budget from a small graph (one decision bit per vertex for independent sets; one per edge for perfect matchings, then the auxiliary variables, O(v+e) in total with unspecified constants) with a density control showing why the matching bound is 2^(o(v+e)), not 2^(o(v)); and the exponent's long journey through f, A f and n f in log space with the reviewed landmarks and an illustrative full bound (input length L from the challenge's unary encoding of a random 3-CNF, m (12 n + 22) + n + 2, or the lower bound n + 2). Plus an assumption map, conditional on the claim, and a proof-boundary conveyor (STATEMENT READ; CHECKER NOT RUN). An independent in-page checker recomputes the tiny counts and landmarks, and deliberately broken controls must trip before anything is drawn; author-reported consistency checks, not independently reviewed by the crew.
@@ -311,6 +314,12 @@ Round two pages (each checks its own numbers before it draws, and loads nothing 
 - `tools/round_two_cards.py` with `tools/round_two_texts.py`: builds the round two cards into
   `showcase.html` and `showcase.md` (formulas by LatteX; a second run changes nothing).
   `tools/round_two_index.py` writes `round_two.html`.
+- `tools/no_three_in_a_row_data.py` builds `no_three_in_a_row.html` from `tools/no_three_in_a_row.template.html`: it re-checks every row of the
+  paper's two tables, every triple the page shows, and repeats the census below 10^10 by a second method. `tools/no_three_in_a_row_card.py`
+  writes card 385 and its two pictures. `tools/no_three_in_a_row_lean.py` writes `tools/no_three_in_a_row.lean`, one Lean theorem for each of the 61 rows
+  (54 proved outright, 7 with the primality of a large prime as a hypothesis). `tools/powerful_census.c` is the census (its output for 10^19 is kept in
+  `tools/powerful_census_1e19.txt`); `tools/powerful_family.c` with `tools/powerful_families.py` lists every family of evenly spaced
+  neighbours in full (`tools/powerful_families_1e19.json`).
 - `tools/typeset_formulas.py`: typesets a page's formulas with LatteX. A formula is an element with `class="tex"` that
   carries its LaTeX in `data-tex` (a `span` is set on the line, a `div` as a display); the picture is sized in em and takes
   the text's colour; a second run changes nothing; it refuses on a LatteX error or on LatteX's missing-glyph box.
@@ -425,6 +434,9 @@ and the easy-structure and perfect-matching cards; `possible_further_findings.md
 sections E to J. Results the crew proved itself during the reading are labelled research
 results reviewed inside the crew, with no publication-priority claim. Nothing here is a
 peer-reviewed mathematical claim.
+
+Since 0.2.0, not yet a release: the card for family 385 (No three in a row) with its page and census tools, which makes 45 cards;
+`possible_further_findings.md` gained item 70.
 
 ## License
 

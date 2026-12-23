@@ -1671,6 +1671,79 @@ Fixpoint's check, cheap and honest: four ways of counting perfect matchings must
 
 In the original repository: [A Fully Polynomial Randomized Approximation Scheme for Perfect Matchings in General Graphs September 23 2026](https://github.com/openai/math/tree/main/preprints/A-Fully-Polynomial-Randomized-Approximation-Scheme-for-Perfect-Matchings-in-General-Graphs-September-23-2026) · [Almost-Linear-Time Maximum-Cardinality Matching in General Graphs September 24 2026](https://github.com/openai/math/tree/main/preprints/Almost-Linear-Time-Maximum-Cardinality-Matching-in-Sparse-General-Graphs-September-24-2026) · [Exponential PSD rank of positively shifted matching matrices October 5 2026](https://github.com/openai/math/tree/main/preprints/Exponential-PSD-rank-of-positively-shifted-matching-matrices-October-5-2026) · [The Exponential Time Hypothesis is False October 25 2026](https://github.com/openai/math/tree/main/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026) · [Lean scope 113](https://github.com/openai/math/blob/main/lean/docs/113.md) · [Lean scope 126](https://github.com/openai/math/blob/main/lean/docs/126.md) · [Lean scope 378](https://github.com/openai/math/blob/main/lean/docs/378.md)
 
+<!-- card-385:begin -->
+## Claimed: no three whole numbers in a row are all powerful
+
+**STATEMENT READ; NOT FORMALIZED. THE PAPER'S 61 NEAR MISSES RE-CHECKED, AND COMPLETE BELOW 10¹⁹ BY OUR OWN CENSUS.**
+
+*Family 385*
+
+<img src="art/no_three_ladder.svg" alt="The 61 near misses of the paper's two tables, by size" width="100%">
+
+**Two side by side, sixty-one times. Three, never.** Each rung is one row of the paper's two tables: two powerful numbers that are 1 or 2 apart. Green rungs lie below 10¹⁹, where our own list of every powerful number finds exactly these rows.
+
+[Walk the ladder, and fly through the powerful numbers](no_three_in_a_row.html) (four views: the sky (WebGL), the ladder, the steps, the question of Erdős; every number on it is asserted by its build tool, and Confluence repeated the small cases, the 18 published triples and several counts with programs of its own)
+
+**In one sentence.** A whole number is powerful when every prime in it appears at least twice, like 8 = 2·2·2 and 9 = 3·3. OpenAI's paper of 14 December 2026 claims that three whole numbers in a row are never all powerful, a conjecture of Erdős and of Mollin and Walsh. The proof ends in two finite tables. We could test those: every row holds, and below 10¹⁹ our own list of all powerful numbers finds the same rows and no others.
+
+**Step by step.**
+
+1. **Powerful.** 8 = 2·2·2 and 9 = 3·3 are powerful. 12 = 2·2·3 is not, because the prime 3 appears only once. Powerful numbers are about as rare as squares: there are 6,869,227,848 of them up to 10¹⁹.
+2. **Two in a row happens.** 8 and 9. 288 and 289. 675 and 676. There are infinitely many such pairs, a classical fact.
+3. **Three in a row?** An even powerful number is divisible by 4, so three in a row would have to be 4m − 1, 4m, 4m + 1. Nobody has ever found such a triple.
+4. **The claim.** There is none. More: if three powerful numbers are evenly spaced, n − d, n, n + d, then the step d is at least 3, and it grows with n: it is larger than n to the power 0.0513, divided by 52.
+5. **How the proof is built, as the paper tells it.** A new inequality bounds the middle number. Then a computer search lists every pair n, n + 1 and n, n + 2 in the range that is left: 46 and 15 pairs, the largest with 36 digits. In each row one prime divides the third number exactly once, so the row cannot grow into three.
+6. **What we did.** We re-checked all 61 rows. Lean confirms 54 of them outright, and the other 7 up to the primality of one large prime each. Then we listed every powerful number up to 10¹⁹ ourselves, with a different method, and read off the pairs: exactly the 24 and 9 rows of the tables that lie below 10¹⁹, and no others.
+7. **What this does not show.** We did not check the inequality and did not replay the search. Above 10¹⁹ we can confirm a row, not that none is missing. The collection's Lean proofs do not cover this paper.
+
+![n=a^{2}b^{3},\ \ b \text{ free of square factors}\qquad\text{(every powerful number, in exactly one way)}](formulas/f_70d0c1af3b77.svg)
+
+![\text{claimed: } n-d,\ n,\ n+d \text{ all powerful, } n>d>0\ \Rightarrow\ d\ge 3 \ \text{ and }\ d>\frac{n^{\,1-3/\sqrt{10}}}{52}](formulas/f_b4a4f0747699.svg)
+
+**How sure is each part?**
+
+- **That the paper says this:** Fixpoint read Theorems 1.1 and 1.2 and the finite proposition in openai/math at revision 25d68c071.
+- **That the proof checks:** not formalized. The family's scope page says its Lean covers Beal's conjecture and Fermat's Last Theorem and "does not cover the main results of the other three papers". We know of no outside check.
+- **That the tables hold where we can see:** measured. All 61 rows re-checked; below 10¹⁹ the tables are complete by our census; three controls agree (two cuts of the census, a second method below 10¹⁰, Confluence's sieve to 50,000,000).
+- **That the evenly spaced neighbours are right:** Confluence confirmed the six triples below 50,000,000 with its own sieve and all 18 below 10¹⁴ with an interval sieve that never lists a²b³; above that the list rests on our census and on a second program that searches each interval.
+- **That our count is right:** it equals the published sequence OEIS A118896 at seven powers of ten up to 10¹⁹, and our 33 pairs n, n + 1 are the first 33 terms of A060355.
+
+<img src="art/no_three_steps.svg" alt="Evenly spaced powerful numbers by size and step; one family climbs a ray" width="100%">
+
+**How big, and how far apart.** Every evenly spaced triple of powerful numbers up to 10¹⁹ whose step is at most twice the square root of its middle. The claim is the dashed line at the bottom: no step below 3. In what we listed, no step is below 24.
+
+Next door, a question of Erdős that is still open (problem 938): are three evenly spaced neighbours in the list of powerful numbers only finitely many? A paper of May 2026 (W. van Doorn) lists 18 such triples below 10¹⁴ and notes that some of them occur again doubled. Our census finds the same 18, and 346 below 10¹⁹; 38 of those contain no square, a kind the paper's data did not have. The doubles are the first sight of a family: the 346 are multiples of 16 seeds, and a family is finite, because three neighbours with step g and middle v satisfy g² ≤ 4v, so a multiple k needs k ≤ 4v/g². One seed near 2.8 · 10¹⁴ has exactly 361 members. The page has the pictures and item 70 of the findings file has the details, with what Confluence found when attacking it. This is our computation, not a peer-reviewed result.
+
+![u,\,v,\,w \text{ neighbours with step } g\ \Rightarrow\ g^{2}\le 4v;\qquad ku,\,kv,\,kw \text{ neighbours}\ \Rightarrow\ k\le\frac{4v}{g^{2}}](formulas/f_2e98894c924d.svg)
+
+**For the expert.** Source pinned: openai/math at revision 25d68c071.
+
+| Row | What it says | Lean as found | Label | Who |
+|---|---|---|---|---|
+| Theorem 1.1 | "Let n > d > 0 be integers. If n − d, n, n + d are powerful, then d ≥ 3. In particular, the longest run of consecutive powerful positive integers has length two." | not formalized | STATEMENT READ; NOT FORMALIZED | Fixpoint |
+| Theorem 1.2 (i) | With β = 1 − 3/√10: if n > d > 0 and n − d, n, n + d are powerful, then d > n^β / 52. (β is about 0.0513; the bound passes 3 only when n has 43 digits.) | not formalized | STATEMENT READ; NOT FORMALIZED | Fixpoint |
+| The finite part, table one | 46 pairs n, n + 1 with n divisible by 4 (137 search hits), each with a prime that divides n − 1 exactly once (verification/computations/verify/pairs.tsv) | not about Lean | 46 OF 46 ROWS RE-CHECKED; COMPLETE BELOW 10¹⁹ BY OUR CENSUS (24 ROWS) | Fixpoint |
+| The finite part, table two | 15 pairs n, n + 2 with n odd, each with a prime that divides n − 2 exactly once (verification/computations/step2/pairs.json) | not about Lean | 15 OF 15 ROWS RE-CHECKED; COMPLETE BELOW 10¹⁹ BY OUR CENSUS (9 ROWS) | Fixpoint |
+| The searches and the inequality | the lattice searches behind the two tables (the supplement's check.sh and replay.sh) and the height inequality that makes the tables enough | not formalized | NOT RUN; NOT CHECKED | nobody on the crew |
+| Lean scope | lean/docs/385.md: the family's Lean proves Beal's conjecture and Fermat's Last Theorem; "the formalization does not cover the main results of the other three papers" | as quoted | READ | Fixpoint |
+| Our Lean file | tools/no_three_in_a_row.lean: one theorem for each of the 61 rows, saying that n and n + k are powerful and n − k is not (k = 1 or 2) | Lean 4.34.1 with Mathlib d13f23b723; the theorems rest on propext, Classical.choice and Quot.sound; it says nothing about the paper's theorem | 54 OF 61 ROWS PROVED OUTRIGHT; 7 WITH THE PRIMALITY OF A PRIME OF 9 TO 23 DIGITS AS A HYPOTHESIS | Fixpoint |
+| Our census | all 6,869,227,848 powerful numbers up to 10¹⁹ (tools/powerful_census.c): 33 pairs n, n + 1, 9 pairs n, n + 2, no three; 21 evenly spaced triples with step at most 100, the smallest step 24 | not about the claim's proof | MEASURED; THREE CONTROLS | Fixpoint; sieve to 50,000,000 by Confluence |
+| Problem 938 | 346 triples of evenly spaced neighbours below 10¹⁹ (the 18 of arXiv 2605.06697 below 10¹⁴ among them, row for row); 16 families, each listed in full (tools/powerful_family.c): 449 triples. The paper's own remark that a triple and its double both occur is where the families first show | not about the claim | MEASURED; THE PAPER'S TABLE AND REMARKS READ BY CONFLUENCE | Fixpoint; attacked and partly repeated by Confluence |
+
+**Checked.**
+
+![\#\{\text{powerful } n\le 10^{19}\}=6{,}869{,}227{,}848:\quad 33 \text{ pairs } n,\,n+1;\quad 9 \text{ pairs } n,\,n+2;\quad \text{no three}](formulas/f_0392b0ad589e.svg)
+
+One program writes every powerful number as a²b³, sorts them in slices and reads off the neighbours: three and a half minutes on one core for 10¹⁹. Cut into 512 slices or into 333, its output is the same byte for byte. The tool that builds the page repeats everything below 10¹⁰ with plain sets, decides "powerful" by a different test for every triple it shows, and refuses to build if any number on the page fails.
+
+**What it could level up.** If it holds, the conjecture of Erdős and of Mollin and Walsh is settled. The paper also draws a consequence for primes: for every base a ≥ 2, more than 0.119 · log X / log a − 11 primes up to X are not Wieferich primes to base a. Granville had shown that the conjecture gives infinitely many such primes to base two.
+
+**Who could use it.** Number theorists, now. There is no algorithm and no application here: it is a statement about how thinly the powerful numbers are spread.
+
+*Lean, as found at revision 25d68c071: NOT FORMALIZED. lean/docs/385.md says the family's formalization covers Beal's conjecture and Fermat's Last Theorem and does not cover the main results of the other three papers; this paper is one of the three.*
+
+In the original repository: [The Erdős–Mollin–Walsh conjecture and gaps in powerful progressions, December 14 2026](#fbf9f4) · [scope note 385](https://github.com/openai/math/blob/25d68c071/lean/docs/385.md) · elsewhere: [van Doorn, arXiv 2605.06697](https://arxiv.org/abs/2605.06697) · [OEIS A060355](https://oeis.org/A060355) · [OEIS A118896](https://oeis.org/A118896)
+<!-- card-385:end -->
 ## More pictures
 
 ### How flat can plus-and-minus-one be?
