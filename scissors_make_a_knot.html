@@ -64,7 +64,7 @@
 <h2 style="margin-top:34px">Where it leads</h2>
 <h3>Surgery on a space</h3>
 <p>Topologists make new three-dimensional spaces by surgery on a knot. They drill out a thin tube around the knot and glue a solid tube back in another way. A solid tube has discs across it, and only one thing matters: which curve on the wall of the hole such a disc closes after the gluing. A knot together with a whole number is such a recipe: take the curve that runs along the knot and winds around it that many times. The number is called the slope; fractions are possible too. The cut ring is just such a recipe, a knot with an edge that winds 2N times around it.</p>
-<p>So do the surgery that the paper asks for: let the disc close the edge of the ring. Then the new space falls into two pieces. The reason is the paper that the scissors went through. Press <i>the old paper</i>: the middle of the old band is a one-sided band, and its rim is the new ring. The surgeon's disc closes this rim. A one-sided band with a disc sewn to its rim is a projective plane, and in a space where left and right stay apart, the skin of a thin layer around a projective plane is a sphere. Along this sphere the space comes apart: on one side projective space, on the other a lens space with the number N. (This is for odd N. Louise Moser proved the splitting for all torus knots in 1971. For N = 1 there is only a ball on the other side, so nothing really splits off.)</p>
+<p>So do the surgery that the paper asks for: let the disc close the edge of the ring. Then the new space falls into two pieces. The reason is the paper that the scissors went through. Press <i>the old paper</i>: the middle of the old band is a one-sided band, and its rim is the new ring. (With real paper you can keep it, see below.) The surgeon's disc closes this rim. A one-sided band with a disc sewn to its rim is a projective plane, and in a space where left and right stay apart, the skin of a thin layer around a projective plane is a sphere. Along this sphere the space comes apart: on one side projective space, on the other a lens space with the number N. (This is for odd N. Louise Moser proved the splitting for all torus knots in 1971. For N = 1 there is only a ball on the other side, so nothing really splits off.)</p>
 <h3>What family 306 claims</h3>
 <p>Can two different surgeries on the same knot make the same space? The <i>purely cosmetic surgery conjecture</i> says no: two different slopes on a ring that is truly knotted never give the same space, as long as left and right are kept apart. Family 306 of the collection claims to prove it.</p>
 <ul>
@@ -75,6 +75,7 @@
 </ul>
 <h3>With real paper</h3>
 <p>Take a long, narrow strip, give it three half twists, glue the ends, and cut along the middle with small scissors. Perhaps 4 by 70 centimetres; that is a guess, we have never held one.</p>
+<p>Then take a second strip with three half twists and cut a third of the way in from the edge. The scissors go around twice before they meet their own start, and they leave two things: the long ring with the knot in it, and the one-sided band from the middle, the old paper of this page. They hang together, and you hold the whole reason in your hands.</p>
 </div></div>
 
 <div id="notes" class="sheet" hidden><div class="in">
@@ -83,7 +84,7 @@
 <p>The numbers of this page are not typed in. Before it draws, it takes the curves that it is going to draw, for 0 to 7 half twists, and counts on them:</p>
 <ul>
 <li><b>Rings:</b> it follows each half of the band once around and looks where it arrives.</li>
-<li><b>Links:</b> it looks at the two edges of a cut ring from a slanting side and adds up the crossings with their signs. The same for the two rings when N is even.</li>
+<li><b>Links:</b> it looks at the two edges of a cut ring from a slanting side and adds up the crossings with their signs. The same for the two rings when N is even, and for a ring and the old middle line.</li>
 <li><b>The knot:</b> seen from above, the two strands must cross exactly N times and always in the same way; that is what T(2, N) means. Then it computes the determinant of the knot from the slanting view. A plain ring has determinant 1, and the value found is N. So the rings for 3, 5 and 7 are truly knotted, and no two of them are the same knot.</li>
 <li><b>Coiling and twisting:</b> both are computed from the curve, separately, for three shapes. Their sum must be the linking number to within 0.03.</li>
 <li><b>A second opinion:</b> <code>tools/check_scissors_make_a_knot.py</code> finds the same table by other ways (Gauss's integral, colourings of the knot, the angle of the paper along the ring) and shares no code with the page.</li>
@@ -203,13 +204,15 @@ var FACTS = [], TALL = [0.12, 1, 3.4], WIDTHS = [0.24, 0.38];
     need(link[0] === (rings === 1 ? 2 * N : N / 2), N + ' half twists: the edges of a ring link ' + link[0] + ' times');
     var pair = null;
     if (rings === 2) { pair = linking(slant(curve(N, v, 1, 300, 1), 0.37, 0.21), slant(curve(N, -v, 1, 300, 1, 0.31), 0.37, 0.21)); need(pair === N / 2, N + ' half twists: the two rings link ' + pair + ' times'); }
+    var core = linking(slant(curve(N, 0, 1, 300, 1), 0.37, 0.21), slant(curve(N, v, rounds, M, 1, 0.31), 0.37, 0.21));      // the old middle line and a new ring
+    need(core === (rings === 1 ? N : N / 2), N + ' half twists: a new ring runs ' + core + ' times around the old middle line');
     var top = fromAbove(N, v, 1), det = [];
     need(top.left === 0 && top.right === N, N + ' half twists: from above ' + top.right + ' right-handed and ' + top.left + ' left-handed crossings');
     [[0.37, 0.21], [1.02, 0.55]].forEach(function (w) { det.push(determinant(rings === 1 ? [slant(curve(N, v, 2, 600, 1), w[0], w[1])] : [slant(curve(N, v, 1, 300, 1), w[0], w[1]), slant(curve(N, -v, 1, 300, 1, 0.31), w[0], w[1])])); });
     need(det[0] === N && det[1] === N, N + ' half twists: the determinant is ' + det.join(' and '));
     var parts = [];
     for (a = 0; a < TALL.length; a++) { k = 170 * rounds; var w = writhe(curve(N, WIDTHS[1], rounds, k, TALL[a])), z = twist(N, WIDTHS[1], rounds, 4 * k, TALL[a]); parts.push([w, z]); need(Math.abs(w + z - link[0]) < 0.03, N + ' half twists: coiling ' + w.toFixed(3) + ' and twisting ' + z.toFixed(3) + ' do not add up to ' + link[0]); }
-    FACTS.push({ rings: rings, rounds: rounds, link: link[0], pair: pair, det: det[0], parts: parts });
+    FACTS.push({ rings: rings, rounds: rounds, link: link[0], pair: pair, core: core, det: det[0], parts: parts });
   }
   need(FACTS[3].parts[2][0] > FACTS[3].parts[0][0] + 0.3, 'pulling the trefoil tall does not make it coil more');
 })();
@@ -311,6 +314,7 @@ function drawOver(m) {
 }
 // ---------- the panel
 var NAMES = { 1: 'no knot in it', 3: 'knotted: the trefoil', 5: 'knotted: the star with five points', 7: 'knotted: the star with seven points' }, TIMES = ['not linked', 'linked once', 'linked twice', 'linked three times'], shownParts = null;
+function often(n) { return n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'; }
 function say() {
   var N = state.N, F = FACTS[N], h = '', name = N + (N === 1 ? ' half twist' : ' half twists');
   if (state.cut < CUTWAY) {
@@ -319,9 +323,9 @@ function say() {
   } else {
     var v = (gap(PI, state.cut) + HALF) / 2, M = 170 * F.rounds, w = writhe(curve(N, v, F.rounds, M, state.tall)), z = twist(N, v, F.rounds, 4 * M, state.tall); shownParts = { writhe: w, twist: z, link: F.link };
     h = '<p class="big">' + (F.rings === 1 ? 'One ring, ' + NAMES[N] : 'Two rings, ' + TIMES[F.pair]) + '</p>';
-    h += '<p>' + (F.rings === 1 ? 'Twice as long as the band. Its two edges' : 'The two edges of each ring') + (F.link ? ' run around each other <b>' + (F.link === 1 ? 'once' : F.link + ' times') + '</b>.' : ' run side by side.') + '</p>';
+    h += '<p>' + (F.rings === 1 ? 'Twice as long as the band. Its two edges' : 'The two edges of each ring') + (F.link ? ' run around each other <b>' + often(F.link) + '</b>.' : ' run side by side.') + '</p>';
     if (F.link) h += '<div id="trade" aria-hidden="true"><span class="coil" style="width:' + (100 * w / (w + z)).toFixed(1) + '%"></span><span class="turn" style="width:' + (100 * z / (w + z)).toFixed(1) + '%"></span></div><p><span class="coil">coiling ' + w.toFixed(2) + '</span> + <span class="turn">twisting ' + z.toFixed(2) + '</span> = ' + F.link + '<br>Move the slider from flat to tall: they trade, the sum stays.</p>';
-    if (state.old) h += '<p>' + (F.rings === 1 ? 'Grey: the middle of the old band. It has one side, and its rim is the new ring.' : 'Grey: the middle of the old band. Its two rims are the two rings.') + '</p>';
+    if (state.old) h += '<p>' + (F.rings === 1 ? 'Grey: the middle of the old band. It has one side, and its rim is the new ring. Cut a third of the way in instead of along the middle, and you hold both, linked ' + often(F.core) + '.' : 'Grey: the middle of the old band. Its two rims are the two rings.') + '</p>';
   }
   $('panel').innerHTML = h;
   var line = name + ': ' + (state.cut < CUTWAY ? 'not cut through' : F.rings === 1 ? 'one ring, ' + NAMES[N] : 'two rings, ' + TIMES[F.pair]);      // read aloud only when the answer changes
@@ -353,8 +357,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 (function () {
-  var h = '<tr><th>half twists</th><th>rings</th><th>edges of a ring link</th><th>ring with ring</th><th>determinant</th><th>coiling + twisting: flat, round, tall</th></tr>';
-  FACTS.forEach(function (F, N) { h += '<tr><td>' + N + '</td><td>' + F.rings + '</td><td>' + F.link + '</td><td>' + (F.pair === null ? '&ndash;' : F.pair) + '</td><td>' + F.det + '</td><td>' + F.parts.map(function (p) { return (p[0] + 0).toFixed(2).replace('-0.00', '0.00') + ' + ' + p[1].toFixed(2).replace('-0.00', '0.00'); }).join(', ') + '</td></tr>'; });
+  var h = '<tr><th>half twists</th><th>rings</th><th>edges of a ring link</th><th>ring with ring</th><th>ring with old middle</th><th>determinant</th><th>coiling + twisting: flat, round, tall</th></tr>';
+  FACTS.forEach(function (F, N) { h += '<tr><td>' + N + '</td><td>' + F.rings + '</td><td>' + F.link + '</td><td>' + (F.pair === null ? '&ndash;' : F.pair) + '</td><td>' + F.core + '</td><td>' + F.det + '</td><td>' + F.parts.map(function (p) { return (p[0] + 0).toFixed(2).replace('-0.00', '0.00') + ' + ' + p[1].toFixed(2).replace('-0.00', '0.00'); }).join(', ') + '</td></tr>'; });
   $('table').innerHTML = h; $('made').textContent = 'Counted by your browser just now. ' + (gl ? 'Drawn with WebGL.' : 'Drawn without WebGL.');
 })();
 set({}); if (asked('why')) $('why').hidden = false; if (asked('notes')) $('notes').hidden = false;

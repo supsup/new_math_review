@@ -192,6 +192,10 @@ def main():
         if rings == 2:
             other = gauss(ring(n, middle, 1, count)[0], *ring(n, -middle, 1, count, 0.25))
             check(abs(other - n / 2) < 1e-3, f"{n} half twists: the two rings link {other:.6f} times, expected {n / 2:g}")
+        core = [band(n, (k + 0.25) * 2 * math.pi / count, 0, 1) for k in range(count)]
+        around = gauss(core, *ring(n, middle, 1, count))
+        turns = n if rings == 1 else n / 2
+        check(abs(around - turns) < 1e-3, f"{n} half twists: a ring runs {around:.6f} times around the old middle line, expected {turns:g}")
         hands = []
         for k in range(n):
             t = (2 * k + 1) * math.pi / n
@@ -205,7 +209,7 @@ def main():
         check(all(ways[p] == (p * p if n % p == 0 else p) for p in ways), f"{n} half twists: colourings {ways} from a picture with {meets} crossings")
         if facts is not None:
             f = facts[n]
-            check(f["rings"] == rings and f["link"] == want and f["pair"] == (n / 2 if rings == 2 else None) and f["det"] == n, f"{n} half twists: the page found the same whole numbers")
+            check(f["rings"] == rings and f["link"] == want and f["pair"] == (n / 2 if rings == 2 else None) and f["core"] == turns and f["det"] == n, f"{n} half twists: the page found the same whole numbers")
         for place, tall in enumerate(heights):
             points, step = ring(n, middle, tall, count)
             coil, turn = gauss(points, points, step, True), turning(ring(n, middle, tall, 2000)[0])
