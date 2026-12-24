@@ -11,7 +11,7 @@
   canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
   #c { cursor: grab; }
   #ov { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 1; }
-  #hud, #panel, #bar, #err, #notes { z-index: 2; }
+  #hud, #panel, #bar, #err, #notes, #why { z-index: 2; }
   #hud { position: fixed; left: 0; top: 0; right: 0; padding: 14px 16px 24px; pointer-events: none;
     background: linear-gradient(rgba(11,13,22,0.94), rgba(11,13,22,0.80) 72%, rgba(11,13,22,0)); }
   #hud h1 { margin: 0; font-size: clamp(18px, 4.6vw, 26px); font-weight: normal; }
@@ -31,28 +31,42 @@
   button { background: #1c2140; color: var(--ink); border: 1px solid #39406e; border-radius: 6px;
     padding: 7px 12px; font: 13px Georgia, serif; cursor: pointer; }
   button[aria-pressed="true"] { background: #39406e; border-color: var(--accent); }
-  #notes { position: fixed; inset: 0; background: rgba(8,9,16,0.97); overflow: auto; padding: 22px 18px 60px; }
-  #notes .in { max-width: 780px; margin: 0 auto; font-size: 15.5px; line-height: 1.55; color: #d9d7e6; }
-  #notes h2 { font-weight: normal; font-size: 22px; color: var(--ink); margin: 0 0 8px; }
-  #notes h3 { font-weight: normal; font-size: 17px; color: var(--accent); margin: 22px 0 4px; }
-  #notes a { color: var(--cool); }
-  #notes li { margin-bottom: 6px; }
-  #notes code { font-size: 13px; color: var(--ink); }
-  #notes table { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
-  #notes th, #notes td { border-bottom: 1px solid #2c3050; padding: 3px 10px; text-align: right; }
-  #notes th { color: var(--dim); font-weight: normal; }
-  #notes tr.hot td { color: var(--accent); }
-  #notes .num { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
-  #notes .strip { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 14px; }
-  #notes .strip span { display: inline-block; height: 16px; border-radius: 3px; font: 11px ui-monospace, Menlo, monospace; line-height: 16px; text-align: center; color: #10121c; }
-  #notes .t2 { width: 30px; background: #ffd36e; } #notes .t3 { width: 46px; background: #8fd3ff; }
-  #notes object, #notes img { width: 100%; max-width: 780px; border: 1px solid #2c3050; border-radius: 6px; background: #12100d; }
-  #notes details { margin: 8px 0; } #notes summary { cursor: pointer; color: var(--cool); }
-  #notes .wide { overflow-x: auto; max-width: 100%; }
+  .sheet { position: fixed; inset: 0; background: rgba(8,9,16,0.97); overflow: auto; padding: 22px 18px 60px; }
+  .sheet .in { max-width: 780px; margin: 0 auto; font-size: 15.5px; line-height: 1.55; color: #d9d7e6; }
+  .sheet h2 { font-weight: normal; font-size: 22px; color: var(--ink); margin: 0 0 8px; }
+  .sheet h3 { font-weight: normal; font-size: 17px; color: var(--accent); margin: 22px 0 4px; }
+  .sheet a { color: var(--cool); }
+  .sheet li { margin-bottom: 6px; }
+  .sheet code { font-size: 13px; color: var(--ink); }
+  .sheet table { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+  .sheet th, .sheet td { border-bottom: 1px solid #2c3050; padding: 3px 10px; text-align: right; }
+  .sheet th { color: var(--dim); font-weight: normal; }
+  .sheet tr.hot td { color: var(--accent); }
+  .sheet .num { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+  .sheet .strip { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 14px; }
+  .sheet .strip span { display: inline-block; height: 16px; border-radius: 3px; font: 11px ui-monospace, Menlo, monospace; line-height: 16px; text-align: center; color: #10121c; }
+  .sheet .t2 { width: 30px; background: #ffd36e; } .sheet .t3 { width: 46px; background: #8fd3ff; }
+  .sheet object, .sheet img { width: 100%; max-width: 780px; border: 1px solid #2c3050; border-radius: 6px; background: #12100d; }
+  .sheet details { margin: 8px 0; } .sheet summary { cursor: pointer; color: var(--cool); }
+  .sheet .wide { overflow-x: auto; max-width: 100%; }
   #all td { text-align: left; } #all tr:hover td { color: var(--accent); }
   #all button { background: none; border: none; padding: 0; color: var(--cool); font: inherit; text-decoration: underline dotted; cursor: pointer; }
   noscript p { position: fixed; left: 16px; right: 16px; top: 130px; z-index: 4; font-size: 15px; line-height: 1.5; color: var(--ink); } noscript a { color: var(--cool); }
-  #bClose { position: fixed; right: 18px; top: 14px; }
+  #bClose, #bCloseWhy { position: fixed; right: 18px; top: 14px; }
+  .sheet svg { width: 100%; max-width: 780px; height: auto; display: block; margin: 8px 0; }
+  .sheet svg text { font: 13px Georgia, serif; fill: #a8a6bd; } .sheet svg .g { fill: #ffd36e; } .sheet svg .b { fill: #8fd3ff; } .sheet svg .i { fill: #ecebf3; }
+  .sheet .small { font-size: 13.5px; color: var(--dim); }
+  #why sup { font-size: 0.72em; line-height: 0; }
+  #whyProof { display: flex; flex-wrap: wrap; gap: 0 14px; } #whyProof svg { flex: 1 1 320px; width: auto; max-width: 383px; }
+  #whyCount { white-space: nowrap; }
+  .sheet input[type="range"] { width: min(320px, 46vw); vertical-align: middle; accent-color: #ffd36e; }
+  #whyStrips { display: flex; flex-wrap: wrap; gap: 7px 26px; margin: 10px 0; min-height: 60px; align-content: flex-start; }
+  #whyStrips .lay { display: inline-flex; align-items: center; gap: 9px; }
+  #whyStrips .tiles, #whyStrips .grp { display: inline-flex; gap: 2px; }
+  #whyStrips .tiles span span, #whyStrips .tiles > .two { height: 17px; border-radius: 3px; font: 11px ui-monospace, Menlo, monospace; line-height: 17px; text-align: center; color: #10121c; }
+  #whyStrips .grp { gap: 0; } #whyStrips .grp span + span { border-radius: 0 3px 3px 0; margin-left: -2px; }
+  #whyStrips .two { width: 26px; background: #ffd36e; } #whyStrips .three { width: 40px; background: #8fd3ff; } #whyStrips .eaten { width: 28px; background: #5b9fcb; }
+  #whyStrips .reads { font-size: 16px; color: var(--ink); white-space: nowrap; } #whyStrips .reads b { font-weight: normal; color: var(--cool); margin-right: 5px; } #whyStrips .reads i { font-style: normal; color: var(--accent); margin-right: 6px; }
   @media (max-width: 760px) {
     #hud p { font-size: 12px; line-height: 1.32; }
     #panel { left: 16px; right: 16px; width: auto; top: auto; bottom: 96px; font-size: 12.5px; max-height: 30vh; }
@@ -79,9 +93,74 @@
   <button id="bFour">the four</button>
   <button id="bSpin" aria-pressed="true">spin</button>
   <span class="sep"></span>
+  <button id="bWhy">why four</button>
   <button id="bNotes">what was checked</button>
 </div>
-<div id="notes" hidden>
+<div id="why" class="sheet" hidden>
+<div class="in">
+<button id="bCloseWhy">close</button>
+<h2>Why four?</h2>
+<p>Nobody chose the four. It is the number of ways to lay a strip of length 8 with tiles of length 2 and 3. Move the length: the sums of that weight need at most as many numbers as there are ways.</p>
+<p><label>length <input id="whyN" type="range" min="2" max="12" value="8" aria-describedby="whyCount"></label> &nbsp; <span id="whyCount" class="gold" role="status"></span></p>
+<div id="whyStrips"></div>
+<p class="small">Gold: the 2s at the start. Blue: a 3, together with the 2s right behind it.</p>
+
+<h3>What the strips count</h3>
+<p>Every gold 2 counts as one &pi;<sup>2</sup>. Every 3 swallows the 2s right behind it: 3 stays 3, 3&thinsp;2 becomes 5, 3&thinsp;2&thinsp;2 becomes 7. So a strip turns into a power of &pi;<sup>2</sup> and a word in the odd numbers 3, 5, 7, &hellip;, and from these two the strip can be read back. That is how the theory sees the sums: one letter for every odd number from 3 on, none for the even ones, and &pi;<sup>2</sup> beside them. (The matching is a way to count. It does not say that &zeta;(3,2,3) <i>is</i> the word 5&thinsp;3.)</p>
+<p>Weight 8 is the first weight where the order of the letters counts: 3&thinsp;5 and 5&thinsp;3 are two strips. The sums with one index, multiplied together, give only three numbers there, up to fractions: &zeta;(2)<sup>4</sup>, &zeta;(2)&thinsp;&zeta;(3)<sup>2</sup> and &zeta;(3)&thinsp;&zeta;(5). The fourth has to come from a sum with more indices, such as &zeta;(5,3). That there is no way around it is, once more, the part that is claimed and not yet known.</p>
+
+<h3>The golden ratio lives next door</h3>
+<p>Lay the same strip with tiles of length 1 and 2, and length 8 has 34 ways instead of 4. These are the Fibonacci numbers, and the factor from one to the next settles at the golden ratio, 1.618&hellip; With tiles 2 and 3 it settles at 1.3247&hellip;, the <i>plastic number</i> of the Dutch architect and monk Dom Hans van der Laan.</p>
+<div id="whyGrowth"></div>
+<p>Both rules come from cutting off the last tile. With 1 and 2 the rest is one or two shorter, so ways(n) = ways(n &minus; 1) + ways(n &minus; 2). If every step multiplies by one and the same x, that rule says x<sup>2</sup>&nbsp;=&nbsp;x&nbsp;+&nbsp;1. With 2 and 3 the rest is two or three shorter, so ways(n) = ways(n &minus; 2) + ways(n &minus; 3), and the rule says x<sup>3</sup>&nbsp;=&nbsp;x&nbsp;+&nbsp;1.</p>
+
+<h3>Two sisters, and no third</h3>
+<p>Cut rods whose lengths are the powers of one number x: &hellip;, 1/x, 1, x, x<sup>2</sup>, x<sup>3</sup>, &hellip; Take the rods 1 and x. Lay them end to end (upper bars), or side by side and look at what sticks out (lower bars). With our two numbers both lengths are again rods of the set.</p>
+<div id="whyRods"></div>
+<p>Golden: x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>2</sup> and x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x. Plastic: x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>3</sup> and x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>4</sup>. No other number above 1 can do both.</p>
+<div id="whySky"></div>
+<p>The picture tries it. For every k = 2, 3, &hellip;, 400 there is one x above 1 with x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>k</sup>. The page works out the &ell; with x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>&ell;</sup> and draws how far &ell; is from a whole number. Two dots lie on the floor. All others miss, k = <span id="whyMiss"></span>. So trying more of them settles nothing; a nearer miss may always come. It takes a proof.</p>
+<p>Jan Aarts, Robbert Fokkink and Godfried Kruijtzer, who call such numbers <i>morphic</i>, proved in 2001 that there are only these two. Their proof rests on two theorems about equations with three terms. Below is another one, which fits in a hand: it needs the triangle rule, the parallelogram rule and a lemma of Gauss. It is not theirs, and we do not know whether it stands somewhere else.</p>
+<p><button type="button" id="bGolden" aria-pressed="false">golden</button> <button type="button" id="bPlastic" aria-pressed="true">plastic</button></p>
+<div id="whyProof"></div>
+<ol>
+<li><b>Partners.</b> Suppose x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>k</sup> and x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>&ell;</sup>. Take the shortest equation with whole coefficients that x solves, and let z be another solution of it, real or complex. Whatever x obeys, z obeys: z&nbsp;+&nbsp;1&nbsp;=&nbsp;z<sup>k</sup> and z&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/z<sup>&ell;</sup>.</li>
+<li><b>A parallelogram.</b> 1 and z span a parallelogram whose diagonals are z&nbsp;+&nbsp;1 and z&nbsp;&minus;&nbsp;1. The squares on its two diagonals are together as large as the squares on its four sides. With s for the square of the length of z, this says s<sup>k</sup>&nbsp;+&nbsp;1/s<sup>&ell;</sup>&nbsp;=&nbsp;2s&nbsp;+&nbsp;2.</li>
+<li><b>At most two places</b> (the picture with the curve). The left side is a curve that bends upward everywhere, the right side a straight line, so they meet at most twice. One meeting belongs to x itself: s&nbsp;=&nbsp;x<sup>2</sup>.</li>
+<li><b>One length for all the others</b> (the picture with the circle). A partner as long as x is x itself: its z&nbsp;+&nbsp;1 must be as long as x&nbsp;+&nbsp;1, and for that z has to point the same way as 1. So every other partner sits at the second meeting. They all have one length, which puts them on a circle; and as z&nbsp;+&nbsp;1 then has one length too, they are all equally far to the right, which puts them on an upright line. A circle and a line share at most two points. So there is one partner, on the axis, or there are two, mirror images of each other.</li>
+<li><b>The product decides.</b> The lengths of x and all its partners multiply to 1. With one partner, s&nbsp;=&nbsp;1/x<sup>2</sup>. With two, s&nbsp;=&nbsp;1/x. Put the first into the rule of step 2, and it says x<sup>2</sup>&nbsp;=&nbsp;x&nbsp;+&nbsp;1. Put in the second, and it says x<sup>3</sup>&nbsp;=&nbsp;x&nbsp;+&nbsp;1. Nothing else is left.</li>
+</ol>
+<details><summary>The small print of the proof</summary>
+<ul>
+<li>Before step 1, why k is 2 or more and &ell; is 1 or more: x&nbsp;+&nbsp;1 is longer than x, so it is x<sup>2</sup> or a later rod. x&nbsp;&minus;&nbsp;1 is shorter than x, so it is 1 or an earlier rod. It is not 1, because then x&nbsp;=&nbsp;2, and 2&nbsp;+&nbsp;1 is no power of 2.</li>
+<li>Step 1: the shortest equation of x divides every equation with whole coefficients that x solves, and X<sup>k</sup>&nbsp;=&nbsp;X&nbsp;+&nbsp;1 and X<sup>&ell;</sup>(X&nbsp;&minus;&nbsp;1) = 1 are two of those. Neither has the solution 0. And no solution of the shortest equation counts twice: otherwise it would split into two shorter ones, and x would solve one of them.</li>
+<li>Step 3: s<sup>k</sup> bends upward for k of 2 and more, 1/s<sup>&ell;</sup> for &ell; of 1 and more, and neither is straight anywhere.</li>
+<li>Step 4: if z is as long as x, then z&nbsp;+&nbsp;1&nbsp;=&nbsp;z<sup>k</sup> is as long as x<sup>k</sup>&nbsp;=&nbsp;x&nbsp;+&nbsp;1, which is the length of z and the length of 1 added up. Two arrows make a sum that long only if they point the same way (the triangle rule). A partner off the axis brings its mirror image along, because the coefficients are real.</li>
+<li>Step 5, the product: X<sup>k</sup>&nbsp;&minus;&nbsp;X&nbsp;&minus;&nbsp;1 starts with 1 and ends with &minus;1. By the lemma of Gauss the shortest equation, which divides it, then starts and ends with 1 or &minus;1 as well, and so its solutions multiply to 1 or &minus;1. Their lengths multiply to 1. If x had no partner, x would be 1.</li>
+<li>Step 5, the two sums: x<sup>k</sup>&nbsp;=&nbsp;x&nbsp;+&nbsp;1 and x<sup>&ell;</sup>&nbsp;=&nbsp;1/(x&nbsp;&minus;&nbsp;1). So s&nbsp;=&nbsp;1/x<sup>2</sup> gives 1/(x&nbsp;+&nbsp;1)<sup>2</sup> + 1/(x&nbsp;&minus;&nbsp;1)<sup>2</sup> = 2/x<sup>2</sup>&nbsp;+&nbsp;2, which is (x<sup>2</sup>&nbsp;&minus;&nbsp;1)<sup>2</sup> = x<sup>2</sup>, and as x is above 1, x<sup>2</sup>&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;x. And s&nbsp;=&nbsp;1/x gives 1/(x&nbsp;+&nbsp;1) + 1/(x&nbsp;&minus;&nbsp;1) = 2/x&nbsp;+&nbsp;2, which is x<sup>2</sup> = (x&nbsp;+&nbsp;1)(x<sup>2</sup>&nbsp;&minus;&nbsp;1), and that is x<sup>3</sup>&nbsp;=&nbsp;x&nbsp;+&nbsp;1.</li>
+</ul>
+</details>
+
+<h3>One more game with the rods</h3>
+<p>Put marks on a line so that the distance between any two of them is a rod of the set. How many marks can you place?</p>
+<div id="whyMarks"></div>
+<p>With golden rods four is the most: 0, 1, x, x<sup>2</sup>. With plastic rods it is five: 0, 1, x, x<sup>2</sup>, x<sup>3</sup>, and all ten distances are rods. Apart from size and mirror image there is no other way to place that many; this page has just tried them all.</p>
+<p>Why one more for plastic? Two gaps side by side add up to a rod only by one of the two rules. Golden has just one, for x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x is x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>2</sup> divided by x. Plastic has two different ones: x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>3</sup> and x<sup>4</sup>&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>5</sup>, which is x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>4</sup> multiplied by x<sup>4</sup>.</p>
+<p>And all other numbers? No number above 1 has room for a sixth mark, and only our two, their square roots, cube roots and so on have room for more than three. So says a preprint of 18 December 2026 by Micha&lstrok; Przybylski and Leon Przybylski. It is not refereed yet, and we have read its first four pages, not its proofs.</p>
+<p class="small">Why trying them all comes to an end: if 1&nbsp;+&nbsp;x<sup>m</sup> is a rod x<sup>m+d</sup>, then x<sup>m</sup>(x<sup>d</sup>&nbsp;&minus;&nbsp;1) = 1, and x<sup>d</sup>&nbsp;&minus;&nbsp;1 is at least x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>&ell;</sup>. So m is at most &ell;, which is 1 or 4, and next to a gap there are only a few others to try.</p>
+
+<h3>What this page checked just now</h3>
+<p id="whyChecks"></p>
+<h3>Sources</h3>
+<ul>
+<li>Jan Aarts, Robbert Fokkink and Godfried Kruijtzer, Morphic numbers, Nieuw Archief voor Wiskunde, series 5, volume 2, March 2001, pages 56 to 58. The definition, the theorem and the idea of the rods (their figure 1) are from there; both makers of this page have read it. The two theorems it rests on: E. S. Selmer, Math. Scand. 4 (1956), 287&ndash;302, and H. Tverberg, Math. Scand. 8 (1960), 121&ndash;126; those we know from the article only.</li>
+<li>The plastic number: H. van der Laan, Le Nombre Plastique, Brill, Leiden, 1960, cited there.</li>
+<li>The marks on a line: M. Przybylski and L. Przybylski, Finite sets of reals whose distances lie in one geometric progression, <a href="https://arxiv.org/abs/2612.30182">arXiv:2612.30182</a>. By its account the two rows of marks are H. W. Lenstra&rsquo;s (1976/77), who used such rows to show that certain number fields have a Euclidean algorithm, and the numbers four and five follow from A. Leutbecher and J. Martinet (1982). Its Lemma C contains the theorem on our two numbers once more, with a proof that is neither the one of 2001 nor the one above.</li>
+<li>The letters 3, 5, 7, &hellip;: P. Deligne and A. Goncharov (2005) and F. Brown (2012), as under &ldquo;what was checked&rdquo;.</li>
+</ul>
+</div>
+</div>
+<div id="notes" class="sheet" hidden>
 <div class="in">
 <button id="bClose">close</button>
 <h2>Sixty-four sums, four numbers</h2>
@@ -100,7 +179,7 @@
 </ol>
 
 <h3>What is known and what is claimed</h3>
-<p>Write d(w) for the number of ways to lay a strip of length w with tiles of length 2 and 3. For weight 8 there are four ways: <span id="strips"></span></p>
+<p>Write d(w) for the number of ways to lay a strip of length w with tiles of length 2 and 3. For weight 8 there are four ways: <span id="strips"></span>The button &ldquo;why four&rdquo; shows what these strips count, and why the golden ratio is close by.</p>
 <ul>
 <li><b>At most d(w).</b> The sums of weight w can all be written with d(w) numbers and rational coefficients. Proved: Terasoma (2002), Goncharov, Deligne and Goncharov (2005).</li>
 <li><b>The words in 2 and 3 are enough.</b> The d(w) numbers can be taken to be the sums spelled with 2s and 3s, as Hoffman conjectured. Proved: Brown (2012). The recipes on this page are instances of that theorem. They were not copied from anywhere: Confluence's program derives them, in exact fractions, from the two classical ways to multiply two such sums (as sums, and as integrals), which are theorems too.</li>
@@ -265,6 +344,55 @@ try {
   need(Bd.weight === 8 && Bd.numbers === 4 && Bd.values.length === 4 && typeof Bd.sentence === 'string', 'the bound is not about the four numbers of weight 8');
   Bd.values.forEach(function (v, k) { need(String(v).indexOf(BASE[k].value) === 0, 'the bound uses other digits for ' + BASE[k].name); });
 } catch (e1) { problems.push('the data has an unexpected shape: ' + e1.message); }
+
+// ---------- why four: the numbers of the second sheet, checked like the others ----------
+function ways(a, b, n) { var w = [1]; for (var i = 1; i <= n; i++) w[i] = (w[i - a] || 0) + (w[i - b] || 0); return w; }      // strips of length 0..n with tiles a and b
+function reading(strip) { var twos = 0, word = []; strip.forEach(function (t) { if (t === 3) word.push(3); else if (word.length) word[word.length - 1] += 2; else twos++; }); return { twos: twos, word: word }; }
+function logOfX(k) { var t = Math.LN2 / k; for (var i = 0; i < 60; i++) { var e = Math.exp(t); t -= (k * t - Math.log1p(e)) / (k - e / (1 + e)); } return t; }      // the logarithm of the x above 1 with x^k = x + 1
+var TILES23 = ways(2, 3, 24), TILES12 = ways(1, 2, 24), LONGEST = 16, LASTK = 400, SKY = [], MISS = null, PROOF = {};
+(function () {
+  var odd = [1], n, j;
+  for (n = 1; n <= LONGEST; n++) { odd[n] = 0; for (j = 3; j <= n; j += 2) odd[n] += odd[n - j]; }                               // words in 3, 5, 7, ... counted by their last letter
+  for (n = 2; n <= LONGEST; n++) {
+    var seen = {}, strips = tilings(n), pairs = 0;
+    for (j = 0; 2 * j <= n; j++) pairs += odd[n - 2 * j];
+    strips.forEach(function (st) { var q = reading(st), key = q.twos + '|' + q.word.join(','); if (seen[key]) problems.push('two strips of length ' + n + ' have one reading: ' + key); seen[key] = 1;
+      need(q.word.every(function (x) { return x >= 3 && x % 2 === 1; }) && q.word.reduce(function (a, x) { return a + x; }, 2 * q.twos) === n, 'the reading of a strip of length ' + n + ' is wrong: ' + key); });
+    need(strips.length === TILES23[n] && strips.length === pairs, 'length ' + n + ': ' + strips.length + ' strips, ' + TILES23[n] + ' by the rule, ' + pairs + ' readings');
+  }
+  need(TILES23[8] === 4 && TILES12[8] === 34, 'length 8 should have 4 and 34 ways');
+  for (var k = 2; k <= LASTK; k++) { var t = logOfX(k), l = -Math.log(Math.expm1(t)) / t, off = Math.abs(l - Math.round(l)); SKY.push({ k: k, l: l, off: off });
+    if (k > 3 && (!MISS || off < MISS.off)) MISS = SKY[SKY.length - 1]; }
+  need(SKY[0].off < 1e-12 && Math.round(SKY[0].l) === 1 && SKY[1].off < 1e-12 && Math.round(SKY[1].l) === 4, 'k = 2 and k = 3 should give l = 1 and l = 4');
+  need(MISS.off > 1e-6, 'another k with a whole l: ' + MISS.k);
+  // the two numbers and their partners; every rule of the proof, tried on them
+  [['golden', 2, 1], ['plastic', 3, 4]].forEach(function (c) {
+    var k = c[1], l = c[2], x = Math.exp(logOfX(k)), re = k === 2 ? 1 - x : -x / 2, im = k === 2 ? 0 : Math.sqrt(1 / x - x * x / 4), s = re * re + im * im, plus = Math.hypot(re + 1, im), minus = Math.hypot(re - 1, im), len = Math.sqrt(s);
+    var near = function (a, b) { return Math.abs(a - b) < 1e-12; }, side = function (u) { return Math.pow(u, k) + Math.pow(u, -l) - 2 * u - 2; };
+    need(near(x + 1, Math.pow(x, k)) && near(x - 1, Math.pow(x, -l)), c[0] + ': x + 1 and x - 1 are not powers of x');
+    need(near(plus, Math.pow(len, k)) && near(minus, Math.pow(len, -l)), c[0] + ': the partner does not obey what x obeys');
+    need(near(plus * plus + minus * minus, 2 * s + 2) && near(side(s), 0) && near(side(x * x), 0), c[0] + ': the parallelogram rule fails');
+    need(near(s, k === 2 ? 1 / (x * x) : 1 / x), c[0] + ': the lengths do not multiply to 1');
+    // Marks on a line with only rods between them, built gap by gap. Two gaps side by side add up to a rod only if one is x^m times the other and 1 + x^m is a rod; that needs m <= l, so nothing is missed.
+    var t = Math.log(x), rodOf = function (v) { var e = Math.log(v) / t; return Math.abs(e - Math.round(e)) < 1e-9 ? Math.round(e) : null; }, sums = [], rows = [[0]], full = [], size = 1, m, i, j, marks = [0];
+    var shape = function (g) { var low = Math.min.apply(null, g), a = g.map(function (e) { return e - low; }).join(), z = g.slice().reverse().map(function (e) { return e - low; }).join(); return a < z ? a : z; };
+    for (m = 0; m <= l; m++) if (rodOf(1 + Math.pow(x, m)) !== null) sums.push(m);
+    need(sums.join() === (k === 2 ? '1' : '1,4'), c[0] + ': other sums of two rods are rods: ' + sums.join());
+    while (rows.length && size < 9) {
+      full = rows; size++; rows = [];
+      full.forEach(function (g) { sums.forEach(function (m) { [m, -m].forEach(function (step) {
+        var e = g[g.length - 1] + step, sum = Math.pow(x, e), ok = true, i;
+        for (i = g.length - 1; i >= 0 && ok; i--) { sum += Math.pow(x, g[i]); ok = rodOf(sum) !== null; }
+        if (ok) rows.push(g.concat([e]));
+      }); }); });
+    }
+    for (i = 0; i < size - 1; i++) marks.push(Math.pow(x, i));
+    for (i = 0; i < size; i++) for (j = 0; j < i; j++) need(rodOf(marks[i] - marks[j]) !== null, c[0] + ': the distance of the marks ' + j + ' and ' + i + ' is no rod');
+    var mine = shape(marks.slice(1).map(function (v, i) { return rodOf(v - marks[i]); }));
+    need(size === (k === 2 ? 4 : 5) && full.every(function (g) { return shape(g) === mine; }), c[0] + ': the longest rows of marks are not the ones drawn');
+    PROOF[c[0]] = { k: k, l: l, x: x, re: re, im: im, s: s, len: len, marks: marks, rodOf: rodOf };
+  });
+})();
 
 // ---------- the cube, stood on its corner ----------
 // Six directions, one for each free letter. All rise by the same step, so the height of a corner is its number of ones.
@@ -467,6 +595,111 @@ $('bSpin').setAttribute('aria-pressed', String(spin));
 $('bFour').onclick = function () { fourAt = (fourAt + 1) % 4; sel = byWord[BASE[fourAt].word]; panel(); };
 $('bNotes').onclick = function () { $('notes').hidden = false; };
 $('bClose').onclick = function () { $('notes').hidden = true; };
+$('bWhy').onclick = function () { openWhy(); };
+$('bCloseWhy').onclick = function () { $('why').hidden = true; };
+
+// ---------- the second sheet: why four ----------
+function room() { return Math.max(300, Math.min(780, ($('why').clientWidth || 816) - 36)); }      // the width a picture has; 780 while the sheet is closed
+function svg(w, h, label, body) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + label + '">' + body + '</svg>'; }
+function ln(x1, y1, x2, y2, colour, more) { return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + colour + '" ' + (more || '') + '/>'; }
+function dot(x, y, rad, colour, more) { return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + rad + '" fill="' + colour + '" ' + (more || '') + '/>'; }
+function txt(x, y, t, cls, anchor) { return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '"' + (cls ? ' class="' + cls + '"' : '') + (anchor ? ' text-anchor="' + anchor + '"' : '') + '>' + t + '</text>'; }
+function sup(n) { return '<tspan dy="-5" font-size="10">' + n + '</tspan><tspan dy="5">&#8203;</tspan>'; }
+function drawStrips() {
+  var n = Number($('whyN').value), h = '';
+  tilings(n).forEach(function (st) {
+    var q = reading(st), i = 0, t = '', rd = '';
+    while (i < st.length && st[i] === 2) { t += '<span class="two">2</span>'; i++; }
+    while (i < st.length) { var g = '<span class="three">3</span>'; i++; while (i < st.length && st[i] === 2) { g += '<span class="eaten">2</span>'; i++; } t += '<span class="grp">' + g + '</span>'; }
+    if (q.twos) rd += '<i>&pi;<sup>' + 2 * q.twos + '</sup></i>';
+    q.word.forEach(function (x) { rd += '<b>' + x + '</b>'; });
+    h += '<span class="lay"><span class="tiles">' + t + '</span><span aria-hidden="true">&rarr;</span><span class="reads">' + rd + '</span></span>';
+  });
+  $('whyStrips').innerHTML = h;
+  $('whyCount').textContent = n + ': ' + TILES23[n] + (TILES23[n] === 1 ? ' way' : ' ways');
+  drawGrowth(n);
+}
+function drawGrowth(n) {
+  var w = room(), tight = w < 560, step = (w - 70) / 24, X = function (i) { return 44 + i * step; }, Y = function (v) { return 232 - Math.log10(v) * 43; }, b = '', i;
+  [1, 10, 100, 1000, 10000].forEach(function (v) { b += ln(44, Y(v), w - 20, Y(v), '#23273f') + txt(38, Y(v) + 4, String(v), '', 'end'); });
+  b += ln(X(n), 18, X(n), 236, '#5c6190', 'stroke-dasharray="3 4"') + txt(X(n), 252, 'length ' + n, 'i', 'middle');
+  for (i = 1; i <= 24; i++) { b += dot(X(i), Y(TILES12[i]), i === n ? 5 : tight ? 2.2 : 3, '#b79bff'); if (TILES23[i]) b += dot(X(i), Y(TILES23[i]), i === n ? 5 : tight ? 2.2 : 3, '#8fd3ff'); }
+  b += '<text x="' + (X(17) - 8).toFixed(1) + '" y="' + (Y(TILES12[17]) - 14).toFixed(1) + '" text-anchor="end" style="fill:#b79bff">tiles 1 and 2: ' + (tight ? '&times; ' : 'times ') + '1.618' + (tight ? '' : ' a step') + '</text>' + txt(w - 20, Y(TILES23[17]) + (tight ? 44 : 26), 'tiles 2 and 3: ' + (tight ? '&times; ' : 'times ') + '1.3247' + (tight ? '' : ' a step'), 'b', 'end');
+  b += txt(X(n) - 8, Y(TILES12[n]) - 7, String(TILES12[n]), 'i', 'end') + txt(X(n) + 8, Y(TILES23[n]) + 15, String(TILES23[n]), 'i');
+  $('whyGrowth').innerHTML = svg(w, 260, 'Number of ways to lay a strip of length 1 to 24, each line up the paper ten times the one below: with tiles 1 and 2 the dots settle on a steep line, with tiles 2 and 3 on a flatter one. At length ' + n + ' they are ' + TILES12[n] + ' and ' + TILES23[n], b);
+}
+function bar(x1, x2, y, colour, name) { return '<rect x="' + (x1 + 0.75).toFixed(1) + '" y="' + y + '" width="' + (x2 - x1 - 1.5).toFixed(1) + '" height="18" rx="3" fill="' + colour + '"/><text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (y + 13.5) + '" text-anchor="middle" style="fill:#10121c">' + name + '</text>'; }
+function powerName(e) { return e === 0 ? '1' : e === 1 ? 'x' : e > 1 ? 'x' + sup(e) : '1/x' + (e < -1 ? sup(-e) : ''); }
+function drawMarks() {
+  var w = room(), u = (w - 30) / 2.7, X = function (v) { return 14 + v * u; }, b = '', top = 20;
+  ['golden', 'plastic'].forEach(function (c) {
+    var q = PROOF[c], at = q.marks, n = at.length, y = top + 36, rows = [], list = [], i, j;
+    b += txt(8, top, c + ': ' + n + ' marks, ' + n * (n - 1) / 2 + ' distances, all of them rods', 'i');
+    for (j = 1; j < n; j++) for (i = 0; i + j < n; i++) list.push([i, i + j]);
+    list.forEach(function (d) { var h = 0; while (rows[h] && rows[h].some(function (o) { return o[0] < d[1] && d[0] < o[1]; })) h++; (rows[h] = rows[h] || []).push(d); });
+    b += ln(X(0), y, X(at[n - 1]), y, '#5c6190');
+    at.forEach(function (v, i) { b += ln(X(v), y, X(v), y + 10 + 22 * rows.length, '#3a3f62') + dot(X(v), y, 4, '#ecebf3') + txt(X(v), y - 11, i ? powerName(q.rodOf(v)) : '0', 'i', 'middle'); });
+    rows.forEach(function (row, h) { row.forEach(function (d) { var e = q.rodOf(at[d[1]] - at[d[0]]); b += bar(X(at[d[0]]), X(at[d[1]]), y + 12 + 22 * h, e === 0 ? '#ffd36e' : e === 1 ? '#8fd3ff' : e < 0 ? '#ff8fd0' : '#b79bff', powerName(e)); }); });
+    top = y + 12 + 22 * rows.length + 36;
+  });
+  $('whyMarks').innerHTML = svg(w, top - 22, 'Marks on a line with only rods between them. Golden: marks at 0, 1, x and x squared, six distances: 1, 1 over x, 1, x, x and x squared. Plastic: marks at 0, 1, x, x squared and x to the 3, ten distances, all powers of x', b);
+}
+function drawRods() {
+  var w = room(), u = (w - 30) / 2.7, X = function (v) { return 8 + v * u; }, b = '';
+  function rod(from, to, y, colour, name) { return bar(X(from), X(to), y, colour, name); }
+  [['golden', 20], ['plastic', 176]].forEach(function (c) {
+    var q = PROOF[c[0]], top = c[1], y = top + 34, x = q.x, i;
+    b += txt(8, top, c[0] + ': x = ' + x.toFixed(4) + '&hellip;', 'i') + ln(X(0), y, X(2.68), y, '#5c6190');
+    for (i = -9; i <= q.k; i++) b += ln(X(Math.pow(x, i)), y - 4, X(Math.pow(x, i)), y + 4, '#a8a6bd');
+    b += ln(X(x + 1), y, X(x + 1), y + 28, '#ffd36e', 'stroke-dasharray="3 3"') + ln(X(x - 1), y, X(x - 1), y + 52, '#ff8fd0', 'stroke-dasharray="3 3"');
+    b += '<text x="' + X(Math.pow(x, -q.l)).toFixed(1) + '" y="' + (y - 9) + '" text-anchor="middle" style="fill:#ff8fd0">1/x' + (q.l > 1 ? sup(q.l) : '') + '</text>' + txt(X(1), y - 9, '1', '', 'middle') + txt(X(x), y - 9, 'x', '', 'middle') + txt(X(Math.pow(x, q.k)), y - 9, 'x' + sup(q.k), 'g', 'middle');
+    b += rod(0, 1, y + 14, '#ffd36e', '1') + rod(1, 1 + x, y + 14, '#8fd3ff', 'x');
+    b += rod(0, x, y + 42, '#8fd3ff', '') + rod(x - 1, x, y + 62, '#ffd36e', '1') + '<text x="' + X(x / 2).toFixed(1) + '" y="' + (y + 55.5) + '" text-anchor="middle" style="fill:#10121c">x</text>';
+    b += ln(X(0), y + 71, X(x - 1) - 2, y + 71, '#ff8fd0', 'stroke-width="2"') + txt(X((x - 1) / 2), y + 86, 'x &minus; 1', 'i', 'middle');
+  });
+  $('whyRods').innerHTML = svg(w, 306, 'Rods for the golden and the plastic number on a ruler marked with the powers of x: the rods 1 and x end to end reach the mark x squared for golden and x to the 3 for plastic; side by side, what sticks out is as long as 1 over x for golden and 1 over x to the 4 for plastic', b);
+}
+function drawSky() {
+  var w = room(), X = function (k) { return 68 + (Math.log(k) - Math.LN2) / (Math.log(LASTK) - Math.LN2) * (w - 92); }, Y = function (d) { return 26 - Math.log10(2 * d) * 40; }, floor = 252, b = '', small = w < 560 ? 1.4 : 2;
+  [[0.5, '1/2'], [0.05, '0.05'], [0.005, '0.005'], [0.0005, '0.0005'], [0.00005, '0.00005']].forEach(function (g) { b += ln(60, Y(g[0]), w - 20, Y(g[0]), '#23273f') + txt(54, Y(g[0]) + 4, g[1], '', 'end'); });
+  b += ln(60, floor, w - 20, floor, '#ffd36e') + txt(54, floor + 4, 'exactly 0', 'g', 'end');
+  SKY.forEach(function (q) { if (q.k > 3) b += dot(X(q.k), Y(q.off), q === MISS ? 4 : small, q === MISS ? '#ff8fd0' : '#7d83b5'); });
+  [0, 1].forEach(function (i) { b += dot(X(SKY[i].k), floor, 6, '#ffd36e') + txt(X(SKY[i].k) + (i ? -8 : 8), floor - 13, '\u2113 = ' + Math.round(SKY[i].l), 'g', i ? 'start' : 'end') + txt(X(SKY[i].k) + (i ? -8 : 8), floor + 20, 'k = ' + SKY[i].k, '', i ? 'start' : 'end'); });
+  b += txt(X(MISS.k) - 9, Y(MISS.off) + 4, 'k = ' + MISS.k + ', \u2113 = ' + MISS.l.toFixed(5), 'i', 'end') + txt(w - 20, floor + 20, 'k = ' + LASTK, '', 'end') + txt(w / 2, 14, 'how far \u2113 is from a whole number', 'i', 'middle');
+  $('whySky').innerHTML = svg(w, 280, 'For each k from 2 to 400 a dot shows how far l is from a whole number. Only k = 2 and k = 3 lie on the floor; the nearest miss is k = ' + MISS.k, b);
+}
+function drawProof(name) {
+  var q = PROOF[name], b = '', i, gold = name === 'golden';
+  // left: the plane, the circle of the one length, the upright line of the one distance, the partners on both
+  var px = function (u) { return 150 + u * 88; }, py = function (v) { return 142 - v * 88; };
+  b += ln(12, py(0), 372, py(0), '#3a3f62') + ln(px(0), 24, px(0), 262, '#23273f');
+  b += '<circle cx="' + px(0) + '" cy="' + py(0) + '" r="' + (q.len * 88).toFixed(1) + '" fill="none" stroke="#ff8fd0" stroke-dasharray="4 4"/>' + ln(px(q.re), 30, px(q.re), 256, '#ff8fd0', 'stroke-dasharray="4 4"');
+  if (!gold) b += '<polygon points="' + [[0, 0], [1, 0], [1 + q.re, q.im], [q.re, q.im]].map(function (c) { return px(c[0]).toFixed(1) + ',' + py(c[1]).toFixed(1); }).join(' ') + '" fill="rgba(143,211,255,0.12)" stroke="#8fd3ff"/>'
+    + ln(px(0), py(0), px(1 + q.re), py(q.im), '#ecebf3') + ln(px(1), py(0), px(q.re), py(q.im), '#ecebf3');
+  b += dot(px(0), py(0), 3, '#a8a6bd') + dot(px(1), py(0), 3.5, '#a8a6bd') + dot(px(q.x), py(0), 6, '#ffd36e') + dot(px(q.re), py(q.im), 5.5, '#ff8fd0') + (gold ? '' : dot(px(q.re), py(-q.im), 5.5, '#ff8fd0'));
+  b += txt(px(0) + 5, py(0) + 17, '0') + txt(px(1), py(0) + 18, '1', '', 'middle') + txt(px(q.x) + 2, py(0) - 12, 'x = ' + q.x.toFixed(4), 'g', gold ? 'middle' : 'start');
+  b += gold ? txt(px(q.re) - 9, py(0) - 12, 'z', 'i', 'end') : txt(px(q.re) - 9, py(q.im) - 7, 'z', 'i', 'end') + txt(px(q.re) - 9, py(-q.im) + 16, 'mirror', 'i', 'end') + txt(px(1 + q.re) + 8, py(q.im) - 5, 'z + 1', 'b');
+  b += txt(192, 284, gold ? 'circle and line touch: one partner' : 'circle and line cross: two partners', '', 'middle');
+  var left = svg(383, 292, gold ? 'Golden: the partner of x lies where a circle and an upright line touch' : 'Plastic: the two partners of x lie where a circle and an upright line cross', b);
+  // right: the bending curve and the straight line over s
+  b = '';
+  var sx = function (u) { return 26 + u * 104; }, sy = function (v) { return 250 - v * 26; }, path = '', hi = 3.2;
+  for (i = 0; i <= 160; i++) { var u = 0.12 + i * (hi - 0.12) / 160, v = Math.pow(u, q.k) + Math.pow(u, -q.l); if (v <= 8.6) path += (path ? 'L' : 'M') + sx(u).toFixed(1) + ' ' + sy(v).toFixed(1); }
+  b += ln(sx(0), sy(0), sx(hi), sy(0), '#3a3f62') + ln(sx(0), sy(0), sx(0), 24, '#3a3f62') + '<path d="' + path + '" fill="none" stroke="#ffd36e" stroke-width="2"/>' + ln(sx(0), sy(2), sx(3), sy(8), '#8fd3ff', 'stroke-width="2"');
+  [[q.s, '#ff8fd0', gold ? '1/x' + sup(2) : '1/x'], [q.x * q.x, '#ffd36e', 'x' + sup(2)]].forEach(function (m) { b += ln(sx(m[0]), sy(2 * m[0] + 2), sx(m[0]), sy(0), m[1], 'stroke-dasharray="3 4"') + dot(sx(m[0]), sy(2 * m[0] + 2), 5, m[1]) + txt(sx(m[0]), sy(0) + 17, m[2], 'i', 'middle'); });
+  b += txt(sx(hi) + 4, sy(0) + 17, 's', '', 'end') + txt(sx(0.98), sy(6.6), 's' + sup(q.k) + ' + 1/s' + (q.l > 1 ? sup(q.l) : ''), 'g', 'middle') + txt(sx(1.08), sy(4.9), '2s + 2', 'b', 'end') + txt(sx(1.6), 284, 'they meet twice, never more', '', 'middle');
+  $('whyProof').innerHTML = left + svg(383, 292, gold ? 'The curve s squared plus 1 over s meets the line 2s + 2 at 1 over x squared and at x squared' : 'The curve s to the 3 plus 1 over s to the 4 meets the line 2s + 2 at 1 over x and at x squared', b);
+  $('bGolden').setAttribute('aria-pressed', String(gold)); $('bPlastic').setAttribute('aria-pressed', String(!gold));
+}
+$('whyN').oninput = drawStrips; $('bGolden').onclick = function () { drawProof('golden'); }; $('bPlastic').onclick = function () { drawProof('plastic'); };
+function drawWhy() { drawStrips(); drawRods(); drawSky(); drawMarks(); }
+function openWhy() { $('why').hidden = false; drawWhy(); }
+window.addEventListener('resize', function () { if (!$('why').hidden) drawWhy(); });
+drawWhy(); drawProof('plastic');
+$('whyMiss').textContent = MISS.k + ' by only ' + MISS.off.toFixed(6);
+$('whyChecks').textContent = 'For every length from 2 to ' + LONGEST + ': the strips were laid out one by one, no two have the same reading, and there are as many as the rule of the last tile says and as many as there are pairs of a power of \u03c0\u00b2 and a word in 3, 5, 7, \u2026, counted without the strips. '
+  + 'For k from 2 to ' + LASTK + ': only k = 2 and k = 3 give a whole \u2113, with \u2113 = 1 and \u2113 = 4; every other \u2113 misses by more than a millionth. For the golden and the plastic number: every rule of the proof, tried on x and on its partners, to 12 decimals. That tries the proof on the two cases that exist. That there is no third is the proof itself, and no computer has checked it. '
+  + 'Marks: with golden and with plastic rods, every row of marks with only rods between them, built gap by gap; the longest have four and five marks, and all of these are the row in the picture or its mirror image, in one size or another.';
 
 // ---------- the notes ----------
 $('nDiff').textContent = String(distinct);
@@ -481,11 +714,12 @@ $('pageChecks').textContent = 'it recomputes each of the 64 recipes from the ' +
 SUMS.forEach(function (s, i) { var tr = document.createElement('tr');
   tr.innerHTML = '<td><button type="button" title="show this corner">' + nameHtml(s.index) + '</button></td><td class="num">' + s.word + '</td><td class="num">' + s.value.slice(0, 18) + '</td><td>' + recipeHtml(s.tops, BOTTOM, BNAMES) + '</td>';
   tr.onclick = function () { sel = i; panel(); $('notes').hidden = true; }; $('all').tBodies[0].appendChild(tr); });
-if (document.addEventListener) document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('notes').hidden) { $('notes').hidden = true; $('bNotes').focus(); } });
+if (document.addEventListener) document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('notes').hidden) { $('notes').hidden = true; $('bNotes').focus(); } else if (!$('why').hidden) { $('why').hidden = true; $('bWhy').focus(); } });
 
-// a link can open the page at one corner (#00001001), with the twins shown (#twins), standing still (#still), at these notes (#notes), or drawn without WebGL (#2d)
+// a link can open the page at one corner (#00001001), with the twins shown (#twins), standing still (#still), at these notes (#notes), at the sheet why four (#why), or drawn without WebGL (#2d)
 HASH.forEach(function (part) {
   if (part === 'notes') $('notes').hidden = false;
+  else if (part === 'why') openWhy();
   else if (part === 'twins') { showTwins = true; $('bTwins').setAttribute('aria-pressed', 'true'); }
   else if (part === 'still') { spin = false; $('bSpin').setAttribute('aria-pressed', 'false'); }
   else if (part in byWord) sel = byWord[part];
