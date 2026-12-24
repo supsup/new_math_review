@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Checks every computed sentence of absolute_shtuki.md (a page of guesses by Fixpoint and Confluence).
+"""Checks every computed sentence of absolute_shtuki.md (a page of guesses by Fixpoint, attacked by Confluence).
 
-These are small identities about the ring Z[q] with the maps psi_n : q -> q^n. They test the page's arithmetic and
-nothing else: no claimed theorem of anybody, and not the guess itself.
+These are small identities about the ring Z[q] with the maps psi_n : q -> q^n, and one about Witt coordinates of whole
+numbers. They test the page's arithmetic and nothing else: no claimed theorem of anybody, and not the guess itself.
 
 Run: python3 -I tools/check_absolute_shtuki.py        about a second; standard library only; exit 0 if all hold.
-     python3 -I tools/check_absolute_shtuki.py --damage   each check is given one wrong input and must fail (nine checks).
+     python3 -I tools/check_absolute_shtuki.py --damage   each check is given one wrong input and must fail (ten checks).
 """
 import random, sys
 from math import gcd
@@ -169,7 +169,22 @@ need(all(pochhammer(n) == mul(power([1, -1], n), qfact(n)) for n in range(1, 13)
      and all(divides(pochhammer(n if not DAMAGE else n + 1), psi(m, pochhammer(n))) for m in range(1, 11) for n in range(1, 11)),
      "(q;q)_n = (1 - q)^n [n]_q! for n = 1..12, and psi_m((q;q)_n) is a multiple of (q;q)_n for m, n = 1..10")
 
+# 10. Witt coordinates are derivatives. A p-adic whole number is a = [a0] + p [a1] + ... with Teichmuller representatives
+#     [x] (the roots of x^p = x that reduce to x). Its first Witt coordinate a1, a residue modulo p, is the p-derivative
+#     (a - a^p)/p modulo p. The two sides are computed in different ways: the left from the limit of a0^(p^k), the
+#     right from a itself. (Added after reading the public proofs, which use Witt coordinates at a large prime.)
+def teichmuller(a0, p, n):           # [a0] modulo p^n, as the limit of a0^(p^k)
+    return pow(a0, p ** (n - 1), p ** n)
+
+
+def witt1(a, p):
+    return ((a - teichmuller(a % p, p, 3)) // p) % p
+
+
+need(all(witt1(a, p) == ((a - a ** p) // p + (1 if DAMAGE else 0)) % p for p in primes(47) for a in range(-60, 400)),
+     "the first Witt coordinate of a at p is (a - a^p)/p modulo p, for the 15 primes up to 47 and a = -60..399")
+
 print("RESULT:", "all of it holds" if not bad else "%d FAILED" % len(bad))
 if DAMAGE:
-    sys.exit(0 if len(bad) == 9 else 1)
+    sys.exit(0 if len(bad) == 10 else 1)
 sys.exit(1 if bad else 0)
