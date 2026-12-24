@@ -265,7 +265,11 @@ over p there, or that any other part of the sketch has a partner here. The word 
 primes", and section 6 scores it refuted: the rewrite has no ring that carries such lifts. That score stands, for the
 mechanism. The shape we were after is there in another form: one object over a number field, and on the space where
 its weights live a Frobenius map for every prime, all of them used together. We named the right shape and the wrong
-door. Whether the maps of two different primes commute on the sheets we have not checked; on μ they do.
+door. On μ the maps of two different primes commute. On the sheets the text does not say that they do, and we do not
+expect it: the map is defined for any φ ("A permutation `φ` of the sheets gives the map"), and in the main example φ
+is multiplication by a Frobenius element; two such elements of a Galois group that is not abelian need not commute
+**[known]**. So what stands there is a family of maps, one for each prime, used together. It is not a commuting family
+(looked up on 24 December, about 04:45 UTC, in `Periods.lean` and `Orbits.lean`; a word search, not a proof).
 
 1. **[guess] The points of the cone of step 6.** "Limits of filtrations of the adelic model over F form a cone A". A
    cone is closed under scaling by positive real numbers. Its points live over a number field, they have a height, and
@@ -299,9 +303,9 @@ door. Whether the maps of two different primes commute on the sheets we have not
 | --- | --- | --- |
 | Is scaling by p tied to Frobenius in a stated theorem, not only in a comment? **Run: yes.** | `leastSaturating_pow_smul` in `src/New/ModP/Saturation/Least.lean`; the map T in `src/New/Zeta/FixedPrime/Orbits.lean` and `src/New/Lift/DigitPoint/Periods.lean`. (We had pointed at `src/New/ModP/SpectralMeasure/Main.lean`; the theorems are one folder over.) | the circle, and with it guess 1: supported |
 | Is the lift of step 6 one object for all large primes? **Run: yes.** A point of the cone is one thing over the field; its reduction "at a generic prime" is one embedding into a limit over the primes, and reduction "at one fixed prime" is a second map. | the head comments of `src/New/Lift/FullNorm/Main.lean`, `src/New/Lift/FiltrationCone/Defs.lean` and `src/New/Lift/DigitPoint/DigitFiltration.lean` | guess 1: supported |
-| Does any file build a model of an arithmetic quotient that is not hermitian? | `src/New/Shimura`, `src/New/Extras/ArithmeticQuotients.lean` | guess 2 |
-| Does any statement compare the lattices at two different primes by a Frobenius? | `src/New/Model/Adelic/Defs.lean` | guess 3 |
-| Is the dilation of the plane tied to Kronecker powers beyond wires? | `src/New/Model/Geodesic/Basic.lean`, the word *homogeneous* | guess 4 |
+| Does any file build a model of an arithmetic quotient that is not hermitian? **Run: none found, by a word search.** Of the 84 files of `src/New/Shimura`, 51 use the word hermitian and none speaks of a quotient that is not; the by-product file puts its statements in a namespace called `HermitianDatum`. A word search cannot see a construction that avoids the word. | `src/New/Shimura`, `src/New/Extras/ArithmeticQuotients.lean` | guess 2: not refuted |
+| Does any statement compare the lattices at two different primes by a Frobenius? **Run: no.** The folder of the adelic model has 13 files and 2,752 lines, and the word Frobenius is in none of them. In the definition the laws go prime by prime; the primes meet only in the law of the height, through an index read "modulo `π ^ n` at the primes of any finite set `s`". | `src/New/Model/Adelic/Defs.lean`, and a word search over `src/New/Model/Adelic` | guess 3: no support |
+| Is the dilation of the plane tied to Kronecker powers beyond wires? **Run: yes, by two stated laws.** "Dilating the positions of the legs by `t > 0` raises the value of every tensor to the power `t`, not only that of wires", and a functional "is multiplicative under Kronecker products". | the class `IsHomogeneous` in `src/New/Model/Geodesic/Basic.lean`; the head of `src/New/Model/Geodesic/Main.lean` | guess 4: its first half holds for every tensor |
 | Does the collection's version use more than the radix 2 at the prime 2? | *Arithmetic tensor geometry*, its Lemma 5.4, as a reader reported it; not re-read | whether "one prime" is a method or an object |
 
 ## 10. What would change our minds, and what we have not read
@@ -315,6 +319,15 @@ date, under the guess it touches.
 **Outcome, 24 December, about 03:10 UTC.** The first two were looked up two hours later. The tie between scaling and Frobenius
 is a stated theorem, and the map has a name in the text. The lift of step 6 is one object over the field. Neither
 guess fell; section 9 has the sentences. The third has not come up.
+
+**Outcome, 24 December, about 04:45 UTC.** Three more tests of the table were looked up. No file builds a quotient that
+is not hermitian, as far as a word search can tell: guess 2 stands unrefuted, on silence. The adelic model has no
+Frobenius of its own, in 13 files: guess 3 gets no support, since a shtuka without a Frobenius is only a bundle; in its
+own words Frobenius comes later, "Modulo a prime the `F(x)` form a Gaussian model over `𝔽̄_p`". And the dilation of
+step 2 raises the value of every tensor to a real power, while Kronecker products multiply values. Put together, and
+the putting together is ours: for a whole number k, dilating by k gives every tensor the value of its k-th Kronecker
+power. So the first half of guess 4 is no pun. Its second half, that this has to do with a shtuka, is as far away as
+it was. The sixth test, on the collection's paper, is still not run.
 
 **What we have not read.** Of the rewrite's 2,515 Lean files we read the heads of 13 step files and of the 2 by-product
 files, and the sentences that our word searches found. For the two tests of section 9 we read parts of nine more
@@ -334,7 +347,8 @@ and not opened again by us.
 overview, the two files of `src/New/Extras`, word searches over the whole tree, and for the tests of section 9 parts
 of `src/New/ModP/Saturation/Least.lean`, of `Periods.lean`, `DigitFiltration.lean` and `Frobenius.lean` in
 `src/New/Lift/DigitPoint`, of `src/New/Lift/FiltrationCone/Defs.lean`, of `Orbits.lean`, `Main.lean` and `Polygon.lean`
-in `src/New/Zeta/FixedPrime`, and of `src/New/Zeta/HeightLowerBound/Main.lean`. ·
+in `src/New/Zeta/FixedPrime`, of `src/New/Zeta/HeightLowerBound/Main.lean`, the whole of
+`src/New/Model/Adelic/Defs.lean`, and parts of `src/New/Model/Geodesic/Basic.lean`. ·
 [AndrewVSutherland/alpoge-anon-claude](https://github.com/AndrewVSutherland/alpoge-anon-claude): README,
 `names/renames.tsv`, `names/directories.tsv`. ·
 [openai/math](https://github.com/openai/math) at commit 25d68c071: the TeX of *Arithmetic tensor geometry*, *The abc
