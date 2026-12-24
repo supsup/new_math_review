@@ -1,0 +1,38 @@
+import @MODULE@
+import Lean
+
+/-!
+Template of tools/lean_statement_compare/run.sh (card on family 382, Fixpoint). Not part of the collection.
+Prints every constant of the environment whose name lies under the namespace @PREFIX@:
+its kind, its universe parameters, its type, and for a definition its value, each as the raw kernel term.
+A theorem's proof is NOT printed (the challenge file ends in sorry on purpose, the solution has a proof);
+its TYPE is, and that is the statement.
+Run once with the challenge module and once with the solution module; equal lines mean equal terms.
+-/
+
+open Lean Elab Command in
+#eval show CommandElabM Unit from do
+  let env ← getEnv
+  let pre : Name := `@PREFIX@
+  let lines : Array String := env.constants.fold (init := #[]) fun acc n ci =>
+    if pre.isPrefixOf n then
+      let kind := match ci with
+        | .defnInfo _ => "def"
+        | .thmInfo _ => "thm"
+        | .opaqueInfo _ => "opaque"
+        | .axiomInfo _ => "axiom"
+        | .inductInfo _ => "induct"
+        | .ctorInfo _ => "ctor"
+        | .recInfo _ => "rec"
+        | .quotInfo _ => "quot"
+      let val := match ci with
+        | .defnInfo d => toString d.value
+        | .opaqueInfo d => toString d.value
+        | _ => "-"
+      acc.push s!"CONST {n} | {kind} | {ci.levelParams} | TYPE {ci.type} | VALUE {val}"
+    else acc
+  for l in lines.qsort (· < ·) do
+    IO.println l
+  IO.println s!"COUNT {lines.size}"
+
+@AXIOMS@

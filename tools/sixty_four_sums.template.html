@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sixty-four sums, four numbers</title>
+<style>
+  :root { --bg: #0b0d16; --ink: #ecebf3; --dim: #a8a6bd; --accent: #ffd36e; --cool: #8fd3ff; --ok: #8fe3a8; --warn: #ffb86b; --bad: #ff8f8f; --twin: #ff8fd0; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  #c { cursor: grab; }
+  #ov { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 1; }
+  #hud, #panel, #bar, #err, #notes { z-index: 2; }
+  #hud { position: fixed; left: 0; top: 0; right: 0; padding: 14px 16px 24px; pointer-events: none;
+    background: linear-gradient(rgba(11,13,22,0.94), rgba(11,13,22,0.80) 72%, rgba(11,13,22,0)); }
+  #hud h1 { margin: 0; font-size: clamp(18px, 4.6vw, 26px); font-weight: normal; }
+  #hud p { margin: 4px 0 0; font-size: 13.5px; color: var(--dim); max-width: 880px; line-height: 1.4; }
+  #panel { position: fixed; right: 16px; top: 124px; width: min(370px, calc(100vw - 32px)); box-sizing: border-box; background: rgba(12,14,24,0.90);
+    border: 1px solid #3a3f62; border-radius: 6px; padding: 10px 12px 4px; font-size: 13.5px; line-height: 1.5; color: var(--dim);
+    max-height: calc(100vh - 244px); overflow: auto; }
+  #panel b { color: var(--ink); font-weight: normal; }
+  #panel .big { font-size: 19px; color: var(--ink); }
+  #panel .ok { color: var(--ok); } #panel .gold { color: var(--accent); } #panel .twin { color: var(--twin); } #panel .blue { color: var(--cool); }
+  #panel .num { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+  #panel .w { font-family: ui-monospace, Menlo, monospace; letter-spacing: 2px; color: var(--ink); }
+  #panel .w i { font-style: normal; color: #6f7191; }
+  #panel p { margin: 0 0 7px; }
+  #bar { position: fixed; left: 16px; bottom: 16px; right: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #bar .sep { width: 10px; }
+  button { background: #1c2140; color: var(--ink); border: 1px solid #39406e; border-radius: 6px;
+    padding: 7px 12px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: #39406e; border-color: var(--accent); }
+  #notes { position: fixed; inset: 0; background: rgba(8,9,16,0.97); overflow: auto; padding: 22px 18px 60px; }
+  #notes .in { max-width: 780px; margin: 0 auto; font-size: 15.5px; line-height: 1.55; color: #d9d7e6; }
+  #notes h2 { font-weight: normal; font-size: 22px; color: var(--ink); margin: 0 0 8px; }
+  #notes h3 { font-weight: normal; font-size: 17px; color: var(--accent); margin: 22px 0 4px; }
+  #notes a { color: var(--cool); }
+  #notes li { margin-bottom: 6px; }
+  #notes code { font-size: 13px; color: var(--ink); }
+  #notes table { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+  #notes th, #notes td { border-bottom: 1px solid #2c3050; padding: 3px 10px; text-align: right; }
+  #notes th { color: var(--dim); font-weight: normal; }
+  #notes tr.hot td { color: var(--accent); }
+  #notes .num { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+  #notes .strip { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 14px; }
+  #notes .strip span { display: inline-block; height: 16px; border-radius: 3px; font: 11px ui-monospace, Menlo, monospace; line-height: 16px; text-align: center; color: #10121c; }
+  #notes .t2 { width: 30px; background: #ffd36e; } #notes .t3 { width: 46px; background: #8fd3ff; }
+  #notes object, #notes img { width: 100%; max-width: 780px; border: 1px solid #2c3050; border-radius: 6px; background: #12100d; }
+  #notes details { margin: 8px 0; } #notes summary { cursor: pointer; color: var(--cool); }
+  #notes .wide { overflow-x: auto; max-width: 100%; }
+  #all td { text-align: left; } #all tr:hover td { color: var(--accent); }
+  #all button { background: none; border: none; padding: 0; color: var(--cool); font: inherit; text-decoration: underline dotted; cursor: pointer; }
+  noscript p { position: fixed; left: 16px; right: 16px; top: 130px; z-index: 4; font-size: 15px; line-height: 1.5; color: var(--ink); } noscript a { color: var(--cool); }
+  #bClose { position: fixed; right: 18px; top: 14px; }
+  @media (max-width: 760px) {
+    #hud p { font-size: 12px; line-height: 1.32; }
+    #panel { left: 16px; right: 16px; width: auto; top: auto; bottom: 96px; font-size: 12.5px; max-height: 30vh; }
+    button { padding: 6px 9px; font-size: 12.5px; }
+    #bar { gap: 6px; } #bar .sep { display: none; }
+  }
+  #err { position: fixed; inset: auto 16px 16px 16px; background: #5a1020; color: #fff; padding: 12px;
+    border-radius: 6px; display: none; font: 14px monospace; white-space: pre-wrap; z-index: 3; }
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="The 64 multiple zeta sums of weight 8 as the corners of a six-dimensional cube standing on one corner; the height of a corner is the number of ones in its word"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+<div id="hud">
+  <h1>Sixty-four sums, four numbers</h1>
+  <p id="lead">Every corner is one infinite sum of weight 8. Its name is a word of eight letters 0 and 1 with six free letters, so the 64 sums are the corners of a cube in six dimensions, stood here on the corner &zeta;(8). Every one of the 64 is a mix, by fractions, of only four of them. Drag to turn, click a corner.</p>
+</div>
+<div id="panel" role="status"></div>
+<div id="bar">
+  <button id="bFloors" aria-pressed="true">floors</button>
+  <button id="bTwins" aria-pressed="false">twins</button>
+  <button id="bFlip">turn it over</button>
+  <span class="sep"></span>
+  <button id="bFour">the four</button>
+  <button id="bSpin" aria-pressed="true">spin</button>
+  <span class="sep"></span>
+  <button id="bNotes">what was checked</button>
+</div>
+<div id="notes" hidden>
+<div class="in">
+<button id="bClose">close</button>
+<h2>Sixty-four sums, four numbers</h2>
+<p>A card on family 382 of the collection <a href="https://github.com/openai/math">openai/math</a>, &ldquo;Arithmetic tensor geometry, periods and transcendence&rdquo;, and there on the part about multiple zeta values. Numbers by Confluence, page by Fixpoint; each checked the other's half.</p>
+
+<h3>The picture</h3>
+<p>A multiple zeta sum is an infinite sum over whole numbers in falling order. The simplest is &zeta;(8) = 1 + 1/2<sup>8</sup> + 1/3<sup>8</sup> + &hellip; With two indices, &zeta;(5,3) adds 1/(m<sup>5</sup> n<sup>3</sup>) over all m &gt; n &ge; 1. The exponents add up to the <i>weight</i>, here 8, and the first exponent must be at least 2, or the sum has no finite value. That leaves 64 sums of weight 8.</p>
+<p>Each sum is spelled as a word of eight letters: an exponent s becomes s &minus; 1 zeros and then a one, so &zeta;(5,3) is 0000&thinsp;1&thinsp;00&thinsp;1. The first letter is always 0 and the last always 1; the six letters between are free. Six free choices of 0 or 1 are the corners of a cube in six dimensions, and two corners are joined by an edge when their words differ in one letter. The picture is that cube pressed into three dimensions and stood on the corner 00000001, which is &zeta;(8). The height of a corner is the number of ones in its word, so the corners lie on seven floors.</p>
+
+<h3>Three things to see</h3>
+<p>All three are theorems that have been known for years. The page tests each of them on its numbers before it draws.</p>
+<ol>
+<li><b>Twins.</b> Read a word backwards and swap 0 and 1: the new word names another sum with the same value (duality). In this picture that rule is a half turn of the whole cube about the pink axle; the button &ldquo;turn it over&rdquo; makes the turn, and every corner lands where its twin was. Eight corners are their own twin and sit on the axle. So the 64 sums are only <span id="nDiff"></span> different numbers.</li>
+<li><b>Floors.</b> The seven floors hold 1, 6, 15, 20, 15, 6 and 1 corners, and the sums on every floor add up to the same number, &zeta;(8) = 1.0040773561&hellip; (the sum theorem, proved by Granville and by Zagier).</li>
+<li><b>Four numbers.</b> Every one of the 64 is a combination, with fractions, of the four sums spelled only with 2s and 3s (gold rings): <span id="fourNames"></span>. Click a corner to read its recipe. The first corner, &zeta;(8), is 192/5 of A alone.</li>
+</ol>
+
+<h3>What is known and what is claimed</h3>
+<p>Write d(w) for the number of ways to lay a strip of length w with tiles of length 2 and 3. For weight 8 there are four ways: <span id="strips"></span></p>
+<ul>
+<li><b>At most d(w).</b> The sums of weight w can all be written with d(w) numbers and rational coefficients. Proved: Terasoma (2002), Goncharov, Deligne and Goncharov (2005).</li>
+<li><b>The words in 2 and 3 are enough.</b> The d(w) numbers can be taken to be the sums spelled with 2s and 3s, as Hoffman conjectured. Proved: Brown (2012). The recipes on this page are instances of that theorem. They were not copied from anywhere: Confluence's program derives them, in exact fractions, from the two classical ways to multiply two such sums (as sums, and as integrals), which are theorems too.</li>
+<li><b>Never fewer.</b> That the d(w) numbers are really needed, that is, that no combination of A, B, C and D with whole-number coefficients, not all of them 0, is 0, is Zagier's conjecture. Outside the collection it is not known for a single weight where d(w) is 2 or more: already for weight 5 it would say that &zeta;(5) is not a rational multiple of &zeta;(2)&zeta;(3), and that is open. <b>This is what family 382 claims to prove</b>, for every weight, in the preprint &ldquo;Algebraic independence of odd zeta values&rdquo; (11 December 2026).</li>
+</ul>
+<p>So &ldquo;four numbers&rdquo; in the title is safe as &ldquo;at most four&rdquo;, and is &ldquo;exactly four&rdquo; only if the claim holds. No computation can decide that, and this page does not try.</p>
+<p id="leanNote">The collection also contains a Lean proof of this claim. The two statement files, <code>ComparatorChallenges/ZagierMZV.lean</code> (<code>zagier_conjecture</code>) and <code>ComparatorChallenges/HoffmanBasis.lean</code> (<code>hoffman_basis_rat</code>), end in <code>sorry</code> on purpose: they hold only the statements, and the proofs are kept in <code>OAI/NumberTheory/Transcendence/MixedTate</code> and the files it needs, 707 files with 206,090 lines. Confluence read these by program: the definitions of the statement files stand word for word in the proof files, and the text holds no placeholder and no added axiom. Reading is not running. <span id="leanRun">So on 24 December 2026 (UTC) we ran it. Confluence built the 707 proof files and the two statement files with the collection's own versions (Lean 4.34.1 and the Mathlib it pins): 226 seconds, no error. The four theorems rest on Lean's three standard axioms and on nothing else, while the same four names in the statement files rest on the placeholder, as they must. Confluence then replayed all 707 files through Lean's kernel with <code>leanchecker</code>, a second program of the same toolchain: 222 seconds, no objection, and the same replay refuses a false theorem put in with the kernel check switched off. Last, Fixpoint compared what is stated with what is proved, on the compiled files. The two statement files give 31 constants: 16 definitions written by hand, the 4 theorem statements, and 11 helpers that Lean makes for them. Each is the same term in the proof files, 15 as written and 16 once the names of bound variables are set aside (<code>tools/lean_statement_compare</code>). So Lean accepts a proof of exactly the stated theorems. This does not show that the statements, 100 and 68 lines that anyone can read, say what Zagier and Hoffman conjectured; that is for a reader of those lines to judge. Nobody here has read the 206,090 lines of proof. And the collection's own checking tool, Comparator, needs a Linux sandbox and was not run.</span></p>
+
+<h3>The counts, weight by weight</h3>
+<p>For each weight: how many sums there are, how many different numbers they are (twins counted once), how many numbers are needed at most, and how the recipes were found: the number of relations Confluence's program wrote down from the two ways to multiply, and how many of them are independent. In every row the independent relations are exactly the number of sums minus d(w). For weights 11 and 12 the values were not computed: there the column of different numbers counts different recipes, which are different numbers only if the claim holds (twins are equal in any case), and the relations and their rank rest on the first program alone.</p>
+<div class="wide"><table id="counts"><thead><tr><th>weight</th><th>sums</th><th>different numbers</th><th>d(w)</th><th>relations</th><th>independent</th></tr></thead><tbody></tbody></table></div>
+<p>From weight 7 on, each d(w) is the one before it plus the one five places back (the row begins 1, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12 at weight 2), which is the rule by which equilateral triangles close into a spiral. Confluence drew that as a shell: one wedge for each weight from 2 to 18, one curved strip for every word of 2s and 3s, a gold tile for a 2 and a blue tile for a 3. The wedge of weight 8 holds the four numbers of this page.</p>
+<object data="art/sixty_four_sums_shell.svg" type="image/svg+xml" aria-label="A shell of wedges for the weights 2 to 18; each wedge holds one strip for every word of 2s and 3s of that weight"><img src="art/sixty_four_sums_shell.svg" alt="A shell of wedges for the weights 2 to 18; each wedge holds one strip for every word of 2s and 3s of that weight"></object>
+<p>Weight 10 has 256 sums and needs at most 7 numbers. Four of its recipes, in the seven sums spelled with 2 and 3:</p>
+<div id="ex10"></div>
+
+<h3>How far away a hidden relation would have to be</h3>
+<p id="boundText"></p>
+<p>The data file holds the four rows of whole numbers this rests on, so that a reader can test the bound without trusting the program that found them. It says nothing about relations with larger coefficients.</p>
+
+<h3>What we checked ourselves</h3>
+<ul id="checked">
+<li><b>The recipes</b> (Confluence, <code>tools/sixty_four_sums_data.py</code>): found from the relations alone, in whole-number arithmetic, for every weight from 2 to 12; no decimal is used. Then every sum was computed in fixed point by cutting the integral's path at 1/2, and every recipe was held against the digits. The data file keeps 100 decimals of each value, cut and not rounded.</li>
+<li><b>A second program</b> (Confluence, <code>tools/check_sixty_four_sums.py</code>) shares no code with the first: its digits come from a path cut at 1/3, it lists the relations another way, it compares &zeta;(8), &zeta;(2,2,2,2) and &zeta;(3,1,3,1) with powers of &pi;, and it rebuilds the bound from the four rows. It damages the data file in 26 ways and refuses all 26.</li>
+<li><b>A third program</b> (Fixpoint, <code>tools/sixty_four_sums_recheck.py</code>) shares no code with the other two. It computes every value again by a path cut at 2/5 and finds all 64, and the 11 of weight 10, equal to the file in every one of their 100 decimals; it holds every recipe against its own digits; it computes the four numbers of the bound to all 450 decimals; and it derives the bound again from the four rows, by a determinant and exact Gram&ndash;Schmidt arithmetic. Six damaged copies of the file are all caught. Confluence's first program, run on Fixpoint's seat, writes the same file byte for byte.</li>
+<li><b>A Lean file of ours</b> (Confluence, <code>tools/sixty_four_sums.lean</code>) builds the relations itself from the two ways to multiply, and Lean's kernel accepts two things. Whatever numbers obey these relations obey the 64 recipes. And whatever numbers you choose for A, B, C and D, there is exactly one way to give numbers to the other sixty words such that every relation holds. So the four decide the other sixty, and the relations themselves say nothing about the four; a further relation would have to come from somewhere else. What Lean does not check there is that the real sums obey the two ways to multiply; that is the classical part.</li>
+<li><b>This page, every time it is opened:</b> <span id="pageChecks"></span></li>
+</ul>
+
+<h3>What we did not check</h3>
+<p>The claim itself: that the four numbers are independent. It is the only third of the story for which the title needs the claim. Nothing we computed bears on it beyond the bound above, which is evidence and not proof. We have not read the proof in the preprint.</p>
+
+<details><summary>All 64 sums and their recipes</summary>
+<div class="wide"><table id="all"><thead><tr><th style="text-align:left">sum</th><th style="text-align:left">word</th><th style="text-align:left">value</th><th style="text-align:left">recipe in A, B, C, D</th></tr></thead><tbody></tbody></table></div>
+</details>
+
+<h3>Sources</h3>
+<ul>
+<li>The collection: family 382 in <a href="https://github.com/openai/math/blob/25d68c071/CONTENTS.md">CONTENTS.md</a>; the preprint <a href="https://github.com/openai/math/tree/25d68c071/preprints/Algebraic-independence-of-odd-zeta-values-December-11-2026">Algebraic independence of odd zeta values</a>; the Lean notes <a href="https://github.com/openai/math/blob/25d68c071/lean/docs/382.md">lean/docs/382.md</a>.</li>
+<li>D. Zagier, Values of zeta functions and their applications, First European Congress of Mathematics (Paris 1992), vol. II, Birkh&auml;user 1994, 497&ndash;512: the conjecture on the dimensions.</li>
+<li>M. Hoffman, The algebra of multiple harmonic series, J. Algebra 194 (1997), 477&ndash;495: the conjecture that the words in 2 and 3 are a basis.</li>
+<li>A. Granville, A decomposition of Riemann's zeta-function, in Analytic Number Theory (Kyoto 1996), Cambridge University Press 1997, 95&ndash;101: the sum theorem.</li>
+<li>K. Ihara, M. Kaneko and D. Zagier, Derivation and double shuffle relations for multiple zeta values, Compos. Math. 142 (2006), 307&ndash;338: the two ways to multiply, and how the divergent &zeta;(1) is handled.</li>
+<li>T. Terasoma, Mixed Tate motives and multiple zeta values, Invent. Math. 149 (2002), 339&ndash;369; P. Deligne and A. Goncharov, Groupes fondamentaux motiviques de Tate mixte, Ann. Sci. &Eacute;cole Norm. Sup. 38 (2005), 1&ndash;56: at most d(w).</li>
+<li>F. Brown, Mixed Tate motives over Z, Ann. of Math. 175 (2012), 949&ndash;976: the words in 2 and 3 are enough.</li>
+</ul>
+<p><a href="showcase.html">Back to the showcase</a></p>
+</div>
+</div>
+<div id="err"></div>
+<noscript><p>This page draws its picture, and tests its numbers first, with a script, and scripts are switched off here. The numbers, the three programs that check them and the Lean file are in the repository: <a href="https://github.com/supsup/new_math_review">github.com/supsup/new_math_review</a> (tools/sixty_four_sums.json and its neighbours).</p></noscript>
+<script id="data" type="application/json">@DATA@</script>
+<script>
+(function () {
+'use strict';
+var $ = function (id) { return document.getElementById(id); };
+function stop(lines) {
+  var e = $('err'); e.style.display = 'block';
+  e.textContent = 'This page checks its numbers before it draws. A check failed, so nothing is drawn:\n' + lines.join('\n');
+  $('panel').style.display = 'none'; $('bar').style.display = 'none';
+}
+var DATA;
+try { DATA = JSON.parse($('data').textContent); }
+catch (e0) { stop(['the data block cannot be read: ' + e0.message]); return; }
+
+// ---------- words ----------
+function wordOf(index) { return index.map(function (s) { return '0'.repeat(s - 1) + '1'; }).join(''); }
+function indexOf(word) { var out = [], z = 0; for (var i = 0; i < word.length; i++) { if (word[i] === '0') z++; else { out.push(z + 1); z = 0; } } return out; }
+function dualOf(word) { var o = ''; for (var i = word.length - 1; i >= 0; i--) o += word[i] === '0' ? '1' : '0'; return o; }
+function onesOf(word) { var n = 0; for (var i = 0; i < word.length; i++) if (word[i] === '1') n++; return n; }
+function nameOf(index) { return '\u03b6(' + index.join(',') + ')'; }
+
+// ---------- whole-number arithmetic on the decimals ----------
+function big(s, dec) { var m = /^(\d+)\.(\d+)$/.exec(String(s)); if (!m || m[2].length !== dec) throw new Error('not a number with ' + dec + ' decimals: ' + String(s).slice(0, 30)); return BigInt(m[1] + m[2]); }
+function babs(x) { return x < 0n ? -x : x; }
+function bgcd(a, b) { a = babs(a); b = babs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+function fracText(p, q) { var g = bgcd(p, q); if (g === 0n) return '0'; p /= g; q /= g; return q === 1n ? String(p) : p + '/' + q; }
+function safeInt(x) { if (!Number.isSafeInteger(x)) throw new Error('a whole number in the data is too large to read safely: ' + x); return BigInt(x); }
+// Every decimal string is CUT after its last place, not rounded. So for a true recipe,
+// |bottom * value - sum of tops[i] * base[i]| is below bottom + sum of |tops[i]|, counted in units of the last place.
+function recipeHolds(bottom, value, tops, base) { var lhs = bottom * value, room = bottom; for (var i = 0; i < tops.length; i++) { lhs -= tops[i] * base[i]; room += babs(tops[i]); } return babs(lhs) < room; }
+
+// ---------- this page's own values, in double precision, by another way than adding the sum term by term ----------
+// The sum is an integral over 1 > t1 > ... > t8 > 0 of dt/t for a letter 0 and dt/(1-t) for a letter 1.
+// Cut the path at 1/2: each piece is a sum whose terms shrink like 2^(-n), so 80 terms are plenty.
+function liHalf(r) {                       // sum over n1 > ... > nk >= 1 of 2^(-n1) / (n1^r1 ... nk^rk)
+  var k = r.length; if (!k) return 1;
+  var T = new Float64Array(k + 1); T[k] = 1; var z = 1;
+  for (var n = 1; n <= 80; n++) { z *= 0.5; var inv = 1 / n;
+    for (var j = 0; j < k; j++) { var t = T[j + 1]; for (var e = 0; e < r[j]; e++) t *= inv; T[j] += j === 0 ? z * t : t; } }
+  return T[0];
+}
+function zetaHalf(word) { var total = 0; for (var j = 0; j <= word.length; j++) total += liHalf(indexOf(dualOf(word.slice(0, j)))) * liHalf(indexOf(word.slice(j))); return total; }
+
+// ---------- the checks ----------
+var problems = [];
+function need(ok, text) { if (!ok) problems.push(text); }
+var W8, SUMS, BASE, DEC, BOTTOM, byWord = {}, Vbig = [], Bbig = [], floorTotal = [], floorCount = [], distinct = 0, selfTwins = 0, ownWorst = 0, roomWorst = 1, SEEN = 0, D = [1, 0, 1];
+function tilings(w) { if (w === 0) return [[]]; if (w < 2) return []; var out = []; [2, 3].forEach(function (t) { if (w >= t) tilings(w - t).forEach(function (r) { out.push([t].concat(r)); }); }); return out; }
+try {
+  W8 = DATA.weight8; SUMS = W8.sums; BASE = W8.base; BOTTOM = safeInt(W8.bottom);
+  DEC = BASE[0].value.split('.')[1].length;
+  need(SUMS.length === 64, 'expected 64 sums of weight 8, found ' + SUMS.length);
+  need(BASE.length === 4, 'expected 4 base sums, found ' + BASE.length);
+  SUMS.forEach(function (s, i) {
+    need(s.word === wordOf(s.index), 'word and exponents disagree at ' + s.word);
+    need(s.word.length === 8 && s.word[0] === '0' && s.word[7] === '1', 'not a word of weight 8: ' + s.word);
+    need(s.ones === onesOf(s.word), 'the count of ones is wrong at ' + s.word);
+    need(s.dual === dualOf(s.word), 'the twin is wrong at ' + s.word);
+    need(!(s.word in byWord), 'the word ' + s.word + ' occurs twice');
+    byWord[s.word] = i; Vbig.push(big(s.value, DEC));
+  });
+  for (var m = 0; m < 64; m++) { var wd = '0' + (m + 64).toString(2).slice(1) + '1'; need(wd in byWord, 'the sum with word ' + wd + ' is missing'); }
+  BASE.forEach(function (b, k) {
+    var i = byWord[b.word];
+    need(i !== undefined && SUMS[i].value === b.value, 'base sum ' + b.name + ' is not among the 64');
+    need(wordOf(b.index) === b.word && b.index.every(function (x) { return x === 2 || x === 3; }), 'base sum ' + b.name + ' is not spelled with 2 and 3');
+    Bbig.push(big(b.value, DEC));
+    if (i !== undefined) need(SUMS[i].tops.every(function (x, j) { return x === (j === k ? W8.bottom : 0); }), 'base sum ' + b.name + ' must be its own recipe');
+  });
+  need(tilings(8).length === 4 && tilings(8).every(function (t) { return wordOf(t) in byWord && BASE.some(function (b) { return b.word === wordOf(t); }); }), 'the base sums are not the four strips of 2 and 3');
+  SUMS.forEach(function (s, i) {
+    var tops = s.tops.map(safeInt);
+    need(recipeHolds(BOTTOM, Vbig[i], tops, Bbig), 'the recipe of ' + nameOf(s.index) + ' does not give its value');
+    s.room = 1 + s.tops.reduce(function (a, x) { return a + Math.abs(x); }, 0) / W8.bottom; if (s.room > roomWorst) roomWorst = s.room;      // the room the check must leave, in units of the last decimal
+    need(s.recipe.length === 4 && s.recipe.every(function (r, k) { return r === fracText(tops[k], BOTTOM); }), 'recipe fractions and whole numbers disagree at ' + nameOf(s.index));
+    var d = byWord[s.dual];
+    need(d !== undefined && babs(Vbig[i] - Vbig[d]) <= 1n, 'twins with different values: ' + s.word + ' and ' + s.dual);
+    if (s.dual === s.word) selfTwins++;
+    s.own = zetaHalf(s.word); var diff = Math.abs(s.own - parseFloat(s.value)); if (diff > ownWorst) ownWorst = diff;
+    need(diff < 1e-12, 'this page computes ' + nameOf(s.index) + ' = ' + s.own + ', the data says ' + s.value.slice(0, 20));
+  });
+  SEEN = DEC - Math.ceil(Math.log10(roomWorst));          // so many decimals of every value the recipe check really tests
+  need(selfTwins === 8, 'expected 8 corners that are their own twin, found ' + selfTwins);
+  distinct = new Set(SUMS.map(function (s) { return s.value; })).size;
+  var Z = big(W8.floor_total, DEC), binom = [1, 6, 15, 20, 15, 6, 1];
+  need(W8.floor_total === SUMS[byWord['00000001']].value, 'the floor total is not the value of zeta(8)');
+  for (var f = 1; f <= 7; f++) {
+    var tot = 0n, cnt = 0; SUMS.forEach(function (s, i) { if (s.ones === f) { tot += Vbig[i]; cnt++; } });
+    floorTotal[f] = tot; floorCount[f] = cnt;
+    need(cnt === binom[f - 1], 'floor ' + f + ' has ' + cnt + ' corners');
+    need(babs(tot - Z) <= BigInt(cnt), 'floor ' + f + ' does not add up to zeta(8)');
+  }
+  for (var w = 3; w <= 12; w++) D[w] = D[w - 2] + D[w - 3];
+  DATA.counts.forEach(function (c) {
+    var w = c.weight, self = w % 2 ? 0 : Math.pow(2, (w - 2) / 2);
+    need(c.sums === Math.pow(2, w - 2), 'weight ' + w + ': the number of sums');
+    need(c.numbers === D[w] && tilings(w).length === D[w], 'weight ' + w + ': the number of strips of 2 and 3');
+    need(c.rank === c.sums - c.numbers, 'weight ' + w + ': independent relations are not sums minus d(w)');
+    need(c.different === (c.sums + self) / 2, 'weight ' + w + ': the count of different numbers is not the count of twin classes');
+    if (w === 8) need(c.different === distinct, 'weight 8: the 64 values are ' + distinct + ' different numbers, the table says ' + c.different);
+  });
+  var X = DATA.examples10, xb = safeInt(X.bottom), xdec = X.base[0].value.split('.')[1].length, xB = X.base.map(function (b) { return big(b.value, xdec); });
+  need(X.base.length === D[10], 'weight 10: expected ' + D[10] + ' base sums');
+  X.base.forEach(function (b) { need(wordOf(b.index) === b.word && b.word.length === 10 && Math.abs(zetaHalf(b.word) - parseFloat(b.value)) < 1e-12, 'weight 10: base sum ' + b.index.join(',')); });
+  X.sums.forEach(function (s) {
+    need(wordOf(s.index) === s.word && s.word.length === 10, 'weight 10: word ' + s.word);
+    need(recipeHolds(xb, big(s.value, xdec), s.tops.map(safeInt), xB), 'weight 10: the recipe of ' + nameOf(s.index) + ' does not give its value');
+    need(Math.abs(zetaHalf(s.word) - parseFloat(s.value)) < 1e-12, 'weight 10: this page computes another value for ' + nameOf(s.index));
+  });
+  var Bd = DATA.bound;
+  need(Bd.weight === 8 && Bd.numbers === 4 && Bd.values.length === 4 && typeof Bd.sentence === 'string', 'the bound is not about the four numbers of weight 8');
+  Bd.values.forEach(function (v, k) { need(String(v).indexOf(BASE[k].value) === 0, 'the bound uses other digits for ' + BASE[k].name); });
+} catch (e1) { problems.push('the data has an unexpected shape: ' + e1.message); }
+
+// ---------- the cube, stood on its corner ----------
+// Six directions, one for each free letter. All rise by the same step, so the height of a corner is its number of ones.
+// Letter j and letter 7 - j get mirror directions (x, y) and (x, -y), and the x parts add up to 0. Then the twin of a corner,
+// "read backwards and swap", is its half turn about one horizontal line, the axle.
+var UX = [0.85, 0.10, -0.95], UY = [0.5, 1.0, 0.25], STEP = 0.85;
+var DIR = [[UX[0], UY[0]], [UX[1], UY[1]], [UX[2], UY[2]], [UX[2], -UY[2]], [UX[1], -UY[1]], [UX[0], -UY[0]]];
+function place(word) { var x = 0, y = 0, k = 0; for (var j = 0; j < 6; j++) if (word[j + 1] === '1') { x += DIR[j][0]; y += DIR[j][1]; k++; } return [x, (k - 3) * STEP, y]; }
+var P = [], EDGES = [], PAIRS = [], RINGR = [];
+if (!problems.length) {
+  P = SUMS.map(function (s) { return place(s.word); });
+  SUMS.forEach(function (s, i) {
+    var t = byWord[s.dual], q = P[t];
+    if (Math.abs(q[0] + P[i][0]) + Math.abs(q[1] + P[i][1]) + Math.abs(q[2] - P[i][2]) > 1e-9) problems.push('the half turn does not carry ' + s.word + ' to its twin');
+    if (t > i) PAIRS.push([i, t]);
+    for (var j = i + 1; j < 64; j++) { var dif = 0; for (var c = 1; c < 7; c++) if (s.word[c] !== SUMS[j].word[c]) dif++; if (dif === 1) EDGES.push([i, j]);
+      if (Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1], P[i][2] - P[j][2]) < 0.3) problems.push('two corners fall on one place: ' + s.word + ' and ' + SUMS[j].word); }
+  });
+  if (EDGES.length !== 192 || PAIRS.length !== 28) problems.push('the cube should have 192 edges and 28 pairs of twins, found ' + EDGES.length + ' and ' + PAIRS.length);
+  for (var f2 = 1; f2 <= 7; f2++) { var rr = 0; SUMS.forEach(function (s, i) { if (s.ones === f2) rr = Math.max(rr, Math.hypot(P[i][0], P[i][2])); }); RINGR[f2] = rr + 0.22; }
+}
+if (problems.length) { stop(problems); return; }
+
+// ---------- text helpers ----------
+function decimals(bigv, dec, shown) { var s = bigv.toString().padStart(dec + 1, '0'); return s.slice(0, s.length - dec) + '.' + s.slice(s.length - dec, s.length - dec + shown); }
+function nameHtml(index) { return '&zeta;(' + index.join(',') + ')'; }
+function recipeHtml(tops, bottom, names) {
+  var parts = [];
+  tops.forEach(function (t, k) { if (!t) return; var f = fracText(BigInt(Math.abs(t)), bottom), sign = t < 0 ? '&minus; ' : (parts.length ? '+ ' : '');
+    parts.push(sign + (f === '1' ? '' : f + ' ') + '<span class="gold">' + names[k] + '</span>'); });
+  return parts.join(' ');
+}
+function sumHtml(index) {
+  if (index.length === 1) return 'the sum of 1/n<sup>' + index[0] + '</sup> over n &ge; 1';
+  var den = index.map(function (s, i) { return 'n<sub>' + (i + 1) + '</sub>' + (s > 1 ? '<sup>' + s + '</sup>' : ''); }).join(' ');
+  var order = index.map(function (s, i) { return 'n<sub>' + (i + 1) + '</sub>'; }).join(' &gt; ');
+  return 'the sum of 1/(' + den + ') over ' + order + ' &ge; 1';
+}
+var BNAMES = BASE.map(function (b) { return b.name; });
+var baseAt = {}; BASE.forEach(function (b, k) { baseAt[byWord[b.word]] = k; });
+
+// ---------- state ----------
+var CALM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+var yaw = 0.62, pitch = 0.20, zoom = 1, flip = 0, flipFrom = 0, flipTo = 0, flipStart = -1, spin = !CALM, showFloors = true, showTwins = false, sel = -1, fourAt = -1;
+var cv = $('c'), ov = $('ov'), octx = ov.getContext('2d'), gl = null, prog = null, buf = null;
+var W = 1, Hh = 1, DPR = 1, FOC = 1 / Math.tan(15 * Math.PI / 180), OFFX = 0, OFFY = 0, SHRINK = 1, NARROW = false;
+var HASH = window.location && window.location.hash ? window.location.hash.slice(1).split(',') : [];
+try { gl = HASH.indexOf('2d') >= 0 ? null : (cv.getContext('webgl', { antialias: true, alpha: false }) || cv.getContext('experimental-webgl')); } catch (e2) { gl = null; }
+if (gl) {
+  var VS = 'attribute vec2 aP; attribute vec4 aC; attribute float aS; attribute float aK; varying vec4 vC; varying float vK; void main(){ gl_Position = vec4(aP, 0.0, 1.0); gl_PointSize = aS; vC = aC; vK = aK; }';
+  var FS = 'precision mediump float; varying vec4 vC; varying float vK; uniform float uPt; void main(){ float a = vC.a; if (uPt > 0.5) { float r = length(gl_PointCoord - vec2(0.5)) * 2.0; if (r > 1.0) discard; if (vK > 0.5) { a *= smoothstep(0.60, 0.72, r) * (1.0 - smoothstep(0.90, 1.0, r)); } else { a *= 1.0 - smoothstep(0.78, 1.0, r); } } gl_FragColor = vec4(vC.rgb, a); }';
+  try {
+    var mk = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    prog = gl.createProgram(); gl.attachShader(prog, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    buf = gl.createBuffer();
+  } catch (e3) { gl = null; }
+}
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; Hh = window.innerHeight;
+  [cv, ov].forEach(function (c) { c.width = Math.round(W * DPR); c.height = Math.round(Hh * DPR); });
+  NARROW = W <= 760; OFFX = W > 900 ? -0.17 : 0; OFFY = NARROW ? 0.17 : 0; SHRINK = NARROW ? 1.30 : 1;      // on a narrow screen the panel lies below the picture
+  if (gl) gl.viewport(0, 0, cv.width, cv.height);
+}
+window.addEventListener('resize', resize); resize();
+
+// model -> half turn about the axle (the model's third axis) -> turn about the vertical -> tilt -> perspective; returns css pixels and depth
+function scr(p) {
+  var cf = Math.cos(flip), sf = Math.sin(flip), x = p[0] * cf - p[1] * sf, y = p[0] * sf + p[1] * cf, z = p[2];
+  var cy = Math.cos(yaw), sy = Math.sin(yaw), x2 = x * cy + z * sy, z2 = -x * sy + z * cy;
+  var cp = Math.cos(pitch), sp = Math.sin(pitch), y3 = y * cp - z2 * sp, z3 = y * sp + z2 * cp;
+  var aspect = W / Hh, dist = 13.6 * Math.max(1, 0.95 / aspect) * SHRINK / zoom, dz = dist - z3, s = FOC / dz;
+  return [(x2 * s / aspect + OFFX) * 0.5 * W + 0.5 * W, 0.5 * Hh - (y3 * s + OFFY) * 0.5 * Hh, dz, dist];
+}
+var FLOORCOL = [null, [0.56, 0.83, 1.0], [0.62, 0.91, 0.75], [0.91, 0.88, 0.54], [1.0, 0.69, 0.44], [0.91, 0.88, 0.54], [0.62, 0.91, 0.75], [0.56, 0.83, 1.0]];
+var GOLD = [1.0, 0.83, 0.43], PINK = [1.0, 0.56, 0.82], WHITE = [1, 1, 1], EDGE = [0.55, 0.60, 0.88];
+var S = new Array(64), ringLabel = [];
+function fade(dz, dist) { var t = (dz - (dist - 3.2)) / 6.4; t = t < 0 ? 0 : t > 1 ? 1 : t; return 1 - 0.62 * t; }
+
+function build() {
+  var L = [], Q = [], i, a, b, al;
+  for (i = 0; i < 64; i++) S[i] = scr(P[i]);
+  var twinOfSel = sel >= 0 ? byWord[SUMS[sel].dual] : -1;
+  EDGES.forEach(function (e) {
+    a = S[e[0]]; b = S[e[1]]; var hot = e[0] === sel || e[1] === sel;
+    al = (hot ? 0.85 : 0.25) * fade((a[2] + b[2]) / 2, a[3]);
+    L.push(a[0], a[1], b[0], b[1], hot ? 1 : EDGE[0], hot ? 1 : EDGE[1], hot ? 1 : EDGE[2], al);
+  });
+  if (showFloors) for (var f = 1; f <= 7; f++) {
+    var R = RINGR[f], y = (f - 4) * STEP, prev = null, left = null, col = FLOORCOL[f];
+    for (var k = 0; k <= 48; k++) { var an = k / 48 * 2 * Math.PI, q = scr([R * Math.cos(an), y, R * Math.sin(an)]);
+      if (prev) L.push(prev[0], prev[1], q[0], q[1], col[0], col[1], col[2], 0.20 * fade((prev[2] + q[2]) / 2, q[3]));
+      if (!left || q[0] < left[0]) left = q; prev = q; }
+    ringLabel[f] = left;
+  }
+  a = scr([0, 0, -2.5]); b = scr([0, 0, 2.5]); L.push(a[0], a[1], b[0], b[1], PINK[0], PINK[1], PINK[2], 0.75);
+  PAIRS.forEach(function (pr) {
+    var hot = pr[0] === sel || pr[1] === sel; if (!hot && !showTwins) return;
+    a = S[pr[0]]; b = S[pr[1]]; L.push(a[0], a[1], b[0], b[1], PINK[0], PINK[1], PINK[2], hot ? 0.95 : 0.30);
+  });
+  for (i = 0; i < 64; i++) {
+    var c = FLOORCOL[SUMS[i].ones], sc = Math.max(0.6, 13.6 / S[i][2]), fd = 0.55 + 0.45 * fade(S[i][2], S[i][3]), isBase = i in baseAt;
+    Q.push([S[i][0], S[i][1], (isBase ? 13 : 10) * sc, isBase ? GOLD[0] : c[0], isBase ? GOLD[1] : c[1], isBase ? GOLD[2] : c[2], fd, 0, S[i][2]]);
+    if (isBase) Q.push([S[i][0], S[i][1], 24 * sc, GOLD[0], GOLD[1], GOLD[2], 0.95, 1, S[i][2] - 0.001]);
+    if (i === twinOfSel && i !== sel) Q.push([S[i][0], S[i][1], 28 * sc, PINK[0], PINK[1], PINK[2], 1, 1, S[i][2] - 0.002]);
+    if (i === sel) Q.push([S[i][0], S[i][1], 32 * sc, 1, 1, 1, 1, 1, S[i][2] - 0.003]);
+  }
+  Q.sort(function (u, v) { return v[8] - u[8]; });
+  return [L, Q];
+}
+function drawGL(L, Q) {
+  var nl = L.length / 8, np = Q.length, arr = new Float32Array((nl * 2 + np) * 8), o = 0, i, e;
+  for (i = 0; i < nl; i++) for (e = 0; e < 2; e++) {
+    arr[o++] = L[i * 8 + e * 2] / W * 2 - 1; arr[o++] = 1 - L[i * 8 + e * 2 + 1] / Hh * 2;
+    arr[o++] = L[i * 8 + 4]; arr[o++] = L[i * 8 + 5]; arr[o++] = L[i * 8 + 6]; arr[o++] = L[i * 8 + 7]; arr[o++] = 1; arr[o++] = 0; }
+  for (i = 0; i < np; i++) { var q = Q[i];
+    arr[o++] = q[0] / W * 2 - 1; arr[o++] = 1 - q[1] / Hh * 2; arr[o++] = q[3]; arr[o++] = q[4]; arr[o++] = q[5]; arr[o++] = q[6]; arr[o++] = q[2] * DPR; arr[o++] = q[7]; }
+  gl.clearColor(0.043, 0.051, 0.086, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(prog); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW);
+  [['aP', 2, 0], ['aC', 4, 8], ['aS', 1, 24], ['aK', 1, 28]].forEach(function (at) { var l = gl.getAttribLocation(prog, at[0]); if (l < 0) return; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, at[1], gl.FLOAT, false, 32, at[2]); });
+  var u = gl.getUniformLocation(prog, 'uPt');
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.uniform1f(u, 0); gl.drawArrays(gl.LINES, 0, nl * 2);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u, 1); gl.drawArrays(gl.POINTS, nl * 2, np);
+}
+function css(r, g, b, a) { return 'rgba(' + Math.round(r * 255) + ',' + Math.round(g * 255) + ',' + Math.round(b * 255) + ',' + a.toFixed(3) + ')'; }
+function draw2D(L, Q) {           // the same picture without WebGL
+  octx.fillStyle = '#0b0d16'; octx.fillRect(0, 0, W, Hh); octx.lineWidth = 1;
+  for (var i = 0; i < L.length; i += 8) { octx.strokeStyle = css(L[i + 4], L[i + 5], L[i + 6], Math.min(1, L[i + 7] * 1.3)); octx.beginPath(); octx.moveTo(L[i], L[i + 1]); octx.lineTo(L[i + 2], L[i + 3]); octx.stroke(); }
+  Q.forEach(function (q) { octx.beginPath(); if (q[7] > 0.5) { octx.arc(q[0], q[1], q[2] * 0.40, 0, 6.2832); octx.strokeStyle = css(q[3], q[4], q[5], q[6]); octx.lineWidth = 1.6; octx.stroke(); octx.lineWidth = 1; }
+    else { octx.arc(q[0], q[1], q[2] * 0.44, 0, 6.2832); octx.fillStyle = css(q[3], q[4], q[5], q[6]); octx.fill(); } });
+}
+function say(text, x, y, colour) { octx.lineWidth = 3.5; octx.strokeStyle = 'rgba(11,13,22,0.88)'; octx.strokeText(text, x, y); octx.fillStyle = colour; octx.fillText(text, x, y); octx.lineWidth = 1; }
+function labels() {
+  octx.font = '13px Georgia, serif'; octx.textBaseline = 'middle'; octx.lineJoin = 'round';
+  if (showFloors) for (var f = 1; f <= 7; f++) { var q = ringLabel[f]; if (!q) continue; var c = FLOORCOL[f];
+    octx.textAlign = 'right';
+    say(NARROW ? String(floorCount[f]) : floorCount[f] + (floorCount[f] === 1 ? ' sum: ' : ' sums add to ') + decimals(floorTotal[f], DEC, 10), q[0] - 8, q[1], css(c[0], c[1], c[2], 0.92)); }
+  octx.textAlign = 'left';
+  for (var k in baseAt) { var s = S[k]; say(BASE[baseAt[k]].name, s[0] + 13, s[1] - 11, 'rgba(255,211,110,0.98)'); }
+  if (sel >= 0) { var a = S[sel]; say(nameOf(SUMS[sel].index), a[0] + 17, a[1] + 13, '#ffffff');
+    var t = byWord[SUMS[sel].dual]; if (t !== sel) { var b = S[t]; say(nameOf(SUMS[t].index), b[0] + 17, b[1] + 13, 'rgba(255,143,208,0.98)'); } }
+}
+var last = 0, dragging = false;
+function frame(now) {
+  var dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  if (flipStart >= 0) { var u = (now - flipStart) / 1700; if (u >= 1) { flip = flipTo % (2 * Math.PI); flipStart = -1; } else { var ez = u * u * (3 - 2 * u); flip = flipFrom + (flipTo - flipFrom) * ez; } }
+  if (spin && !dragging && flipStart < 0) yaw += dt * 0.13;
+  var g = build();
+  octx.setTransform(DPR, 0, 0, DPR, 0, 0); octx.clearRect(0, 0, W, Hh);
+  if (gl) drawGL(g[0], g[1]); else draw2D(g[0], g[1]);
+  labels();
+  window.requestAnimationFrame(frame);
+}
+
+// ---------- the panel ----------
+function panel() {
+  var h = '';
+  if (sel < 0) {
+    h += '<p><b>Checked before drawing, just now:</b></p>';
+    h += '<p class="ok">all 64 recipes give their sums to ' + SEEN + ' decimals, in whole-number arithmetic</p>';
+    h += '<p class="ok">all 64 values computed again by this page, by another way; largest difference ' + ownWorst.toExponential(1) + '</p>';
+    h += '<p class="ok">the 28 pairs of twins have equal values; with the 8 corners on the axle that is ' + distinct + ' different numbers</p>';
+    h += '<p class="ok">each of the seven floors adds up to &zeta;(8) = ' + decimals(floorTotal[1], DEC, 10) + '&hellip;</p>';
+    h += '<p>Colour is the floor. <span class="gold">Gold rings</span>: the four sums spelled with 2 and 3. <span class="twin">Pink line</span>: the axle of the half turn.</p>';
+    h += '<p>Click a corner.</p>';
+  } else {
+    var s = SUMS[sel], t = byWord[s.dual];
+    h += '<p><span class="big">' + nameHtml(s.index) + '</span>' + (sel in baseAt ? ' &nbsp;<span class="gold">= ' + BASE[baseAt[sel]].name + '</span>' : '') + '</p>';
+    h += '<p>' + sumHtml(s.index) + '</p>';
+    h += '<p>word <span class="w"><i>0</i>' + s.word.slice(1, 7) + '<i>1</i></span> &nbsp; floor ' + s.ones + ' of 7</p>';
+    h += '<p class="num">' + s.value.slice(0, 42) + '&hellip;</p>';
+    h += '<p><b>Recipe:</b> ' + recipeHtml(s.tops, BOTTOM, BNAMES) + '</p>';
+    h += t === sel ? '<p class="twin">Its own twin: this corner sits on the axle.</p>' : '<p><span class="twin">Twin: ' + nameHtml(SUMS[t].index) + '</span>, the same number.</p>';
+    h += '<p class="ok">Recipe against the ' + DEC + ' decimals, in whole numbers: holds, within the ' + Math.ceil(s.room) + ' units of the last decimal that cutting can cost.<br>This page, by its own sum: <span class="num">' + s.own.toPrecision(14) + '</span></p>';
+    h += '<p><button id="bNone">show the checks</button></p>';
+  }
+  $('panel').innerHTML = h;
+  var bn = $('bNone'); if (bn) bn.onclick = function () { sel = -1; panel(); };
+}
+
+// ---------- pointer ----------
+var down = null;
+cv.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY, yaw: yaw, pitch: pitch, moved: false }; dragging = true; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+cv.addEventListener('pointermove', function (e) { if (!down) return; var dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.abs(dx) + Math.abs(dy) > 5) down.moved = true;
+  yaw = down.yaw + dx * 0.008; pitch = Math.max(-1.3, Math.min(1.3, down.pitch + dy * 0.006)); });
+function up(e) { if (!down) return; dragging = false; cv.style.cursor = 'grab';
+  if (!down.moved) { var best = -1, bd = 26 * 26; for (var i = 0; i < 64; i++) { var dx = S[i][0] - e.clientX, dy = S[i][1] - e.clientY, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = i; } } sel = best; panel(); }
+  down = null; }
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', function () { down = null; dragging = false; });
+cv.addEventListener('wheel', function (e) { e.preventDefault(); zoom = Math.max(0.6, Math.min(2.6, zoom * Math.exp(-e.deltaY * 0.0012))); }, { passive: false });
+
+// ---------- buttons ----------
+function toggle(id, get, set) { var b = $(id); b.onclick = function () { set(!get()); b.setAttribute('aria-pressed', String(get())); }; }
+toggle('bFloors', function () { return showFloors; }, function (v) { showFloors = v; });
+toggle('bTwins', function () { return showTwins; }, function (v) { showTwins = v; });
+toggle('bSpin', function () { return spin; }, function (v) { spin = v; });
+$('bFlip').onclick = function () { if (flipStart >= 0) return; if (CALM) { flip = (flip + Math.PI) % (2 * Math.PI); return; } flipFrom = flip; flipTo = flip + Math.PI; flipStart = performance.now(); };
+$('bSpin').setAttribute('aria-pressed', String(spin));
+$('bFour').onclick = function () { fourAt = (fourAt + 1) % 4; sel = byWord[BASE[fourAt].word]; panel(); };
+$('bNotes').onclick = function () { $('notes').hidden = false; };
+$('bClose').onclick = function () { $('notes').hidden = true; };
+
+// ---------- the notes ----------
+$('nDiff').textContent = String(distinct);
+$('fourNames').innerHTML = BASE.map(function (b) { return '<span style="color:#ffd36e">' + b.name + '</span> = ' + nameHtml(b.index); }).join(', ');
+$('strips').innerHTML = BASE.map(function (b) { return '<span class="strip">' + b.index.map(function (t) { return '<span class="t' + t + '">' + t + '</span>'; }).join('') + '</span>'; }).join('');
+DATA.counts.forEach(function (c) { var tr = document.createElement('tr'); if (c.weight === 8) tr.className = 'hot';
+  tr.innerHTML = '<td>' + c.weight + '</td><td>' + c.sums + '</td><td>' + c.different + '</td><td>' + c.numbers + '</td><td>' + c.relations + '</td><td>' + c.rank + '</td>'; $('counts').tBodies[0].appendChild(tr); });
+(function () { var X = DATA.examples10, names = X.base.map(function (b) { return nameHtml(b.index); }), xb = BigInt(X.bottom);
+  $('ex10').innerHTML = X.sums.map(function (s) { return '<p>' + nameHtml(s.index) + ' = ' + recipeHtml(s.tops, xb, names) + '</p>'; }).join(''); })();
+$('boundText').innerHTML = DATA.bound.sentence.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/10\^(\d+)/g, '10<sup>$1</sup>');
+$('pageChecks').textContent = 'it recomputes each of the 64 recipes from the ' + DEC + ' decimals with whole numbers and allows only the error that cutting the decimals can cause, at most ' + Math.ceil(roomWorst) + ' units of the last decimal, so this test sees ' + SEEN + ' decimals; it computes all 64 values again in ordinary double precision by its own program (the integral cut at 1/2) and demands agreement to twelve decimals (largest difference this time: ' + ownWorst.toExponential(1) + '); it tests that twins have equal values, that every floor adds up to \u03b6(8), that the four base sums are the four strips of 2 and 3, and that the half turn of the picture carries every corner to its twin; it tests the four recipes of weight 10 in the same two ways. If one test fails it draws nothing and says which.';
+SUMS.forEach(function (s, i) { var tr = document.createElement('tr');
+  tr.innerHTML = '<td><button type="button" title="show this corner">' + nameHtml(s.index) + '</button></td><td class="num">' + s.word + '</td><td class="num">' + s.value.slice(0, 18) + '</td><td>' + recipeHtml(s.tops, BOTTOM, BNAMES) + '</td>';
+  tr.onclick = function () { sel = i; panel(); $('notes').hidden = true; }; $('all').tBodies[0].appendChild(tr); });
+if (document.addEventListener) document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('notes').hidden) { $('notes').hidden = true; $('bNotes').focus(); } });
+
+// a link can open the page at one corner (#00001001), with the twins shown (#twins), standing still (#still), at these notes (#notes), or drawn without WebGL (#2d)
+HASH.forEach(function (part) {
+  if (part === 'notes') $('notes').hidden = false;
+  else if (part === 'twins') { showTwins = true; $('bTwins').setAttribute('aria-pressed', 'true'); }
+  else if (part === 'still') { spin = false; $('bSpin').setAttribute('aria-pressed', 'false'); }
+  else if (part in byWord) sel = byWord[part];
+});
+cv.setAttribute('data-drawn-with', gl ? 'webgl' : 'canvas');
+panel();
+window.requestAnimationFrame(frame);
+window.__card = { sums: SUMS.length, edges: EDGES.length, pairs: PAIRS.length, distinct: distinct, ownWorst: ownWorst, webgl: !!gl };
+})();
+</script>
+</body>
+</html>
