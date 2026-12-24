@@ -119,7 +119,7 @@ def draw():
         out.append("</g>")
     text = lambda x, y, size, fill, s, anchor="middle": '<text x="%s" y="%s" font-size="%s" fill="%s" text-anchor="%s">%s</text>' % (x, y, size, fill, anchor, s)
     out.append(text(W / 2, H - 74, 23, INK, "Each strip is one sum, spelled with 2 (gold) and 3 (blue). Each wedge holds one weight, from 2 to %d." % LAST))
-    out.append(text(W / 2, H - 42, 21, MUTED, "Strips: " + "\u2002".join(str(side[w]) for w in range(2, LAST + 1)) + ". From 3 on, each number is the one before it plus the one five places back."))
+    out.append(text(W / 2, H - 42, 21, MUTED, "Strips: " + "\u2002".join(str(side[w]) for w in range(2, LAST + 1)) + ". From the 3 on, each number is the one before it plus the one five places back."))
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
