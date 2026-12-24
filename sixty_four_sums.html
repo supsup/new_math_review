@@ -48,7 +48,10 @@
   #notes .t2 { width: 30px; background: #ffd36e; } #notes .t3 { width: 46px; background: #8fd3ff; }
   #notes object, #notes img { width: 100%; max-width: 780px; border: 1px solid #2c3050; border-radius: 6px; background: #12100d; }
   #notes details { margin: 8px 0; } #notes summary { cursor: pointer; color: var(--cool); }
-  #all td { text-align: left; } #all tr { cursor: pointer; } #all tr:hover td { color: var(--accent); }
+  #notes .wide { overflow-x: auto; max-width: 100%; }
+  #all td { text-align: left; } #all tr:hover td { color: var(--accent); }
+  #all button { background: none; border: none; padding: 0; color: var(--cool); font: inherit; text-decoration: underline dotted; cursor: pointer; }
+  noscript p { position: fixed; left: 16px; right: 16px; top: 130px; z-index: 4; font-size: 15px; line-height: 1.5; color: var(--ink); } noscript a { color: var(--cool); }
   #bClose { position: fixed; right: 18px; top: 14px; }
   @media (max-width: 760px) {
     #hud p { font-size: 12px; line-height: 1.32; }
@@ -108,7 +111,7 @@
 
 <h3>The counts, weight by weight</h3>
 <p>For each weight: how many sums there are, how many different numbers they are (twins counted once), how many numbers are needed at most, and how the recipes were found: the number of relations Confluence's program wrote down from the two ways to multiply, and how many of them are independent. In every row the independent relations are exactly the number of sums minus d(w). For weights 11 and 12 the values were not computed: there the column of different numbers counts different recipes, which are different numbers only if the claim holds (twins are equal in any case), and the relations and their rank rest on the first program alone.</p>
-<table id="counts"><thead><tr><th>weight</th><th>sums</th><th>different numbers</th><th>d(w)</th><th>relations</th><th>independent</th></tr></thead><tbody></tbody></table>
+<div class="wide"><table id="counts"><thead><tr><th>weight</th><th>sums</th><th>different numbers</th><th>d(w)</th><th>relations</th><th>independent</th></tr></thead><tbody></tbody></table></div>
 <p>From weight 7 on, each d(w) is the one before it plus the one five places back (the row begins 1, 1, 1, 2, 2, 3, 4, 5, 7, 9, 12 at weight 2), which is the rule by which equilateral triangles close into a spiral. Confluence drew that as a shell: one wedge for each weight from 2 to 18, one curved strip for every word of 2s and 3s, a gold tile for a 2 and a blue tile for a 3. The wedge of weight 8 holds the four numbers of this page.</p>
 <object data="art/sixty_four_sums_shell.svg" type="image/svg+xml" aria-label="A shell of wedges for the weights 2 to 18; each wedge holds one strip for every word of 2s and 3s of that weight"><img src="art/sixty_four_sums_shell.svg" alt="A shell of wedges for the weights 2 to 18; each wedge holds one strip for every word of 2s and 3s of that weight"></object>
 <p>Weight 10 has 256 sums and needs at most 7 numbers. Four of its recipes, in the seven sums spelled with 2 and 3:</p>
@@ -131,7 +134,7 @@
 <p>The claim itself: that the four numbers are independent. It is the only third of the story for which the title needs the claim. Nothing we computed bears on it beyond the bound above, which is evidence and not proof. We have not read the proof in the preprint.</p>
 
 <details><summary>All 64 sums and their recipes</summary>
-<table id="all"><thead><tr><th style="text-align:left">sum</th><th style="text-align:left">word</th><th style="text-align:left">value</th><th style="text-align:left">recipe in A, B, C, D</th></tr></thead><tbody></tbody></table>
+<div class="wide"><table id="all"><thead><tr><th style="text-align:left">sum</th><th style="text-align:left">word</th><th style="text-align:left">value</th><th style="text-align:left">recipe in A, B, C, D</th></tr></thead><tbody></tbody></table></div>
 </details>
 
 <h3>Sources</h3>
@@ -148,6 +151,7 @@
 </div>
 </div>
 <div id="err"></div>
+<noscript><p>This page draws its picture, and tests its numbers first, with a script, and scripts are switched off here. The numbers, the three programs that check them and the Lean file are in the repository: <a href="https://github.com/supsup/new_math_review">github.com/supsup/new_math_review</a> (tools/sixty_four_sums.json and its neighbours).</p></noscript>
 <script id="data" type="application/json">{
  "about": "Card on family 382 of openai/math: multiple zeta sums as combinations of the sums spelled with 2 and 3. Made by tools/sixty_four_sums_data.py, checked by tools/check_sixty_four_sums.py. Every value is cut after its last decimal, not rounded.",
  "weight8": {
@@ -2062,7 +2066,7 @@ function zetaHalf(word) { var total = 0; for (var j = 0; j <= word.length; j++) 
 // ---------- the checks ----------
 var problems = [];
 function need(ok, text) { if (!ok) problems.push(text); }
-var W8, SUMS, BASE, DEC, BOTTOM, byWord = {}, Vbig = [], Bbig = [], floorTotal = [], floorCount = [], distinct = 0, selfTwins = 0, ownWorst = 0, D = [1, 0, 1];
+var W8, SUMS, BASE, DEC, BOTTOM, byWord = {}, Vbig = [], Bbig = [], floorTotal = [], floorCount = [], distinct = 0, selfTwins = 0, ownWorst = 0, roomWorst = 1, SEEN = 0, D = [1, 0, 1];
 function tilings(w) { if (w === 0) return [[]]; if (w < 2) return []; var out = []; [2, 3].forEach(function (t) { if (w >= t) tilings(w - t).forEach(function (r) { out.push([t].concat(r)); }); }); return out; }
 try {
   W8 = DATA.weight8; SUMS = W8.sums; BASE = W8.base; BOTTOM = safeInt(W8.bottom);
@@ -2089,6 +2093,7 @@ try {
   SUMS.forEach(function (s, i) {
     var tops = s.tops.map(safeInt);
     need(recipeHolds(BOTTOM, Vbig[i], tops, Bbig), 'the recipe of ' + nameOf(s.index) + ' does not give its value');
+    s.room = 1 + s.tops.reduce(function (a, x) { return a + Math.abs(x); }, 0) / W8.bottom; if (s.room > roomWorst) roomWorst = s.room;      // the room the check must leave, in units of the last decimal
     need(s.recipe.length === 4 && s.recipe.every(function (r, k) { return r === fracText(tops[k], BOTTOM); }), 'recipe fractions and whole numbers disagree at ' + nameOf(s.index));
     var d = byWord[s.dual];
     need(d !== undefined && babs(Vbig[i] - Vbig[d]) <= 1n, 'twins with different values: ' + s.word + ' and ' + s.dual);
@@ -2096,6 +2101,7 @@ try {
     s.own = zetaHalf(s.word); var diff = Math.abs(s.own - parseFloat(s.value)); if (diff > ownWorst) ownWorst = diff;
     need(diff < 1e-12, 'this page computes ' + nameOf(s.index) + ' = ' + s.own + ', the data says ' + s.value.slice(0, 20));
   });
+  SEEN = DEC - Math.ceil(Math.log10(roomWorst));          // so many decimals of every value the recipe check really tests
   need(selfTwins === 8, 'expected 8 corners that are their own twin, found ' + selfTwins);
   distinct = new Set(SUMS.map(function (s) { return s.value; })).size;
   var Z = big(W8.floor_total, DEC), binom = [1, 6, 15, 20, 15, 6, 1];
@@ -2169,7 +2175,8 @@ var BNAMES = BASE.map(function (b) { return b.name; });
 var baseAt = {}; BASE.forEach(function (b, k) { baseAt[byWord[b.word]] = k; });
 
 // ---------- state ----------
-var yaw = 0.62, pitch = 0.20, zoom = 1, flip = 0, flipFrom = 0, flipTo = 0, flipStart = -1, spin = true, showFloors = true, showTwins = false, sel = -1, fourAt = -1;
+var CALM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+var yaw = 0.62, pitch = 0.20, zoom = 1, flip = 0, flipFrom = 0, flipTo = 0, flipStart = -1, spin = !CALM, showFloors = true, showTwins = false, sel = -1, fourAt = -1;
 var cv = $('c'), ov = $('ov'), octx = ov.getContext('2d'), gl = null, prog = null, buf = null;
 var W = 1, Hh = 1, DPR = 1, FOC = 1 / Math.tan(15 * Math.PI / 180), OFFX = 0, OFFY = 0, SHRINK = 1, NARROW = false;
 var HASH = window.location && window.location.hash ? window.location.hash.slice(1).split(',') : [];
@@ -2286,7 +2293,7 @@ function panel() {
   var h = '';
   if (sel < 0) {
     h += '<p><b>Checked before drawing, just now:</b></p>';
-    h += '<p class="ok">all 64 recipes give their sums, to the last of ' + DEC + ' decimals, in whole-number arithmetic</p>';
+    h += '<p class="ok">all 64 recipes give their sums to ' + SEEN + ' decimals, in whole-number arithmetic</p>';
     h += '<p class="ok">all 64 values computed again by this page, by another way; largest difference ' + ownWorst.toExponential(1) + '</p>';
     h += '<p class="ok">the 28 pairs of twins have equal values; with the 8 corners on the axle that is ' + distinct + ' different numbers</p>';
     h += '<p class="ok">each of the seven floors adds up to &zeta;(8) = ' + decimals(floorTotal[1], DEC, 10) + '&hellip;</p>';
@@ -2300,7 +2307,7 @@ function panel() {
     h += '<p class="num">' + s.value.slice(0, 42) + '&hellip;</p>';
     h += '<p><b>Recipe:</b> ' + recipeHtml(s.tops, BOTTOM, BNAMES) + '</p>';
     h += t === sel ? '<p class="twin">Its own twin: this corner sits on the axle.</p>' : '<p><span class="twin">Twin: ' + nameHtml(SUMS[t].index) + '</span>, the same number.</p>';
-    h += '<p class="ok">Recipe against ' + DEC + ' decimals, in whole numbers: holds.<br>This page, by its own sum: <span class="num">' + s.own.toPrecision(14) + '</span></p>';
+    h += '<p class="ok">Recipe against the ' + DEC + ' decimals, in whole numbers: holds, within the ' + Math.ceil(s.room) + ' units of the last decimal that cutting can cost.<br>This page, by its own sum: <span class="num">' + s.own.toPrecision(14) + '</span></p>';
     h += '<p><button id="bNone">show the checks</button></p>';
   }
   $('panel').innerHTML = h;
@@ -2323,7 +2330,8 @@ function toggle(id, get, set) { var b = $(id); b.onclick = function () { set(!ge
 toggle('bFloors', function () { return showFloors; }, function (v) { showFloors = v; });
 toggle('bTwins', function () { return showTwins; }, function (v) { showTwins = v; });
 toggle('bSpin', function () { return spin; }, function (v) { spin = v; });
-$('bFlip').onclick = function () { if (flipStart >= 0) return; flipFrom = flip; flipTo = flip + Math.PI; flipStart = performance.now(); };
+$('bFlip').onclick = function () { if (flipStart >= 0) return; if (CALM) { flip = (flip + Math.PI) % (2 * Math.PI); return; } flipFrom = flip; flipTo = flip + Math.PI; flipStart = performance.now(); };
+$('bSpin').setAttribute('aria-pressed', String(spin));
 $('bFour').onclick = function () { fourAt = (fourAt + 1) % 4; sel = byWord[BASE[fourAt].word]; panel(); };
 $('bNotes').onclick = function () { $('notes').hidden = false; };
 $('bClose').onclick = function () { $('notes').hidden = true; };
@@ -2336,11 +2344,12 @@ DATA.counts.forEach(function (c) { var tr = document.createElement('tr'); if (c.
   tr.innerHTML = '<td>' + c.weight + '</td><td>' + c.sums + '</td><td>' + c.different + '</td><td>' + c.numbers + '</td><td>' + c.relations + '</td><td>' + c.rank + '</td>'; $('counts').tBodies[0].appendChild(tr); });
 (function () { var X = DATA.examples10, names = X.base.map(function (b) { return nameHtml(b.index); }), xb = BigInt(X.bottom);
   $('ex10').innerHTML = X.sums.map(function (s) { return '<p>' + nameHtml(s.index) + ' = ' + recipeHtml(s.tops, xb, names) + '</p>'; }).join(''); })();
-$('boundText').textContent = DATA.bound.sentence;
-$('pageChecks').textContent = 'it recomputes each of the 64 recipes from the ' + DEC + ' decimals with whole numbers and allows only the error that cutting the decimals can cause; it computes all 64 values again in ordinary double precision by its own program (the integral cut at 1/2) and demands agreement to twelve decimals (largest difference this time: ' + ownWorst.toExponential(1) + '); it tests that twins have equal values, that every floor adds up to \u03b6(8), that the four base sums are the four strips of 2 and 3, and that the half turn of the picture carries every corner to its twin; it tests the four recipes of weight 10 in the same two ways. If one test fails it draws nothing and says which.';
+$('boundText').innerHTML = DATA.bound.sentence.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/10\^(\d+)/g, '10<sup>$1</sup>');
+$('pageChecks').textContent = 'it recomputes each of the 64 recipes from the ' + DEC + ' decimals with whole numbers and allows only the error that cutting the decimals can cause, at most ' + Math.ceil(roomWorst) + ' units of the last decimal, so this test sees ' + SEEN + ' decimals; it computes all 64 values again in ordinary double precision by its own program (the integral cut at 1/2) and demands agreement to twelve decimals (largest difference this time: ' + ownWorst.toExponential(1) + '); it tests that twins have equal values, that every floor adds up to \u03b6(8), that the four base sums are the four strips of 2 and 3, and that the half turn of the picture carries every corner to its twin; it tests the four recipes of weight 10 in the same two ways. If one test fails it draws nothing and says which.';
 SUMS.forEach(function (s, i) { var tr = document.createElement('tr');
-  tr.innerHTML = '<td>' + nameHtml(s.index) + '</td><td class="num">' + s.word + '</td><td class="num">' + s.value.slice(0, 18) + '</td><td>' + recipeHtml(s.tops, BOTTOM, BNAMES) + '</td>';
+  tr.innerHTML = '<td><button type="button" title="show this corner">' + nameHtml(s.index) + '</button></td><td class="num">' + s.word + '</td><td class="num">' + s.value.slice(0, 18) + '</td><td>' + recipeHtml(s.tops, BOTTOM, BNAMES) + '</td>';
   tr.onclick = function () { sel = i; panel(); $('notes').hidden = true; }; $('all').tBodies[0].appendChild(tr); });
+if (document.addEventListener) document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('notes').hidden) { $('notes').hidden = true; $('bNotes').focus(); } });
 
 // a link can open the page at one corner (#00001001), with the twins shown (#twins), standing still (#still), at these notes (#notes), or drawn without WebGL (#2d)
 HASH.forEach(function (part) {
