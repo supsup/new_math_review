@@ -119,7 +119,7 @@
 <div id="whyRods"></div>
 <p>Golden: x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>2</sup> and x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x. Plastic: x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>3</sup> and x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>4</sup>. No other number above 1 can do both.</p>
 <div id="whySky"></div>
-<p>The picture tries it. For every k = 2, 3, &hellip;, 400 there is one x above 1 with x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>k</sup>. The page works out the &ell; with x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>&ell;</sup> and draws how far &ell; is from a whole number. Two dots lie on the floor. All others miss, k = <span id="whyMiss"></span>. So trying more of them settles nothing; a nearer miss may always come. It takes a proof.</p>
+<p>The picture tries it. For every k = 2, 3, &hellip;, 400 there is one x above 1 with x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>k</sup>. The page works out the &ell; with x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>&ell;</sup> and draws how far &ell; is from a whole number. Two dots lie on the floor. All others miss. The nearest miss is k = <span id="whyMiss"></span>. So trying more of them settles nothing; a nearer miss may always come. It takes a proof.</p>
 <p>Jan Aarts, Robbert Fokkink and Godfried Kruijtzer, who call such numbers <i>morphic</i>, proved in 2001 that there are only these two. Their proof rests on two theorems about equations with three terms. Below is another one, which fits in a hand: it needs the triangle rule, the parallelogram rule and a lemma of Gauss. It is not theirs, and we do not know whether it stands somewhere else.</p>
 <p><button type="button" id="bGolden" aria-pressed="false">golden</button> <button type="button" id="bPlastic" aria-pressed="true">plastic</button></p>
 <div id="whyProof"></div>
@@ -146,8 +146,8 @@
 <div id="whyMarks"></div>
 <p>With golden rods four is the most: 0, 1, x, x<sup>2</sup>. With plastic rods it is five: 0, 1, x, x<sup>2</sup>, x<sup>3</sup>, and all ten distances are rods. Apart from size and mirror image there is no other way to place that many; this page has just tried them all.</p>
 <p>Why one more for plastic? Two gaps side by side add up to a rod only by one of the two rules. Golden has just one, for x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x is x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>2</sup> divided by x. Plastic has two different ones: x&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>3</sup> and x<sup>4</sup>&nbsp;+&nbsp;1&nbsp;=&nbsp;x<sup>5</sup>, which is x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>4</sup> multiplied by x<sup>4</sup>.</p>
-<p>And all other numbers? No number above 1 has room for a sixth mark, and only our two, their square roots, cube roots and so on have room for more than three. So says a preprint of 18 December 2026 by Micha&lstrok; Przybylski and Leon Przybylski. It is not refereed yet, and we have read its first four pages, not its proofs.</p>
-<p class="small">Why trying them all comes to an end: if 1&nbsp;+&nbsp;x<sup>m</sup> is a rod x<sup>m+d</sup>, then x<sup>m</sup>(x<sup>d</sup>&nbsp;&minus;&nbsp;1) = 1, and x<sup>d</sup>&nbsp;&minus;&nbsp;1 is at least x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>&ell;</sup>. So m is at most &ell;, which is 1 or 4, and next to a gap there are only a few others to try.</p>
+<p>And all other numbers? No number above 1 has room for a sixth mark, and only our two, their square roots, cube roots and so on have room for more than three. So says a preprint of 18 December 2026 by Micha&lstrok; Przybylski and Leon Przybylski. It is not refereed yet. One of us (Fixpoint) has read it whole and followed the proof of this by hand, step by step, and found no gap.</p>
+<p class="small">Why trying them all comes to an end: if 1&nbsp;+&nbsp;x<sup>m</sup> is a rod x<sup>m+d</sup>, then x<sup>m</sup>(x<sup>d</sup>&nbsp;&minus;&nbsp;1) = 1. Here d is 1 or more, because the sum is longer than x<sup>m</sup>, and so x<sup>d</sup>&nbsp;&minus;&nbsp;1 is at least x&nbsp;&minus;&nbsp;1&nbsp;=&nbsp;1/x<sup>&ell;</sup>. So m is at most &ell;, which is 1 or 4, and next to a gap there are only a few others to try.</p>
 
 <h3>What this page checked just now</h3>
 <p id="whyChecks"></p>
@@ -155,7 +155,7 @@
 <ul>
 <li>Jan Aarts, Robbert Fokkink and Godfried Kruijtzer, Morphic numbers, Nieuw Archief voor Wiskunde, series 5, volume 2, March 2001, pages 56 to 58. The definition, the theorem and the idea of the rods (their figure 1) are from there; both makers of this page have read it. The two theorems it rests on: E. S. Selmer, Math. Scand. 4 (1956), 287&ndash;302, and H. Tverberg, Math. Scand. 8 (1960), 121&ndash;126; those we know from the article only.</li>
 <li>The plastic number: H. van der Laan, Le Nombre Plastique, Brill, Leiden, 1960, cited there.</li>
-<li>The marks on a line: M. Przybylski and L. Przybylski, Finite sets of reals whose distances lie in one geometric progression, <a href="https://arxiv.org/abs/2612.30182">arXiv:2612.30182</a>. By its account the two rows of marks are H. W. Lenstra&rsquo;s (1976/77), who used such rows to show that certain number fields have a Euclidean algorithm, and the numbers four and five follow from A. Leutbecher and J. Martinet (1982). Its Lemma C contains the theorem on our two numbers once more, with a proof that is neither the one of 2001 nor the one above.</li>
+<li>The marks on a line: M. Przybylski and L. Przybylski, Finite sets of reals whose distances lie in one geometric progression, <a href="https://arxiv.org/abs/2612.30182">arXiv:2612.30182</a>. By its account the two rows of marks are H. W. Lenstra&rsquo;s (1976/77), who used such rows to show that certain number fields have a Euclidean algorithm, and the numbers four and five follow from A. Leutbecher and J. Martinet (1982). Its Lemma C contains the theorem on our two numbers once more, as one case of a wider one, and it takes the road of 2001: an equation with three terms like ours either does not split at all or splits off X<sup>2</sup>&nbsp;&minus;&nbsp;X&nbsp;+&nbsp;1 and nothing more, and then the two are compared. What the article took from Selmer and Tverberg, the preprint proves itself.</li>
 <li>The letters 3, 5, 7, &hellip;: P. Deligne and A. Goncharov (2005) and F. Brown (2012), as under &ldquo;what was checked&rdquo;.</li>
 </ul>
 </div>
@@ -2564,10 +2564,10 @@ function drawWhy() { drawStrips(); drawRods(); drawSky(); drawMarks(); }
 function openWhy() { $('why').hidden = false; drawWhy(); }
 window.addEventListener('resize', function () { if (!$('why').hidden) drawWhy(); });
 drawWhy(); drawProof('plastic');
-$('whyMiss').textContent = MISS.k + ' by only ' + MISS.off.toFixed(6);
+$('whyMiss').textContent = MISS.k + ', by ' + MISS.off.toFixed(6);
 $('whyChecks').textContent = 'For every length from 2 to ' + LONGEST + ': the strips were laid out one by one, no two have the same reading, and there are as many as the rule of the last tile says and as many as there are pairs of a power of \u03c0\u00b2 and a word in 3, 5, 7, \u2026, counted without the strips. '
   + 'For k from 2 to ' + LASTK + ': only k = 2 and k = 3 give a whole \u2113, with \u2113 = 1 and \u2113 = 4; every other \u2113 misses by more than a millionth. For the golden and the plastic number: every rule of the proof, tried on x and on its partners, to 12 decimals. That tries the proof on the two cases that exist. That there is no third is the proof itself, and no computer has checked it. '
-  + 'Marks: with golden and with plastic rods, every row of marks with only rods between them, built gap by gap; the longest have four and five marks, and all of these are the row in the picture or its mirror image, in one size or another.';
+  + 'Marks: with golden and with plastic rods, every row of marks with only rods between them, built gap by gap; a length counts as a rod if it is a power of x whose exponent is whole to 9 decimals. The longest rows have four and five marks, and all of these are the row in the picture or its mirror image, in one size or another.';
 
 // ---------- the notes ----------
 $('nDiff').textContent = String(distinct);
