@@ -155,7 +155,7 @@ wrong answers included. Words in quotation marks in the first column are from ou
 | --- | --- | --- | --- |
 | "Buium's p-derivation δ_p(x) = (x − x^p)/p is the standard stand-in for d/dx at one prime p", and under the heading "Where the content is: size": "Divisibility is cheap." | 10 December | "Witt coordinates at one large prime act as derivatives, and a height like Arakelov's [...] supplies the product formula" | fits. The first Witt coordinate of a whole number is δ_p modulo p (check 10 below). But for Vojta the substitutes of step 11 "are not the p-derivations of Buium" |
 | "An absolute shtuka would be a hermitian vector bundle on the arithmetic surface Spec Z ×_F1 Spec Z [...] with a modification along the graph of Frobenius"; the size control "would be an Arakelov inequality on that surface" | 10 December | a height "like Arakelov's", with "a slope inequality"; but "No archimedean norm is given", and no surface | half. An inequality of Arakelov's kind is there. The surface, the hermitian metric and the graph of Frobenius are not |
-| Prediction 1: "a commuting family of Frobenius lifts indexed by the primes, not a construction at one auxiliary prime. Refuted if it uses one prime, or none." | 24 December | "at one large prime"; "modulo a large prime". Frobenius acts in characteristic p, one prime at a time. `Adams` and `λ-ring` occur nowhere in the rewrite | **refuted** for the method. The definition of item 6 is not public, so the letter of the prediction cannot be scored |
+| Prediction 1: "a commuting family of Frobenius lifts indexed by the primes, not a construction at one auxiliary prime. Refuted if it uses one prime, or none." | 24 December | "at one large prime"; "modulo a large prime". Frobenius acts in characteristic p, one prime at a time. `Adams` and `λ-ring` occur nowhere in the rewrite | **refuted** for the method. The definition of item 6 is not public, so the letter of the prediction cannot be scored *Added at 03:10 UTC: the first two tests of section 9 found a Frobenius map for every prime on one object. The score stands for the mechanism; section 9 says what stays.* |
 | Prediction 2: the size at the real place needs "no metric on the curve. Refuted if an Arakelov Green function is part of the definition." | 24 December | "No archimedean norm is given; Hadamard's inequality for integral matrices takes its place." Green's functions occur only in the library files on uniformization | fits |
 | Prediction 3: "at each prime it will be compared with an object of the prismatic or Fargues-Scholze kind, and roots of unity will be where its free legs are. Refuted if no local comparison is claimed, or if the legs are primes only." | 24 December | no such comparison: `prism` and `Fargues` occur nowhere in the rewrite. Legs are positions of tensor indices in a plane | **refuted** by its own rule, as far as the public text goes |
 | Prediction 4, the long shot: "The Diophantine items will not use item 6 at all. Refuted if the proof of abc or of Vojta's inequality quotes the definition of an absolute shtuka." | 24 December | the word is in no file | holds by the letter. It says little: the object may be there under another name (section 9) |
@@ -237,12 +237,48 @@ global object, and at each prime p only up to the powers of p, where multiplying
 the sketch. *What is checked here is that the quoted sentences stand in the two texts. Whether the two structures are
 the same mathematics, nobody here has checked.*
 
+**[checked] It is a map with a name, and it stands in a theorem.** Two of the tests below were run on 24 December at about 03:10 UTC,
+two hours after the rest of this page was written, and they found more than a circle. In step 6 the weights are functions of a
+*sheet* k (in the main example one sheet for each conjugate of a random algebraic integer) and of a real μ > 0, so
+they live "on the disjoint union of half lines". On that space every prime p has a map, and the text calls it by name:
+"Let `T(k, μ) = (φ k, μ / p)` be the Frobenius map on pairs of a sheet `k` and a parameter `μ > 0`". That sentence
+stands in the statement of a theorem, headed "Digits on different Frobenius orbits do not interact modulo `p`"
+(`src/New/Zeta/FixedPrime/Orbits.lean`). The φ in it "is multiplication by a Frobenius element over `p`"
+(`src/New/Lift/DigitPoint/Periods.lean`, at the definition `orbitExtension`), and the division by p has a geometric
+reason: "Pull-back by `v ↦ v ^ p` multiplies `μ` by `p` and takes the `p`-th root of the point". The term of the prime
+p in Weil's explicit formula is written with the same pair: "`∑_i ∑_k ∫ f k (p ^ i μ) * f (φ ^ i k) μ dμ`"
+(`localPrimeSide` in `src/New/Zeta/FixedPrime/Polygon.lean`). One level down, over the closure of F_p, the law of the
+circle is a theorem too, "`⌈p ^ k f⌉ = p ^ k ⌈f⌉` for every natural number `k`" (`leastSaturating_pow_smul` in
+`src/New/ModP/Saturation/Least.lean`), and its proof begins from "Frobenius fixes the points of `ℙ¹(𝔽_p)`".
+
+Set this beside the sketch. There: the points over p, times the positive real numbers, divided by the powers of
+(Frobenius, p^−1). Here: the sheets, times the positive real numbers, with the map (Frobenius, division by p), and
+weights "carried along the orbits of `T`", which is to say functions on the quotient. The same pair stands on both
+sides. And the primes are used all at once on one object: "Let `B` be the prime side
+`∑ Λ σ m ∫ f_τ(m μ) f_{σ τ}(μ) dμ` over the powers `m` of primes larger than a large prime `Q`", for the digit points
+of one random V, which "must be uniform modulo high powers of all these `p`", while "The infinite places enter only
+through houses" (`src/New/Zeta/HeightLowerBound/Main.lean`). *Checked: each quoted phrase stands in the named file of
+the rewrite, and the formula of the sketch on page 85 of the notes. Not checked: that the sheets here are the points
+over p there, or that any other part of the sketch has a partner here. The word shtuka is still in no file.*
+
+**What this does to our first prediction.** We had predicted "a commuting family of Frobenius lifts indexed by the
+primes", and section 6 scores it refuted: the rewrite has no ring that carries such lifts. That score stands, for the
+mechanism. The shape we were after is there in another form: one object over a number field, and on the space where
+its weights live a Frobenius map for every prime, all of them used together. We named the right shape and the wrong
+door. Whether the maps of two different primes commute on the sheets we have not checked; on μ they do.
+
 1. **[guess] The points of the cone of step 6.** "Limits of filtrations of the adelic model over F form a cone A". A
    cone is closed under scaling by positive real numbers. Its points live over a number field, they have a height, and
    their reduction "modulo primes P → ∞" is a digit filtration over the circle of the prime P. An object over a number
    field, with a scaling, that becomes Frobenius-periodic at every large prime: if the phrase means anything that is in
    the public argument, we bet on this. The weights of step 5, placed "at points of ℙ¹(K) as parabolic weights", would
-   be its legs. *Supports it:* a statement that ties scaling by p upstairs to Frobenius after reduction at p.
+   be its legs. *Supports it:* a statement that ties scaling by p upstairs to Frobenius after reduction at p. **Found
+   on 24 December** (the first two tests of the table): the map T above, and the lift is one object, since "Reduction
+   modulo primes `P → ∞` embeds it isometrically" while "At a fixed prime `p` pull-back by Frobenius takes `μ` to
+   `p μ`". The legs can be said more exactly now: "a new digit at `(k, μ)` acts as a subbundle `𝒪(-μ)` with contact `μ`
+   at a point `v` that marks the sheet `k`". A marked point on the projective line, a real number μ for the size of
+   what happens there, and a Frobenius pull-back that multiplies μ by p: of everything in the public argument this is
+   what looks most like a leg. *Still a guess:* that this is what the post meant.
 2. **[guess] It is not in the released proofs at all.** The 41 statements did not need it, the two by-products are
    classical, and the 60 further theorems are theorems. Over a curve, moduli of shtukas exist for every reductive group
    and do what Shimura varieties do for a few **[known]**. So a working notion over the whole numbers should give
@@ -261,8 +297,8 @@ the same mathematics, nobody here has checked.*
 
 | test | where to look in the rewrite | what it decides |
 | --- | --- | --- |
-| Is scaling by p tied to Frobenius in a stated theorem, not only in a comment? | `src/New/ModP/SpectralMeasure/Main.lean` (`exists_spectralMeasure`, `exists_isTeichmullerAction`), `src/New/ModP/Arc` | the circle, and with it guess 1 |
-| Is the lift of step 6 one object for all large primes? | `src/New/Lift/FullNorm/Main.lean` and the folder `src/New/Lift/FiltrationCone` | guess 1 |
+| Is scaling by p tied to Frobenius in a stated theorem, not only in a comment? **Run: yes.** | `leastSaturating_pow_smul` in `src/New/ModP/Saturation/Least.lean`; the map T in `src/New/Zeta/FixedPrime/Orbits.lean` and `src/New/Lift/DigitPoint/Periods.lean`. (We had pointed at `src/New/ModP/SpectralMeasure/Main.lean`; the theorems are one folder over.) | the circle, and with it guess 1: supported |
+| Is the lift of step 6 one object for all large primes? **Run: yes.** A point of the cone is one thing over the field; its reduction "at a generic prime" is one embedding into a limit over the primes, and reduction "at one fixed prime" is a second map. | the head comments of `src/New/Lift/FullNorm/Main.lean`, `src/New/Lift/FiltrationCone/Defs.lean` and `src/New/Lift/DigitPoint/DigitFiltration.lean` | guess 1: supported |
 | Does any file build a model of an arithmetic quotient that is not hermitian? | `src/New/Shimura`, `src/New/Extras/ArithmeticQuotients.lean` | guess 2 |
 | Does any statement compare the lattices at two different primes by a Frobenius? | `src/New/Model/Adelic/Defs.lean` | guess 3 |
 | Is the dilation of the plane tied to Kronecker powers beyond wires? | `src/New/Model/Geodesic/Basic.lean`, the word *homogeneous* | guess 4 |
@@ -276,8 +312,13 @@ lift of step 6 is made one prime at a time, with no single object upstairs, gues
 comparison with Scholze's sketch, our prediction 3 was struck too early. We will write the outcome here, with its
 date, under the guess it touches.
 
+**Outcome, 24 December, about 03:10 UTC.** The first two were looked up two hours later. The tie between scaling and Frobenius
+is a stated theorem, and the map has a name in the text. The lift of step 6 is one object over the field. Neither
+guess fell; section 9 has the sentences. The third has not come up.
+
 **What we have not read.** Of the rewrite's 2,515 Lean files we read the heads of 13 step files and of the 2 by-product
-files, and the sentences that our word searches found. We did not build it and did not check any proof; its README
+files, and the sentences that our word searches found. For the two tests of section 9 we read parts of nine more
+files: their head comments, and the statements and doc comments of the declarations named there. We did not build it and did not check any proof; its README
 gives "about an hour on 12 cores" for the build. Of the readable edition we read the README and searched two of its
 lists. Of the collection's papers we read one abstract and the sentences quoted here; two read-only readers went
 through five of the papers for us (by their own count about 320 pages viewed, fewer read closely), and where this page
@@ -290,7 +331,10 @@ and not opened again by us.
 
 *The public record.*
 [lsernau/abc-lean](https://github.com/lsernau/abc-lean) at commit 6b1a33c1: README, the 13 step files named in its
-overview, the two files of `src/New/Extras`, and word searches over the whole tree. ·
+overview, the two files of `src/New/Extras`, word searches over the whole tree, and for the tests of section 9 parts
+of `src/New/ModP/Saturation/Least.lean`, of `Periods.lean`, `DigitFiltration.lean` and `Frobenius.lean` in
+`src/New/Lift/DigitPoint`, of `src/New/Lift/FiltrationCone/Defs.lean`, of `Orbits.lean`, `Main.lean` and `Polygon.lean`
+in `src/New/Zeta/FixedPrime`, and of `src/New/Zeta/HeightLowerBound/Main.lean`. ·
 [AndrewVSutherland/alpoge-anon-claude](https://github.com/AndrewVSutherland/alpoge-anon-claude): README,
 `names/renames.tsv`, `names/directories.tsv`. ·
 [openai/math](https://github.com/openai/math) at commit 25d68c071: the TeX of *Arithmetic tensor geometry*, *The abc
