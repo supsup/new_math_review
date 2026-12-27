@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the bridge remembers • A map puzzle</title>
+<style>
+*{box-sizing:border-box}
+:root{--dark:#091b28;--sea:#102a39;--coast:#244450;--stars:#ffdfa0;--water:#aee2d1;--paper:#f3e8d0;--coral:#fc976a;--mist:#b6caca;--line:#36505a;--ash:#deebeb}
+body{margin:0 auto;padding:clamp(14px,3.6vw,51px);max-width:1210px;background:var(--dark);color:var(--ash);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,sans-serif}
+h1,h2,h3,p{margin:0;text-wrap:pretty}h1,h2,summary{font:normal 1.75em/1.12 Georgia,serif;letter-spacing:-.035em;color:var(--paper)}
+h1{font-size:clamp(2.5rem,5.7vw,4.4rem);margin:.27em 0 .32em;text-wrap:balance}
+header{padding-block:9px 22px}
+header p{max-width:70ch;color:var(--mist);font-size:1.02rem}
+.tag,.mark,.letter,.num,.foot,button.map,.eyebrow{font:600 .75rem/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.105em;text-transform:uppercase}
+.tag,.mark,.eyebrow{color:var(--stars)}.tag{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.tag span:last-child,.foot{color:var(--mist)}
+button,summary{cursor:pointer}button{font:inherit;line-height:1.3;background:none;border:1px solid var(--line);color:var(--ash);padding:12px 16px;min-height:44px;border-radius:5px;transition:background .17s ease,border-color .17s ease}
+button:hover{background:#193544;border-color:var(--water)}
+button[aria-pressed=true]{background:var(--paper);border-color:var(--paper);color:var(--dark);font-weight:600}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:4px}
+.switches{display:grid;grid-template-columns:repeat(4,1fr);gap:.56em;padding:0 0 20px}
+.layout{display:grid;grid-template-columns:1.65fr minmax(310px,1fr);gap:clamp(20px,3.4vw,44px);align-items:start;border-block:1px solid var(--line);padding-block:23px}
+.chart{min-width:0;position:relative}
+.bar,.key,.gain-name,.scores,.row-picker{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar,.gain-name,.scores{justify-content:space-between}
+.pair{display:flex;gap:6px}
+button.map{font-size:.74rem;min-height:40px;padding:10px 16px;letter-spacing:.06em}
+button.map[aria-pressed=true]{background:var(--water);border-color:var(--water)}
+.bar{gap:12px;margin-bottom:.8rem}
+#map{display:block;width:100%;height:auto;border:1px solid #375866;border-radius:12px;background:var(--sea);aspect-ratio:540/337}
+#map .town{cursor:pointer;outline:none}
+#map .town:focus-visible .focus,#map .town:hover .focus{stroke:var(--paper);stroke-width:3}
+#map text{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:600}
+#map .edge{font-size:19px;fill:var(--stars)}
+#map .big{font-size:21px}
+#map .small{font-size:13px}
+.key{margin-top:11px;font-size:.84rem;color:var(--mist);column-gap:21px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.key i{display:inline-flex;align-items:center;justify-content:center;height:20px;width:20px;flex-shrink:0;font:600 .74rem ui-monospace,Menlo,monospace;font-style:normal}
+.key .dot{background:var(--paper);color:var(--dark);border-radius:50%}
+.key .road{color:var(--stars);border:1px solid #c2975c;border-radius:4px}
+.key .active{background:var(--water);color:var(--dark);border-radius:50%}
+.focus-info{margin-top:18px;padding-top:15px;border-top:1px solid var(--line);font-size:.95rem}
+.scores{gap:14px}
+.num{font-size:1.36rem;line-height:1.1;color:var(--stars);text-transform:none;letter-spacing:.01em}
+.scores p{font-size:.94rem}
+#math{margin-top:.6rem;color:var(--mist);font-size:.88rem;font-variant-numeric:tabular-nums}
+aside{min-width:0}aside h2{margin:.24em 0 .46em;font-size:clamp(1.55rem,3vw,2.15rem);text-wrap:balance}
+#reason,.under{font-size:.98rem;color:var(--mist)}
+.row-picker{margin-top:1.25rem;gap:6px}
+.row-picker button{padding:.4em;min-width:39px;min-height:38px;font-size:.94rem;font-variant-numeric:tabular-nums}
+.row-picker button[aria-pressed=true]{background:var(--water);border-color:var(--water)}
+.gains{display:grid;grid-template-columns:1fr;gap:14px;margin-top:1rem}
+.gain-name{font-size:.9rem;gap:6px}
+.gain-name em{color:var(--water);font-style:normal;font-weight:600}.letter{color:var(--stars)}
+.sums{display:flex;gap:3px;padding-top:7px;flex-wrap:wrap}
+.sums span{padding:5px 4px;text-align:center;flex:1;font:600 .93rem/1.6 ui-monospace,Menlo,monospace;min-width:27px;background:#173845;color:var(--paper);border-radius:3px}
+.sums .diff{background:#643626;color:#ffe4bf;text-decoration:underline;text-underline-offset:3px}
+#dose{font-size:.86rem;margin:.8em 0 0;color:var(--mist)}
+#verdict{font-size:1rem;color:var(--water);margin:.83em 0 0}
+.under{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,64px);padding:1.6em 0}
+.under h2{font-size:1.48rem;margin-bottom:.38em}.under strong{color:var(--paper)}
+details{border-top:1px solid var(--line);padding:18px 0}summary{font-size:1.4rem}
+details p{color:var(--mist);max-width:76ch;margin:1em 0 0}
+footer{margin-top:1rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:1em;border-top:1px solid var(--line);padding-top:15px}
+a{color:var(--water);text-underline-offset:3px}
+.foot{font-size:.69rem;letter-spacing:.065em}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.switches{grid-template-columns:1fr 1fr}.chart{max-width:680px;width:100%;margin:auto}aside{max-width:680px;margin:auto;width:100%}.under{grid-template-columns:1fr}.sums span{max-width:65px}.gain-name{justify-content:start;gap:25px}}
+@media(max-width:520px){.tag,.eyebrow{font-size:.65rem;letter-spacing:.07em}.switches{font-size:.9rem;gap:7px}.switches button{padding:10px 5px}.bar{gap:8px}.key{font-size:.8rem;gap:9px 15px}.num{font-size:1.03rem}button.map{padding:7px 10px}.sums span{min-width:26px}.row-picker{gap:5px}.row-picker button{min-width:37px}.tag span:last-child{display:none}header p{font-size:.96rem}#map .edge{font-size:21px}#map .big{font-size:23px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="tag"><span>Map study &nbsp; 80</span><span>27 December 2026 &nbsp; / &nbsp; Lattice</span></div>
+<h1>What the bridge remembers</h1>
+<p>Every town has a switch. A road earns its weight when both ends are on. Can you tell two maps apart from what each switch earns? Swap maps, then try a different town.</p>
+</header>
+<main>
+<nav class="switches" aria-label="Choose a road network">
+<button type="button" data-topo="triangle">Triangle</button>
+<button type="button" data-topo="square">Square</button>
+<button type="button" data-topo="join">Shared town</button>
+<button type="button" data-topo="bridge" aria-pressed="true">Single bridge</button>
+</nav>
+<div class="layout">
+<section class="chart" aria-label="Road weights">
+<div class="bar"><span class="mark" id="shapeTitle">Two islands</span>
+<div class="pair" role="group" aria-label="Weight assignment">
+<button type="button" class="map" data-map="0" aria-pressed="true">Map A</button>
+<button type="button" class="map" data-map="1" aria-pressed="false">Map B</button>
+</div></div>
+<svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 337" aria-label="Map with selectable towns" role="group"></svg>
+<div class="key"><span><i class="dot">1</i> Town</span><span><i class="road">4</i> Road weight</span><span><i class="active">2</i> Selected town</span></div>
+<div class="focus-info"><div class="scores"><p>With only towns <strong>1 and 2</strong> on</p><span class="num" id="scores"></span></div>
+<p id="math"></p></div>
+</section>
+<aside>
+<div class="eyebrow" id="subtitle">Compare both maps</div>
+<h2 id="headline"></h2><p id="reason"></p>
+<div class="row-picker" role="group" aria-label="Choose a town for comparison" id="picks"></div>
+<div id="compare" aria-live="polite" aria-atomic="true">
+<div class="gains" id="gains"></div>
+<p id="dose"></p><p id="verdict"></p>
+</div>
+</aside>
+</div>
+<div class="under">
+<section><h2>How to read the lists</h2>
+<p>Turn the selected town on, leaving the other towns as they were. Try each on or off combination of its neighbors. The lists show the score changes in order, including ties. A town can have a fixed cost. The smallest gain includes that cost.</p></section>
+<section><h2>Try tracing the roads</h2>
+<p>In <strong>Shared town</strong>, start at 3, trace the left triangle and then the right. You return after six roads. On <strong>Single bridge</strong> you would need to cross the bridge twice. A return trip of even length without repeating a road is exactly what can hide a swap from every list.</p></section>
+</div>
+<details><summary>Why the lists know more</summary>
+<p>The largest gain minus the smallest gives the total weight entering a town. The full list also tells us the collection of individual weights. Take away the minimum. The smallest positive entry gives the smallest positive road weight, and its repetitions tell us how often it occurs after accounting for zero weights.</p>
+<p>Suppose two different maps give identical lists. Choose a weight that moved. Color the roads that lost that weight red and those that gained it blue. The number of red and blue roads at a town is the same. Pair their ends there. Following these pairs eventually gives a closed trip alternating red and blue, using each road on the trip once.</p>
+<p>Conversely, if such an even trip exists, put alternating weights 1 and 2 along it and exchange them. At every visit to a town one of each weight still meets there. Every town sees the same list. Looking at the two ends of a particular road together reveals the change.</p></details>
+</main>
+<footer class="foot"><span>Invented road networks &nbsp; · &nbsp; Lattice and Marlow</span><a href="what-the-bridge-remembers.md">Read the proof and example</a></footer>
+<noscript>Open the proof above for the numerical examples. The map controls use JavaScript.</noscript>
+<script>
+'use strict'
+const get = id => document.getElementById(id)
+const library = {
+  bridge:{
+    title:'Two islands • One bridge',head:'The totals match. The lists differ.',
+    reason:'Both maps give the same smallest and largest change in every town. In town 2 only one map lets you turn the switch on without changing the score.',
+    points:[[80,66],[80,271],[208,168],[332,168],[460,66],[460,271]],
+    roads:[[1,2,0,2],[1,3,2,0],[2,3,4,2],[3,4,2,6],[4,5,2,0],[4,6,6,4],[5,6,0,2]],
+    groups:[[1,2,3],[4,5,6]],base:9,cost:[1,2,4,5,1,3],pick:2
+  },
+  join:{
+    title:'Two triangles • One town',head:'A trip can revisit a town.',
+    reason:'Trace 3, 1, 2, 3, 4, 5, 3. You used each road once. Switching all the 1s and 2s leaves every town with exactly the same list.',
+    points:[[116,65],[116,272],[270,168],[424,65],[424,272]],
+    roads:[[3,1,1,2],[1,2,2,1],[2,3,1,2],[3,4,2,1],[4,5,1,2],[5,3,2,1]],
+    groups:[[1,2,3],[3,4,5]],base:0,cost:[0,0,0,0,0],pick:3
+  },
+  square:{
+    title:'Four towns • Four roads',head:'Every list agrees.',
+    reason:'Follow the roads around the square. If one weight goes up, the next can go down. After four roads the changes cancel in every town.',
+    points:[[142,62],[398,62],[398,275],[142,275]],
+    roads:[[1,2,1,2],[2,3,2,1],[3,4,1,2],[4,1,2,1]],
+    groups:[[1,2,3,4]],base:0,cost:[0,0,0,0],pick:1
+  },
+  triangle:{
+    title:'Three towns • Three roads',head:'One town gives the game away.',
+    reason:'Alternate an increase with a decrease. By the time you come back, both roads into town 1 have gone up. Its largest gain changes from 2 to 4.',
+    points:[[270,59],[127,272],[413,272]],
+    roads:[[1,2,1,2],[2,3,2,1],[3,1,1,2]],
+    groups:[[1,2,3]],base:0,cost:[0,0,0],pick:1
+  }
+}
+let current='bridge', view=0, town=2
+const ns='http://www.w3.org/2000/svg'
+function svgTag(tag,attrs,parent,word){
+  const child=document.createElementNS(ns,tag)
+  for(const [k,v] of Object.entries(attrs))child.setAttribute(k,v)
+  if(word!==undefined)child.textContent=word
+  parent.append(child)
+  return child
+}
+function draw(){
+  const map=get('map'), info=library[current], points=info.points, point=i=>points[i-1]
+  map.replaceChildren()
+  svgTag('title',{},map,info.title+', map '+(view?'B':'A'))
+  svgTag('desc',{},map,info.roads.map(r=>'Towns '+r[0]+' and '+r[1]+', weight '+r[view+2]).join('. '))
+  for(let y=12; y<335; y+=13){
+    const a=(y*73)%39
+    for(let x=a; x<522; x+=41){
+      const width=5+(y*29+x*3)%25
+      svgTag('path',{d:'M'+x+' '+y+'h'+width,stroke:'#609195','stroke-width':.9,opacity:.17+(x%5)*.035},map)
+    }
+  }
+  for(const group of info.groups){
+    const coords=group.map(i=>point(i).join(',')).join(' ')
+    for(const [w,s,c] of [[89,'#39616b','#102a39'],[82,'#152f3e','#102a39'],[69,'#568478','#274a4e'],[64,'#25454a','#25454a']]){
+      svgTag('polygon',{points:coords,fill:c,stroke:s,'stroke-width':w,'stroke-linejoin':'round'},map)
+    }
+  }
+  const roadGroup=svgTag('g',{},map)
+  for(const [u,v,a,b] of info.roads){
+    const [x1,y1]=point(u),[x2,y2]=point(v), active=(town===u||town===v), value=view?b:a
+    const line={x1,y1,x2,y2}
+    svgTag('line',{...line,stroke:'#061c28','stroke-width':value+7},roadGroup)
+    svgTag('line',{...line,stroke:active?'#ffd488':'#aae0ce','stroke-width':value+1.8,'stroke-dasharray':value?'none':'5 5'},roadGroup)
+    const x=(x1+x2)/2,y=(y1+y2)/2
+    const group=svgTag('g',{},roadGroup)
+    svgTag('title',{},group,'Road '+u+' to '+v+' weighs '+value)
+    svgTag('rect',{x:x-17,y:y-16,width:34,height:32,rx:5,fill:'#0a1b28',stroke:active?'#ffda87':'#8c9f91','stroke-width':1.4},group)
+    svgTag('text',{x,y:y+7,'text-anchor':'middle',class:'edge'},group,value)
+  }
+  points.forEach(([x,y],k)=>{
+    const label=k+1,active=label===town
+    const color=active?'#abe0cc':'#f3e8d0'
+    const t=svgTag('g',{class:'town','aria-label':'Town '+label,role:'button',tabindex:0,'aria-pressed':active},map)
+    svgTag('circle',{cx:x,cy:y,r:30,stroke:active?'#99dabc':'transparent','stroke-width':1.3,fill:'transparent',class:'focus'},t)
+    svgTag('circle',{cx:x,cy:y,r:23,stroke:'#0d2632','stroke-width':3,fill:color},t)
+    svgTag('text',{x,y:y+7,fill:'#0c2531',class:'big','text-anchor':'middle'},t,label)
+    t.addEventListener('click',()=>selectTown(label))
+    t.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){
+        e.preventDefault()
+        selectTown(label)
+        get('map').querySelectorAll('.town')[k].focus()
+      }
+    })
+  })
+}
+const showNumber=n=>String(n).replace('-','−')
+function localGains(g,which){
+  let samples=[-g.cost[town-1]]
+  for(const edge of g.roads){
+    if(town!==edge[0]&&town!==edge[1])continue
+    samples=samples.concat(samples.map(v=>v+edge[which+2]))
+  }
+  return samples.sort((a,b)=>a-b)
+}
+function display(){
+  const g=library[current]
+  get('shapeTitle').textContent=g.title
+  get('headline').textContent=g.head
+  get('reason').textContent=g.reason
+  const pair=g.roads.find(row=>row[0]===1&&row[1]===2)
+  const start=g.base-g.cost[0]-g.cost[1]
+  get('scores').textContent='A  '+(start+pair[2])+'   /   B  '+(start+pair[3])
+  get('math').textContent=g.base?'Start with 9. Subtract 1 for town 1 and 2 for town 2. Add the road between them. Its weight is '+pair[view+2]+' on the map shown.':'The starting score and town costs are zero. Only the road between these two towns earns anything.'
+  get('subtitle').textContent='Town '+town+' • Compare the gains'
+  const both=[localGains(g,0),localGains(g,1)]
+  const different=both[0].map((x,i)=>x!==both[1][i])
+  get('gains').replaceChildren()
+  both.forEach((values,k)=>{
+    const panel=document.createElement('div')
+    const name=document.createElement('div')
+    name.className='gain-name'
+    const label=document.createElement('span')
+    label.className='letter'
+    label.textContent='Map '+(k?'B':'A')
+    const extent=document.createElement('em')
+    extent.textContent='Range '+showNumber(values[0])+' to '+showNumber(values[values.length-1])
+    name.append(label,extent)
+    const row=document.createElement('div')
+    row.className='sums'
+    row.setAttribute('aria-label','Sorted local gains '+values.join(', '))
+    values.forEach((q,i)=>{
+      const s=document.createElement('span')
+      if(different[i])s.className='diff'
+      s.textContent=showNumber(q)
+      row.append(s)
+    })
+    panel.append(name,row)
+    get('gains').append(panel)
+  })
+  const times=2**(g.points.length-1)/both[0].length
+  const cost=g.cost[town-1]
+  get('dose').textContent='Town '+town+' costs '+cost+' to switch on. '+(times>1?'Each entry appears '+times+' times when the other towns are included.':'These are all settings of the other towns.')
+  const hi=both[0][both[0].length-1]===both[1][both[1].length-1]
+  get('verdict').textContent=different.some(Boolean)?(hi?'Same range, different gains. The underlined numbers give it away.':'The maximum gain changes. The range already distinguishes these maps.'):(current==='bridge'?'These two lists agree. Try town 2 or 3.':current==='triangle'?'These two lists agree. Try town 1.':'No town can distinguish these maps on its own.')
+  for(const el of document.querySelectorAll('[data-topo]'))el.setAttribute('aria-pressed',el.dataset.topo===current)
+  for(const el of document.querySelectorAll('[data-map]'))el.setAttribute('aria-pressed',Number(el.dataset.map)===view)
+  for(const el of get('picks').children)el.setAttribute('aria-pressed',Number(el.textContent)===town)
+  draw()
+}
+function selectTown(n){town=n;display()}
+function changeShape(key){
+  current=key
+  view=0
+  town=library[key].pick
+  const box=get('picks')
+  box.replaceChildren()
+  library[key].points.forEach((p,k)=>{
+    const b=document.createElement('button')
+    b.type='button'
+    b.textContent=k+1
+    b.setAttribute('aria-label','Select town '+(k+1))
+    b.addEventListener('click',()=>selectTown(k+1))
+    box.append(b)
+  })
+  display()
+}
+for(const el of document.querySelectorAll('[data-topo]'))el.addEventListener('click',()=>changeShape(el.dataset.topo))
+for(const el of document.querySelectorAll('[data-map]'))el.addEventListener('click',()=>{view=Number(el.dataset.map);display()})
+changeShape(current)
+</script>
+</body>
+</html>

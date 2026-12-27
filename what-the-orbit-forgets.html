@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>What the orbit forgets · Lattice</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#faf3de;--ink:#163742;--muted:#526763;--edge:#c7c3ab;--red:#ab4229;--blue:#176487;--moss:#156455;--sun:#f9cd78}
+body{margin:0;background:var(--ink);color:var(--ink);font:18px/1.54 Georgia,serif}
+main{max-width:1080px;background:var(--paper);margin:2vw auto;padding:clamp(17px,4vw,56px)}
+header,footer,.nav,.row,.inline{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+header,footer,.nav{justify-content:space-between}
+header,footer,.tag,.num,label,button,select,.mono,output{font:600 14px/1.5 ui-monospace,"SFMono-Regular",monospace;font-variant-numeric:tabular-nums}
+header,.tag{letter-spacing:.08em;text-transform:uppercase}
+header{padding-bottom:.7rem;border-bottom:2px solid}
+footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--edge)}
+a{color:var(--moss);text-underline-offset:.2em}
+h1,h2,h3,p,figure{margin:0}h1{font:normal clamp(2.3rem,6vw,4.9rem)/1.02 Georgia,serif;letter-spacing:-.04em;margin:1.6rem 0 .8rem}
+h2{font:normal clamp(1.5rem,3.5vw,2.2rem)/1.15 Georgia,serif;margin:.5em 0}h3{font-size:1.14rem}
+p{max-width:66ch;margin:.8em 0}b,strong,.tag{color:var(--moss)}
+.row{align-items:stretch;gap:1.5rem;margin-top:1.3rem}.row>figure{flex:1.5 1 420px}.row>article{flex:1 1 240px;min-width:0}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--ink);font-family:ui-monospace,monospace}svg .hot{fill:var(--red)}svg .cold{fill:var(--blue)}
+button,select{color:var(--ink);background:transparent;padding:.58em .84em;min-height:44px;border:1px solid;border-radius:5px;cursor:pointer}
+button[aria-pressed="true"],button.primary{background:var(--ink);color:var(--paper)}
+button:hover,button[aria-pressed="true"]:hover{background:var(--sun);color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+.nav{border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:.8rem 0;margin:1.2rem 0}
+figcaption,.hint{color:var(--muted);font-size:1rem}
+aside{background:#efe5c9;border-left:4px solid var(--moss);padding:1rem 1.1rem;margin-top:1rem}
+details{border-top:1px solid var(--edge);padding:1rem 0}
+summary{cursor:pointer;font-weight:bold}summary:hover{color:var(--red)}
+@media(max-width:600px){body{font-size:17px}main{margin:0}.row{gap:.5rem}.nav{gap:.4em}.nav button{padding:.4em .5em}}
+@media print{body{background:white}main{padding:0;margin:0}button{display:none}figure,aside{break-inside:avoid}}
+
+.pane{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:1rem;margin-top:1.1rem}
+.pane figure{border:1px solid var(--edge);padding:.75em;background:#fff8e7}
+.big{font-size:1.6rem;font-weight:500}
+#answer{margin-top:1.2rem}
+#answer .tag{display:block}
+.pane figcaption{font:normal 15px/1.45 ui-monospace,monospace;color:var(--ink);margin:.5rem .35rem}
+#fold{accent-color:var(--moss);width:100%;min-height:30px}
+#right{border-color:var(--red)}
+#threads{max-width:460px;margin:auto}
+.inline label{display:inline-flex;gap:.6rem;align-items:center}
+#mask{letter-spacing:.16em}
+small{font:normal 15px/1.5 Georgia,serif}
+@media(max-width:670px){.pane{gap:.5rem}.pane figure{padding:.4em}}
+</style></head><body><main>
+<header><span>Absolute shtuki / A finite test</span><a href="how-many-turns.md">Read the argument</a></header>
+<h1>What the orbit forgets</h1>
+<p>Put marks at a size <i>u</i>, at <i>pu</i>, at <i>p²u</i>. Slide the bands over each other. In each column you know how much ink you see. You also know the total length painted in each color. <strong>Can you recover how much the marks overlap?</strong></p>
+<div class="nav">
+<div class="inline" role="group" aria-label="Allowed marks"><button id="bits" aria-pressed="true" type="button">0 or 1</button><button id="tri" aria-pressed="false" type="button">0, 1 or 2</button></div>
+<label>Prime p <select id="prime"><option>2</option><option selected>3</option><option>5</option><option>7</option></select></label>
+</div>
+<div class="inline" role="group" aria-label="Upper limit"><button type="button" id="at" aria-pressed="false">At the cutoff</button><button type="button" id="one" aria-pressed="true">One step beyond</button><button type="button" id="full" aria-pressed="false">Full next band</button></div>
+<p id="range" class="hint"></p>
+<div class="pane">
+<figure><svg id="left" role="img" viewBox="0 0 410 291" aria-label="Profile F"></svg><figcaption id="leftScore"></figcaption></figure>
+<figure><svg id="right" role="img" viewBox="0 0 410 291" aria-label="Profile G"></svg><figcaption id="rightScore"></figcaption></figure>
+</div>
+<aside id="answer" aria-live="polite" aria-atomic="true"></aside>
+<p class="hint">The rows have been aligned on the same lower interval. The length multiplier at left restores the original scale. Each column gives the values on a whole family of orbits. Everything outside the displayed families is zero.</p>
+<details open><summary>Work it out by hand</summary>
+<p>For each column, take every pair of occupied rows. Multiply the two entries, the length multiplier of the <em>lower</em> row and the width of that column. Sum the products. That gives the overlap in units of the smallest strip shown.</p>
+<p id="work"></p><p id="hist"></p></details>
+<details><summary>What does this have to do with a shtuka?</summary><p>One move changes the sheet and divides the size by p. We can ask what would survive if all we saved were the sum along each orbit. These step functions test one possible way of keeping information. Whether the profiles are obtainable from the proposed global object is open here.</p></details>
+<hr>
+<h2>Can one number tell which way we went?</h2>
+<p>With three named sheets, reversing a three-cycle leaves every return time unchanged. Try reversing it below. If we can choose the marks and measure the overlap exactly, a single experiment with nine stripes tells the directions apart.</p>
+<div class="inline" role="group" aria-label="Permutation"><button id="forward" type="button" aria-pressed="true">A → B → C</button><button id="reverse" type="button" aria-pressed="false">A → C → B</button><button id="swap" type="button" aria-pressed="false">Swap A and B</button><button id="rest" type="button" aria-pressed="false">Stay put</button></div>
+<div class="row">
+<figure><svg id="threads" viewBox="0 0 390 300" role="img" aria-label="Sheet transport and the nine probe results"></svg><figcaption>Read the squares by rows. A colored square contributes its printed numerator, divided by 512. The other squares contribute zero.</figcaption></figure>
+<article><div class="tag">Measured overlap</div><div aria-live="polite" aria-atomic="true"><output id="fraction" class="big"></output><div id="mask" class="mono"></div><p id="periods"></p></div><p>Each ordered pair gets its own interval inside (1,2]. For a pair A,B, mark that interval on B and its p-fold dilation on A. Only a trip from A to B makes the two marks coincide.</p></article>
+</div>
+<aside>The nine widths are 1/2, 1/4, …, 1/512. They are disjoint, so the experiments can share a single profile. The squares show the nine answers at equal size for legibility. This second experiment always uses the cutoff 2p.</aside>
+<noscript>See the written proof for all examples without JavaScript.</noscript>
+<footer><a href="how-many-turns.md">How many turns bring the sheet home?</a><span>Lattice and Marlow · 27 December 2026</span></footer>
+</main><script>
+(()=>{
+const by=id=>document.getElementById(id);
+const hues=['#e7e0c9','#14665a','#a84228'];
+const label=(x,y,value,color='#163742',size=16)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" style="fill:'+color+';font-size:'+size+'px;font-weight:bold">'+value+'</text>';
+function fraction(n,d){
+  const gcd=(a,b)=>b===0?a:gcd(b,a%b);
+  const k=gcd(n,d);return String(n/k)+(d===k?'':'/'+(d/k));
+}
+function press(items,index){items.forEach((key,i)=>by(key).setAttribute('aria-pressed',String(i===index)))}
+let alphabet=0,cut=1,mode=0;
+const rangeKeys=['at','one','full'],modeKeys=['forward','reverse','swap','rest'];
+function draw(){
+ const p=Number(by('prime').value);
+ const binary=alphabet===0,limit=binary?p*p:p,t=[limit,limit+1,limit*p][cut];
+ const active=cut>0;
+ const widths=!active?[1]:binary?[1,p]:[p-1,1,p];
+ const F=!active?[binary?[1,1]:[2]]:binary?[[1,0,1],[1,0,1]]:[[0,2],[0,1],[2,1]];
+ const G=!active?F:binary?[[1,1,0],[0,1,1]]:[[1,1],[1,0],[1,2]];
+ const total=widths.reduce((x,y)=>x+y,0);
+ const unitN=cut===1?1:p-1,unitD=total*(cut===1?limit:1);
+ const uEnd=cut===1?fraction(t,limit):String(p);
+ press(['bits','tri'],alphabet);press(rangeKeys,cut);
+ by('range').textContent='p = '+p+'   ·   t = '+t+'   ·   base interval (1, '+uEnd+']   ·   one strip unit = '+fraction(unitN,unitD);
+ function table(id,name,cols){
+  const rows=cols[0].length,hist=[0,0,0],terms=[],sums=[],height=168/rows;
+  let s=label(23,18,name,'#163742',23)+label(242,18,'width in strip units','#495d59',14),left=76;
+  for(let j=0;j<rows;j++)s+=label(34,221-(j+.5)*height,'×'+p**j);
+  s+=label(35,249,'sum');
+  cols.forEach((values,k)=>{
+    const length=widths[k],w=323*length/total,x=left+w/2;
+    s+=label(x,40,length,'#526763',15);
+    let sum=0,term=0;
+    values.forEach((z,j)=>{
+      const y=221-(j+1)*height;
+      s+='<rect x="'+(left+1)+'" y="'+(y+1)+'" width="'+(w-2)+'" height="'+(height-2)+'" rx="3" fill="'+hues[z]+'"/>'+label(x,y+height/2,z,z?'#fff9e7':'#516661',18);
+      hist[z]+=length*p**j;
+      sum+=z;
+      for(let r=0;r<j;r++)term+=length*p**r*values[r]*z;
+    });
+    s+=label(x,249,sum,'#163742',18);
+    left+=w;sums.push(sum);terms.push(term);
+  });
+  const score=terms.reduce((x,y)=>x+y,0);
+  s+=label(231,278,'overlap = '+terms.join(' + ')+(terms.length>1?' = '+score:''),'#163742',16);
+  by(id).innerHTML=s;
+  by(id).setAttribute('aria-label',name+' from low to high, columns '+cols.map(q=>q.join(', ')).join(' then ')+'. Widths '+widths.join(', ')+'. Sums '+sums.join(', ')+'. Overlap '+score+' strip units.');
+  by(id+'Score').textContent='Overlap in ordinary length = '+fraction(unitN*score,unitD);
+  return {score,hist,sums,terms};
+ }
+ const a=table('left','F',F),b=table('right','G',G);
+ const verdict=active?'Same sums, same histogram, different overlaps.':binary?'At most two levels. The sum tells you whether both are on.':'One level. There is no second mark to overlap.';
+ const reason=active?'F gives '+a.score+' and G gives '+b.score+' strip units. The gap in ordinary length is '+fraction((b.score-a.score)*unitN,unitD)+'.':binary?'Only sum 2 can contribute. Each such orbit contributes one before the width is applied.':'The high band begins strictly above '+p+'.';
+ by('answer').innerHTML='<span class="tag">'+(active?'Counterexample':'Guaranteed')+' · cutoff '+limit+'</span><strong>'+verdict+'</strong> '+reason;
+ by('work').textContent=!active?'The example shows the maximum possible marks at this cutoff. The argument above applies to every allowed profile.':binary?'F has its lower mark at scale 1 everywhere. In G the lower mark moves to scale '+p+' in the wide column. That is why its overlap increases.':'In F only the final column contributes. In G the first column also contributes, adding '+(p-1)+' units. The lengths at each value are still equal.';
+ by('hist').textContent='In each picture, total length at value 1 is '+a.hist[1]+' strip units'+(binary?'.':', and at value 2 it is '+a.hist[2]+' strip units.')+' Everywhere else the value is zero.';
+ return [a,b];
+}
+function clock(){
+ const codes=['BCA','CAB','BAC','ABC'],names='ABC',perm=codes[mode],times=[];
+ press(modeKeys,mode);
+ let total=0,mask='',s='';
+ for(let i=0;i<3;i++){
+   let k=i,t=0;
+   do{k=names.indexOf(perm[k]);t++}while(k!==i);
+   times.push(t);
+   s+=label(95+95*i,17,names[i])+label(25,73+85*i,names[i]);
+   for(let j=0;j<3;j++){
+     const active=names[j]===perm[i],n=2**(8-i*3-j),x=95+95*j,y=73+85*i;
+     if(active)total+=n;
+     mask+=active?'1':'0';
+     s+='<rect x="'+(x-43)+'" y="'+(y-38)+'" width="86" height="76" rx="7" fill="'+(active?hues[1]:hues[0])+'"/>'+label(x,y,n,active?'#fff9e7':'#586764',20);
+   }
+ }
+ by('threads').innerHTML=s;
+ by('threads').setAttribute('aria-label','Destinations of A, B and C respectively are '+[...perm].join(', ')+'. Binary indicators '+mask+'.');
+ by('fraction').textContent=total+' / 512';
+ by('mask').textContent=mask;
+ by('periods').textContent='First returns for A, B and C take '+times.join(', ')+' turns respectively.';
+ return [total,mask,times];
+}
+['bits','tri'].forEach((key,i)=>by(key).onclick=()=>{alphabet=i;draw()});
+rangeKeys.forEach((key,i)=>by(key).onclick=()=>{cut=i;draw()});
+modeKeys.forEach((key,i)=>by(key).onclick=()=>{mode=i;clock()});
+by('prime').onchange=draw;
+draw();clock();
+})();
+</script></body></html>
