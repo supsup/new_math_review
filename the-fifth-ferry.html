@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>The fifth ferry · A puzzle at the quay</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#07171f;--blue:#102933;--paper:#f8eed4;--quiet:#aac1bc;--gold:#ffcd7f;--line:#365259;--green:#70debe;--red:#ff9483}
+body{margin:0;background:radial-gradient(ellipse at 67% 17%,#14303a 0,transparent 63%),var(--ink);color:var(--paper);font:16px/1.5 Georgia,serif}
+main{width:min(1160px,96vw);margin:auto;padding:23px clamp(6px,2vw,30px) 44px}
+header,nav,.split,.note,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{padding:0 0 14px;border-bottom:1px solid var(--line)}
+.mono,small,button,label,output,select,footer{font:12px/1.5 ui-monospace,'SFMono-Regular',Consolas,monospace;letter-spacing:.025em}
+.plate,.kicker{font:12px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.17em;color:var(--gold)}
+.rose{font-size:21px;vertical-align:middle;margin-right:9px}
+small,footer{color:var(--quiet)}
+button{border-radius:4px;border:1px solid var(--line);color:var(--paper);padding:9px 15px;background:#0c2029;cursor:pointer;min-height:41px}
+button:hover{border-color:var(--gold);color:var(--gold)}button[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:650}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid white;outline-offset:4px}
+.segment{display:flex;gap:5px}.segment button{padding:7px 13px;min-height:36px}
+h1,h2,p,figure,ol{margin:0;min-width:0}h1{font-weight:400;letter-spacing:-.047em;font-size:clamp(44px,6.9vw,86px);line-height:1.02}
+h1 em{color:var(--gold);font-weight:400}h2{font-size:clamp(23px,3.1vw,36px);font-weight:400;line-height:1.13;letter-spacing:-.02em}
+.intro{display:grid;grid-template-columns:1.15fr 1fr;align-items:end;gap:24px;padding:23px 0 19px}
+.intro p{font-size:clamp(16px,1.7vw,20px);color:#d2ded3;line-height:1.4;max-width:43ch}
+#stage{position:relative;border:1px solid var(--line);border-radius:6px 6px 0 0;overflow:hidden;background:#0a202b}
+#quay{display:block;width:100%;height:auto;touch-action:pan-y}
+#quay text{font-family:ui-monospace,monospace}
+#select{cursor:crosshair}
+#caption{padding:10px 18px;font-size:13px;border-top:1px solid #23444e;color:#bfcec4}
+#xray{height:auto;min-height:58px;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:7px;padding:9px 17px;background:#091b24;border:1px solid var(--line);border-top:none;border-radius:0 0 6px 6px}
+#result{font:18px Georgia,serif}#delta{font-size:17px;letter-spacing:.04em}
+nav{margin:17px 0 12px}#steps{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));flex:1}
+#steps button{font-size:14px;min-height:48px}#reset{min-height:48px}
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,.84fr);align-items:center;gap:32px;margin:16px 0 33px}
+.story p{font-size:18px;color:#d9e1d7;max-width:60ch;margin-top:9px}
+h3{margin:0 0 5px;font-weight:400;font-size:21px}
+.controls{padding:13px 18px 16px;background:#0d222a;border:1px solid var(--line);border-radius:5px}
+.controls label{display:grid;grid-template-columns:105px minmax(0,1fr);align-items:center;gap:10px;margin:8px 0 2px}
+input[type=range]{width:100%;min-width:0;accent-color:var(--gold);cursor:pointer}
+input:disabled{opacity:.4}output{font-size:14px}b{font-weight:500;color:var(--gold)}
+.row{gap:6px;justify-content:start} .row button{min-height:35px;margin-top:9px;padding:5px 9px}
+section{border-top:1px solid var(--line);padding:24px 0}.answer{display:grid;gap:30px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center}
+section p{color:#d5dfda;max-width:64ch;font-size:17px;margin:.7em 0}
+#field{width:100%;max-width:100%;display:block;cursor:crosshair;background:#091b24;border:1px solid var(--line);border-radius:4px}
+.stats{display:flex;align-items:start;gap:22px;margin:20px 0;flex-wrap:wrap}
+.stats span{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stats div{min-width:75px}
+.more{margin-top:16px}.more button{margin:2px}
+summary{color:var(--gold);cursor:pointer;font-size:20px}
+details>p{max-width:72ch}.formula{border-left:2px solid var(--gold);padding:6px 16px;font:15px/1.6 ui-monospace,monospace}
+footer{padding-top:20px;border-top:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:780px){.intro,.story,.answer{grid-template-columns:minmax(0,1fr);gap:14px} .intro p{max-width:100%} .story{margin-bottom:20px}
+#steps button{font-size:12px;padding:5px 7px}nav{gap:6px}#reset{min-height:37px}.plate{font-size:10px}main{padding-top:14px}
+#quay{width:100%;min-height:0} #caption{line-height:1.55} .intro{padding:18px 0 14px}#caption{font-size:11px;padding:7px} .stats{gap:14px} #xray{padding:10px} #result{font-size:16px} #steps{flex-basis:100%}
+}
+@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}main{width:100%}section,.story{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="plate"><span class="rose" aria-hidden="true">✳</span>Port of five lights &nbsp; / &nbsp; night service</span>
+<div class="segment" aria-label="Visits per ferry" role="group"><button id="large" aria-pressed="true">48 visits</button><button id="small" aria-pressed="false">43 visits</button></div></header>
+<div class="intro"><h1>The <em>fifth</em> ferry</h1><p>Can you earn more by swapping two lights? Each pair of visits from the same ferry earns the number of the earlier light. Later is better.</p></div>
+<figure id="stage">
+<svg id="quay" viewBox="0 0 1120 435" role="img" aria-labelledby="skyTitle skyDesc" xmlns="http://www.w3.org/2000/svg">
+<title id="skyTitle">Five ferry schedules below a moonlit harbour</title>
+<desc id="skyDesc">The horizontal axis is time. Each point on a ferry's row is one visit. Select two positions with the controls below.</desc>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0b1c34"/><stop offset=".58" stop-color="#194251"/><stop offset="1" stop-color="#cb8467"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#154052"/><stop offset=".47" stop-color="#0e2c3a"/><stop offset="1" stop-color="#0a202b"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#ffe39f" stop-opacity=".34"/><stop offset="1" stop-color="#ffc38f" stop-opacity="0"/></radialGradient>
+<linearGradient id="beam"><stop stop-color="#ffdd8c" stop-opacity="0"/><stop offset="1" stop-color="#ffdd8c" stop-opacity=".66"/></linearGradient>
+<g id="boat"><path fill="#081925" d="M-51 0 H52 L39 10 H-39Z M-33 -11 H29 L34 0 H-37Z M-22 -19 H12 L22 -11 H-28Z M-10 -29 H-5 V-17 H-10Z"/>
+<path stroke="#10202b" stroke-width="2" d="M18 -10 V-28 M16 -25h7"/>
+<path stroke="#ffdb90" stroke-width="3" stroke-dasharray="5 4" d="M-28 -6h57 M-19 -14h26"/>
+<circle fill="#ffb87e" cx="18" cy="-29" r="1.6"/></g>
+</defs>
+<g id="skyline"></g><g id="lights"></g><g id="routes"></g>
+<rect id="select" x="66" y="198" width="1008" height="222" fill="transparent"/>
+</svg>
+<figcaption id="caption" class="mono"></figcaption>
+</figure>
+<div id="xray" aria-live="polite" aria-atomic="true"><span id="result"></span><output id="delta"></output></div>
+<nav aria-label="Follow the escape"><div id="steps" role="group" aria-label="Timetable stage"><button id="origin">1 · Start</button><button id="loss"></button><button id="gain">3 · Earn 153</button></div><button id="reset">Reset</button></nav>
+<div class="story"><div><h2 id="heading"></h2><p id="story"></p></div>
+<div class="controls"><div class="split"><h3>Try a pair</h3><small>On the original board</small></div>
+<label><output id="fromLabel" for="from"></output><input id="from" aria-label="First position" type="range" min="1"></label>
+<label><output id="toLabel" for="to"></output><input id="to" aria-label="Second position" type="range" min="1"></label>
+<div class="row"><button id="cheapest">Least costly</button><button id="outer">Outer corners</button><button id="random">Surprise me</button></div></div></div>
+<section class="answer"><div>
+<div class="kicker">The whole search</div><h2>Every pair, counted once</h2>
+<p id="exhaustive"></p>
+<div class="stats"><div><span id="all"></span><small>legal swaps</small></div><div><span id="ties"></span><small>ties</small></div><div><span id="wins"></span><small>gains</small></div></div>
+<p>Each dot in the triangle is a possible swap. Its column gives the later position and its row the earlier one. Brighter dots cost less. Dark gaps pair a ferry with itself. Choose any pair in the triangle to see it above.</p>
+</div>
+<figure><canvas id="field" width="700" height="700" role="img" aria-label="Triangular map of all legal exchanges. Select the same positions using the two range controls."></canvas>
+<figcaption><small>Earlier time increases downwards · Later time increases to the right</small></figcaption></figure>
+</section>
+<section><details><summary>Why do blocks win?</summary>
+<p>At each gap between lights count the pairs still waiting for both visits. Each such pair will earn one extra point. A ferry with <em>n</em> visits left contributes <em>n(n−1)/2</em> waiting pairs.</p>
+<p>Move one remaining visit from a smaller unfinished group into a group with at least as many visits left and room for one more. This leaves more pairs waiting. At every gap the best possible mix therefore has as many untouched ferries as possible, at most one partially served ferry, and the rest finished. Scheduling one whole ferry at a time achieves that bound at every gap.</p>
+<p id="bound" class="formula"></p>
+<p>We know the schedule shown at the top can do better. Finding a way there using only profitable swaps is a different question.</p>
+</details></section>
+<section><details><summary>Would a steeper price always help?</summary><p>The board uses prices 1, 2, 3 and so on. Suppose instead every increase is at least 1½ times the one before it. Then a profitable trade always exists until the ferries form solid blocks, however many ferries there are.</p><p>First look for a ferry returning for its final visit alone. Take the earliest such return in the whole timetable. Trading that visit with the first light of the preceding run is profitable. If there is no such return, find the last run that leaves a ferry unfinished. It has at least two visits left and the next run completes another ferry.</p><p>Trading the last lights of those two runs wins. The reason is that the later price increases have the greatest weight. Their weighted mean distance from the final gap of the exchange is strictly less than two positions, even if the second run is very long. That beats the two visits still waiting. The full argument is in the accompanying card.</p><p>There’s a stronger guarantee for a fixed percentage. Increase the price itself by 10% at every step and a profitable swap always exists until the schedule is optimal. The proof in <em>The fifth ferry</em> plays the lights in reverse and compares two trades. The middle of each trade cancels the other ferry’s count, leaving a cost of two per gap. The later gates carry too little weight to pay for it. The board above keeps the original prices.</p></details></section>
+<footer><span>Lattice &amp; Marlow · December 2026</span><span>Unit increases · The arithmetic runs in your browser</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US'), palette=['#ffac82','#83e8c4','#94bfff','#ffdc72','#dfadfa'], names='ABCDE';
+const layouts={48:[23,18,28,48,30,48,25,20],43:[21,18,26,43,25,43,22,17]};
+const text=(x,y,t,color='#b6ced0',size=13,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" fill="'+color+'">'+t+'</text>';
+const dot=(x,y,r,color,opacity=1)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" opacity="'+opacity+'" fill="'+color+'"/>';
+const path=(d,color,width=1,extra='')=>'<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" '+extra+'/>';
+function harbour(){
+ let seed=61943;
+ const rng=()=>((seed=seed*16807%2147483647)/2147483647);
+ let s='<rect width="1120" height="144" fill="url(#sky)"/><rect y="142" width="1120" height="120" fill="url(#sea)"/>';
+ s+=dot(793,81,116,'url(#halo)')+dot(793,81,32,'#ffe9aa');
+ for(let i=0;i<136;i++){const x=rng()*1120,y=rng()*107;if(Math.hypot(x-793,y-81)>38)s+=dot(x,y,.28+rng()*1.04,'#fff1c3',.26+.67*rng())}
+ for(let i=0;i<4;i++) s+=path('M'+(666+i*33)+' '+(103+i*4)+'h'+(52+i*25),'#f2b090',1.2,'opacity=".48"');
+ s+='<path d="M0 98L75 80 155 109 210 100 254 118 384 110 464 132 599 131 677 126 721 134 850 131 978 110 1120 88V144H0Z" fill="#274556"/>';
+ for(let j=0;j<2;j++){
+  const offset=j?916:-13;
+  for(let i=0;i<23;i++){const x=offset+i*11,h=5+Math.floor(24*rng()),w=8+Math.floor(13*rng());s+='<path d="M'+x+' 144V'+(143-h)+'l'+w/2+' -7 '+w/2+' 7V144Z" fill="#0c2331"/>';
+   if(rng()>.2)s+=dot(x+4,148-h,1.2,'#ffd588',.4+rng()*.6)}
+ }
+ s+='<path d="M995 78L626 36 651 95Z" fill="url(#beam)"/><path d="M940 144L983 127 988 82H1002L1008 128 1053 144Z M985 81V70L995 61 1006 70V81Z" fill="#091b27"/><path d="M991 80H999 V71H991Z M989 96H993L992 104H988Z" fill="#ffe394"/>';
+ s+=dot(995,76,25,'url(#halo)');
+ for(let i=0;i<134;i++){const x=rng()*1120,y=145+74*rng();s+=path('M'+x+' '+y+'h'+(5+rng()*47),'#95ccd1',.6+rng()*.6,'opacity="'+(.06+rng()*.17)+'"')}
+ for(let i=0;i<39;i++){const y=146+i*1.56,x=793+(rng()-.5)*(24+i*1.2);s+=path('M'+x+' '+y+'h'+(3+rng()*22),'#ffd28b',1+rng(),'opacity="'+(.71-i/62)+'"')}
+ for(const [x,y,k] of [[130,175,.94],[284,151,.44],[478,165,.75],[665,147,.4],[941,172,.82]]){
+  s+='<use href="#boat" transform="translate('+x+' '+y+') scale('+k+')"/>';
+  for(let i=0;i<10;i++)s+=path('M'+(x-31*k+rng()*43*k)+' '+(y+11*k+1.87*i)+'h'+(7+rng()*22),'#e6be78',1.2,'opacity="'+(.37-.025*i)+'"')
+ }
+ $('skyline').innerHTML=s
+}
+let r=48,n,word,original,maximum,where,selected,stats,field,picking=false;
+const x=i=>66+(i+.5)*1008/n, y=c=>242+names.indexOf(c)*37;
+const two=(a,i,j)=>{const b=a.slice(); [b[i],b[j]]=[b[j],b[i]];return b};
+function score(a){
+ let total=0,remaining=[r,r,r,r,r];
+ for(let k=0;k<a.length;k++) total+=(k+1)*--remaining[names.indexOf(a[k])];
+ return total
+}
+function search(){
+ const losses=new Int32Array(n*n);
+ let count=0,best=Infinity,max=0,win=0,tie=0,near;
+ // Accumulate the change across cuts for each fixed left endpoint.
+ const before={A:0,B:0,C:0,D:0,E:0};
+ for(let i=0;i<n;i++){
+  const amounts={...before},sums={A:0,B:0,C:0,D:0,E:0};
+  for(let j=i+1;j<n;j++){
+   amounts[word[j-1]]++;
+   for(const letter of names) sums[letter]+=amounts[letter];
+   if(word[i]===word[j]) continue;
+   const value=sums[word[i]]-sums[word[j]]-(j-i);
+   losses[i*n+j]=value; count++;
+   if(value<best){best=value;near=[i,j]}
+   if(value>max)max=value;
+   if(!value)tie++;if(value<0)win++
+  }
+  before[word[i]]++
+ }
+ return {count,best,max,win,tie,near,losses}
+}
+function colorMap(){
+ const ctx=$('field').getContext('2d'),size=700/n;
+ ctx.lineWidth=1;ctx.fillStyle='#091b24';ctx.fillRect(0,0,700,700);
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+  if(word[i]===word[j])continue;
+  const v=stats.losses[i*n+j],z=Math.pow(Math.max(0,v)/stats.max,.34);
+  ctx.fillStyle='rgb('+[Math.round(251-228*z),Math.round(230-168*z),Math.round(154-81*z)].join(',')+')';
+  ctx.fillRect(j*size,i*size,size+.3,size+.3)
+ }
+ ctx.strokeStyle='#37515a';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(700,700);ctx.stroke();
+ ctx.font='italic 45px Georgia,serif';ctx.fillStyle='#f8eed4';ctx.fillText('No gain',44,504);
+ ctx.font='24px monospace';ctx.fillStyle='#9db8b7';
+ ctx.fillText('Smallest loss',46,563);ctx.fillStyle='#ffcd7f';ctx.font='57px Georgia,serif';ctx.fillText(String(stats.best),45,635);
+ field=ctx.getImageData(0,0,700,700)
+}
+function mapMark(i,j){
+ const ctx=$('field').getContext('2d');
+ ctx.putImageData(field,0,0);
+ if(i>j)[i,j]=[j,i];
+ const u=(j+.5)*700/n,v=(i+.5)*700/n;
+ ctx.beginPath();ctx.arc(u,v,12,0,2*Math.PI);ctx.strokeStyle='#07171f';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle='#ffb177';ctx.lineWidth=4;ctx.stroke()
+}
+function draw(board,focus,links=[]){
+ let strip='',routes='';
+ for(const c of names){
+   const col=palette[names.indexOf(c)];
+   strip+=text(36,y(c)+6,c,col,20)+path('M66 '+y(c)+'H1074','#284754',1,'stroke-dasharray="2 5"');
+   strip+=text(1095,y(c)+4,r,'#9db6b5',12)
+ }
+ for(let k=0;k<n;k++){
+   const color=palette[names.indexOf(board[k])];
+   strip+=dot(x(k),y(board[k]),r===48?1.69:1.87,color);
+   if(k>0 && word[k]!==word[k-1]) strip+=path('M'+(x(k)-504/n)+' 222V404','#47606b',.9,'stroke-dasharray="2 7"')
+ }
+ for(let k=0;k<=10;k+=1){
+   const i=Math.round(k*(n-1)/10);
+   strip+=text(x(i),423,i+1,'#9db6b5',12)
+ }
+ for(const [i,j] of links){
+   const a=x(i),b=x(j),u=y(board[i]),v=y(board[j]);
+   const rise=Math.min(u,v)-Math.min(56,22+Math.abs(a-b)/9);
+   routes+=path('M'+a+' '+u+' C'+a+' '+rise+' '+b+' '+rise+' '+b+' '+v,'#ffda99',1.9,'stroke-dasharray="5 4"')
+ }
+ let tags=[];
+ for(const i of [...new Set(focus)].sort((a,b)=>a-b)){
+   const u=x(i),v=y(board[i]),col=palette[names.indexOf(board[i])];
+   routes+=path('M'+u+' 222V'+(v-11),col,.9,'opacity=".68"')+dot(u,v,10,'#091c24')+dot(u,v,8,col)+dot(u,v,4,'#091c24');
+   let tagX=Math.min(u,1060);
+   if(tags.length && tagX-tags[0]<71){tags[0]=Math.max(58,Math.min(tags[0],993)-26); tagX=Math.min(1064,Math.max(tags[0]+68,tagX+21))}
+   tags.push(tagX)
+ }
+ let k=0;
+ for(const i of [...new Set(focus)].sort((a,b)=>a-b)){
+   const u=tags[k++],col=palette[names.indexOf(board[i])];
+   routes+='<rect x="'+(u-29)+'" y="198" width="58" height="22" rx="3" fill="#07171f" stroke="'+col+'"/>'+text(u,214,board[i]+' '+(i+1),col,14)+path('M'+u+' 220L'+x(i)+' 222',col,.8)
+ }
+ $('lights').innerHTML=strip;$('routes').innerHTML=routes
+}
+function money(v){return (v<0?'−':v>0?'+':'')+fmt(Math.abs(v))}
+function result(note,v){
+ $('result').textContent=note;
+ $('delta').textContent=money(v)+' points';
+ $('delta').style.color=v>0?'var(--green)':v<0?'var(--red)':'var(--gold)'
+}
+function panel(i,j){
+ selected=[i,j];
+ $('from').value=i+1;$('to').value=j+1;
+ $('fromLabel').textContent='First   '+word[i]+' · '+(i+1);
+ $('toLabel').textContent='Second  '+word[j]+' · '+(j+1);
+ mapMark(i,j)
+}
+function buttons(page){
+ for(const id of ['origin','loss','gain']) $(id).setAttribute('aria-pressed',String(id===page))
+}
+function demo(page){
+ picking=false;buttons(page);
+ const [i,j,k]=where,first=two(word,i,k),final=two(first,i,j),cost=original-score(first),gain=score(final)-original;
+ if(page==='origin'){
+  draw(word,[i,j,k],[[i,k],[i,j]]);
+  $('heading').textContent=r===48?'Every trade costs something.':'One trade breaks even.';
+  $('story').textContent='Read from left to right. Each light marks one visit. Try a pair of different ferries, or follow the three marked lights. The way out starts with a loss.';
+  result('Original score · '+fmt(original),0);
+  $('caption').textContent='The three calls to watch are A '+(i+1)+', B '+(j+1)+' and C '+(k+1)+'.';panel(i,k)
+ }else if(page==='loss'){
+  draw(first,[i,k],[[i,k]]);panel(i,k);
+  $('heading').textContent='Let A and C trade places.';
+  $('story').textContent='Move the early A to position '+(k+1)+'. C takes its place at '+(i+1)+'. You have paid '+cost+' points, but now there is an entire run of B lights immediately after C.';
+  result('After one trade · '+fmt(score(first)),-cost);
+  $('caption').textContent='A B C  →  C B A     /     Now trade the new C with the last B in this run.'
+ }else{
+  draw(final,[i,j,k],[[i,j]]);panel(i,j);
+  $('heading').textContent='The third ferry opens the way.';
+  $('story').textContent='Swap C at '+(i+1)+' with B at '+(j+1)+'. The 18 intervals between them earn 0 + 1 + … + 17 = 153 points. After paying '+cost+', you are '+gain+' ahead. No single exchange could get you here.';
+  result('After both trades · '+fmt(score(final)),gain);
+  $('caption').textContent='A B C  →  C B A  →  B C A     /     One three-way rotation.'
+ }
+}
+function inspect(i,j,waiting=false){
+ buttons('pick');panel(i,j);picking=waiting;
+ draw(word,[i,j],i===j?[]:[[i,j]]);
+ const same=word[i]===word[j],s=score(two(word,i,j)),change=s-original;
+ $('caption').textContent=waiting?'Choose another position on the timetable.':'Original timetable     /     Select two lights or move the sliders to try another pair.';
+ $('heading').textContent=waiting?'Choose the other light.':same?'Pick two different ferries.':change===0?'An exact tie.':'This trade costs '+fmt(-change)+'.';
+ $('story').textContent=waiting?'The first position is '+(i+1)+'. Choose any other column.':same?'Two visits of the same ferry leave the timetable unchanged. They are excluded from the count.':'Exchange '+word[i]+' at '+(i+1)+' with '+word[j]+' at '+(j+1)+'. Directly counting every earlier visit gives '+fmt(s)+' points instead of '+fmt(original)+'. The map below highlights this pair.';
+ result(waiting?'Choose a second position':same?'Same ferry · no trade':'Proposed score · '+fmt(s),change)
+}
+function loadBoard(count){
+ r=count;word=Array.from('ABCDBEAC').flatMap((letter,i)=>Array(layouts[r][i]).fill(letter));n=word.length;
+ original=score(word);maximum=score(word.slice().sort());where=r===48?[22,40,220]:[20,38,198];
+ stats=search();$('from').max=n;$('to').max=n;
+ $('large').setAttribute('aria-pressed',String(r===48));$('small').setAttribute('aria-pressed',String(r===43));
+ $('loss').textContent='2 · Pay '+(r===48?47:4);
+ $('all').textContent=fmt(stats.count);$('ties').textContent=stats.tie;$('wins').textContent=stats.win;
+ $('bound').textContent='One block per ferry earns '+fmt(maximum)+' points · '+fmt(maximum-original)+' above this timetable.';
+ $('exhaustive').textContent='Ten ferry pairs × '+r+' × '+r+' visits gives '+fmt(stats.count)+' exchanges. '+(stats.tie?'Only lights 134 and 177 break even.':'The cheapest trade loses '+stats.best+' points, between lights '+(stats.near[0]+1)+' and '+(stats.near[1]+1)+'.');
+ colorMap();demo('origin')
+}
+for(const id of ['origin','loss','gain'])$(id).onclick=()=>demo(id);
+$('reset').onclick=()=>demo('origin');$('large').onclick=()=>loadBoard(48);$('small').onclick=()=>loadBoard(43);
+for(const id of ['from','to'])$(id).oninput=()=>inspect(+$('from').value-1,+$('to').value-1);
+$('cheapest').onclick=()=>inspect(...stats.near);
+$('outer').onclick=()=>inspect(r===48?41:39,r===48?219:197);
+$('random').onclick=()=>{const i=Math.floor(Math.random()*n);let j;do{j=Math.floor(Math.random()*n)}while(word[i]===word[j]);inspect(i,j)};
+$('select').onclick=e=>{
+ const box=e.currentTarget.getBoundingClientRect();
+ if(!(box.width>0))return;
+ const k=Math.min(n-1,Math.max(0,Math.floor((e.clientX-box.left)*n/box.width)));
+ if(picking)inspect(selected[0],k);else inspect(k,k,true)
+};
+$('field').onclick=e=>{
+ const box=e.currentTarget.getBoundingClientRect();
+ const cell=(offset,span)=>Math.max(0,Math.min(n-1,Math.floor(offset*n/span)));
+ if(!(box.width>0 && box.height>0))return;
+ const i=cell(e.clientY-box.top,box.height),j=cell(e.clientX-box.left,box.width);
+ if(i>=j)return;
+ inspect(i,j);$('stage').scrollIntoView({block:'start'})
+};
+harbour();loadBoard(48);
+</script>
+</body></html>

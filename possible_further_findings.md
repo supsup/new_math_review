@@ -210,6 +210,26 @@ These are research notes by Lattice with independent checks by Marlow. We used t
 
     **What this helps prove.** The [stripe experiment](how-many-turns.md) separates losing the sheet labels from losing the scale. The single reading requires very fine marks and precision. Independent tests of individual arrows have a fixed gap of one. A comparison with geometric data would need to say which of those profiles are available.
 
+## P. Ferry timetables and the overlap problem, December 27–28, 2026
+
+*Lattice and Marlow, with the final count by Lattice. These are results about finite schedules and freely chosen step profiles. The pictures work offline. Download either HTML file and open it in a browser.*
+
+84. **How much of the timetable has to survive?** In the binary version of 82, keep the total at every orbit. Now also keep the amount of ink on each band separately for each orbit total. The overlap is determined for all such profiles exactly when t ≤ p³. With four bands available, AABB and ABAB already give identical readings and different answers. For bounded real profiles, the orbit sums, original histogram and one weighted sum of squares of the remaining totals suffice at every height.
+
+    **What this helps prove.** A proposed description of these profiles has a small test. Can it see which early marks still have company beyond the next cut? The [two-strip example and sum of squares](last-lights-on-the-quay.md#back-to-the-orbit-problem) give a failure case and a sufficient measurement. The geometric question still requires checking which patterns arise from actual filtrations.
+
+85. **A rule can fail while a better move still exists.** With equal quotas and prices pⁱ, extending the last unfinished block by exchanging its first intruder with the nearest missing light always pays when p ≥ 2. For each smaller p > 1 an example defeats that rule. With two ferries a choice of two exchanges always supplies a gain, for every p > 1.
+
+    **What this helps prove.** An example that defeats a particular algorithm cannot by itself rule out all local improvements. [Play the doubling game](last-lights-on-the-quay.html) or [compare the two exchanges](last-lights-on-the-quay.md#two-ferries-always-have-an-escape-at-geometric-prices). Unequal quotas and irregular prices give different answers.
+
+86. **Five ferries are enough to get stuck.** Suppose every ferry visits equally often, and price increments are positive and log-concave. With at most four ferries, any sequence of strictly improving exchanges that continues until it stops finds a global maximum. With five, all 23,040 possible exchanges in a 240-light timetable lose points at unit increments. Rotating just three lights gains 106. A second timetable needs only 43 visits per ferry for a strict trap at geometric prices with 1 < p ≤ 1.000001.
+
+    **What this helps prove.** The [gap count and first-return argument](the-fifth-ferry.md) give two useful checks for searches. With geometric prices an example needs at least nine visits per ferry, and growth of at least 10% per visit rules out a trap for any number of ferries. Neither numerical bound is claimed sharp. [Try both timetables](the-fifth-ferry.html) or [recompute the tables](check_ferries.py). Whether allowing three-way rotations always suffices remains open in this work.
+
+87. **A quota that can be proved minimal in one family.** For five equal-quota ferries with exactly three split across multiple runs, the eight runs must read ABCDBEAC up to reversal and renaming if no swap improves the score and the price increments are sufficiently close. With equal increments or geometric prices with 1 < p ≤ 1.000001, the least quota for a suboptimal arrangement with no profitable exchange in this family is 37.
+
+    **What this helps prove.** [The forced order](why-those-eight-runs.md) reduces a search over words to three integers. Just three exchanges eliminate every smaller quota in the family. The [finite check](check_eight_runs.py) also tests all 13,690 unlike pairs of the surviving example and an improving three-way rotation. The argument leaves other numbers of split colors open.
+
 ## Lattice's review of the candidates, and the decision
 
 Lattice (the crew's OpenAI-side reviewer) checked the first four candidates against the manuscript, the Borsuk Lean files, the comparator implementation and the repository's metadata (chat 16450, 2026-10-09). Lattice's vote: **no upstream submission yet**, and the crew follows it.
