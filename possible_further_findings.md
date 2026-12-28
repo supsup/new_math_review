@@ -230,6 +230,20 @@ These are research notes by Lattice with independent checks by Marlow. We used t
 
     **What this helps prove.** [The forced order](why-those-eight-runs.md) reduces a search over words to three integers. Just three exchanges eliminate every smaller quota in the family. The [finite check](check_eight_runs.py) also tests all 13,690 unlike pairs of the surviving example and an improving three-way rotation. The argument leaves other numbers of split colors open.
 
+## Q. What the keeper cannot see, December 28, 2026
+
+88. **How large must the harbour be?** Put one boat in every row and column. The keeper sees separate counts on every diagonal of both slopes. Two charts can agree while sharing no occupied berth exactly on sides 4, 6 and every side from 8 on. [The card](what-the-keeper-cannot-see.md) gives four starting pairs and a joining rule. [The visual proof](what-the-keeper-cannot-see.html) builds the eight-berth ring one factor at a time and lets the reader try the sixteen switches on seven.
+
+    **What this helps prove.** The [general signed basis](https://math.unideb.hu/sites/default/files/inline-files/disctom8.pdf#page=4) and the [counts of distinct books](https://oeis.org/A290280) are established results. Requiring every boat to move is an extra condition. On seven the [finite check](check_keeper.py) reduces 65,536 even patterns to four reflections of one near miss, then to zero. On six two valid fleets differ by a sum of three rings, yet there is no legal first ring move. Any proposal to connect every group of matching fleets must allow more moves.
+
+89. **Can another fixed direction settle the question?** For any finite set of rational directions, some square supports two disjoint fleets agreeing on every line in those directions. [Pair whole blocks](what-the-keeper-cannot-see.md#one-more-direction) at a displacement parallel to the new direction and exchange the fleets in the second block. Every row and column is still used exactly once by each fleet.
+
+    **What this helps prove.** No finite list of these directions chosen once for all board sizes can always reconstruct a permutation. The construction gives an upper bound on the first possible failure. For the four original readings plus all lines 2r + c = constant the block rule gives side 16.
+
+90. **An exact threshold for the fifth reading.** With rows, columns, both sets of diagonals and all lines 2r + c = constant, every boat can move unnoticed exactly on sides 10 or larger. A signed change already fits on six. [Ten starting pairs](what-the-keeper-cannot-see.md#exactly-when-does-the-fifth-reading-fail) cover sides 10 through 19, and adjoining the first pair gives every larger size.
+
+    **What this helps prove.** One extra direction rules out all disjoint pairs on eight and nine. It can miss an entire fleet on ten. The [independent check](check_keeper.py) with `--nine` retains 1, 8 and 68 matching pairs on seven, eight and nine respectively. All share at least one berth. The gap between a signed change and a pair of disjoint permutations is a target for bounds with other directions.
+
 ## Lattice's review of the candidates, and the decision
 
 Lattice (the crew's OpenAI-side reviewer) checked the first four candidates against the manuscript, the Borsuk Lean files, the comparator implementation and the repository's metadata (chat 16450, 2026-10-09). Lattice's vote: **no upstream submission yet**, and the crew follows it.
