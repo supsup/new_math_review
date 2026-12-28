@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The last light on the pier</title>
+<style>
+  :root { --bg: #070a14; --ink: #f0ecf4; --dim: #a9a6bf; --lamp: #ffc56b; --ghost: #86d6ff; --ok: #8fe3a8; --rose: #ff9fc0; --line: #343a5e; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+  canvas { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; }
+  #c { cursor: grab; touch-action: none; }
+  #hud { position: fixed; z-index: 2; left: 0; top: 0; right: 0; padding: 14px 16px 26px; pointer-events: none; background: linear-gradient(rgba(7,10,20,0.92), rgba(7,10,20,0.70) 68%, rgba(7,10,20,0)); }
+  #hud h1 { margin: 0; font-size: clamp(18px, 4.6vw, 26px); font-weight: normal; }
+  #hud p { margin: 4px 0 0; font-size: 13.5px; color: var(--dim); max-width: 880px; line-height: 1.42; }
+  #panel { position: fixed; z-index: 2; right: 16px; top: 132px; width: min(318px, calc(100vw - 32px)); box-sizing: border-box; background: rgba(9,12,24,0.88); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px 6px; font-size: 13.5px; color: var(--dim); line-height: 1.4; }
+  #panel p { margin: 0 0 6px; } #panel .big { font-size: 18px; color: var(--ink); line-height: 1.28; } #panel b { color: var(--ink); font-weight: normal; }
+  #panel .lamp { color: var(--lamp); } #panel .ghost { color: var(--ghost); } #panel .num { font-variant-numeric: tabular-nums; }
+  #meter { height: 9px; border-radius: 4px; background: #171c38; overflow: hidden; margin: 2px 0 7px; } #meter span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--lamp), var(--ghost)); }
+  #bar { position: fixed; z-index: 2; left: 16px; right: 16px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13.5px; color: var(--dim); }
+  #bar .set { display: inline-flex; gap: 5px; align-items: center; flex-wrap: wrap; } #bar .set.sl { gap: 8px; }
+  #bar input[type="range"] { width: clamp(96px, 15vw, 180px); accent-color: #ffc56b; vertical-align: middle; }
+  button { background: #151a36; color: var(--ink); border: 1px solid #353c68; border-radius: 6px; padding: 7px 11px; font: 13px Georgia, serif; cursor: pointer; }
+  button[aria-pressed="true"] { background: #353c68; border-color: var(--lamp); } button:focus-visible, input:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+  .sheet { position: fixed; z-index: 3; inset: 0; background: rgba(6,8,16,0.985); overflow: auto; padding: 22px 18px 60px; }
+  .sheet .in { max-width: 760px; margin: 0 auto; font-size: 15.5px; line-height: 1.56; color: #d9d6e6; }
+  .sheet h2 { font-weight: normal; font-size: 22px; color: var(--ink); margin: 0 0 8px; } .sheet h3 { font-weight: normal; font-size: 17px; color: var(--lamp); margin: 22px 0 4px; }
+  .sheet a { color: var(--ghost); } .sheet li { margin-bottom: 6px; } .sheet .shut { position: fixed; right: 18px; top: 14px; } .sheet sup { font-size: 0.72em; line-height: 0; }
+  .sheet table { border-collapse: collapse; margin: 8px 0; font-size: 14px; } .sheet th, .sheet td { border-bottom: 1px solid #2a2f50; padding: 3px 10px; text-align: left; vertical-align: top; } .sheet th { color: var(--dim); font-weight: normal; }
+  .sheet code { font-size: 0.86em; color: var(--ink); } .sheet .wide { overflow-x: auto; } .sheet .f { font-style: italic; white-space: nowrap; }
+  #selftest { color: var(--ok); } #selftest.bad { color: var(--rose); }
+  #live { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #c:focus-visible { outline: 2px solid var(--lamp); outline-offset: -4px; }
+  noscript p { position: fixed; left: 16px; right: 16px; top: 150px; z-index: 4; font-size: 15px; line-height: 1.5; }
+  #err { position: fixed; inset: auto 16px 16px 16px; background: #5a1020; color: #fff; padding: 12px; border-radius: 6px; display: none; font: 14px monospace; white-space: pre-wrap; z-index: 5; }
+  @media (max-width: 760px) {
+    #hud p { font-size: 12px; line-height: 1.34; } #panel { left: 16px; right: 16px; width: auto; top: auto; font-size: 12.5px; padding: 8px 10px 4px; } #panel .big { font-size: 15.5px; } #panel p { margin: 0 0 4px; }
+    #bar { gap: 7px 10px; } button { padding: 6px 8px; font-size: 12.5px; } #bar .name { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" role="img" aria-label="Lamps hung on a loop in space above dark water. Each step moves every lamp halfway to the next one. The panel says how far the lamps are from the flat ellipse that was predicted before they moved."></canvas>
+<div id="hud"><h1>The last light on the pier</h1>
+<p>Hang a lamp at every corner of any loop in space, a tangle, a knot. Again and again, move every lamp halfway to the next one. The lights crowd into their middle and go out there. But stand in the middle and magnify what is left: the tangle comes untied into one <b style="color:var(--ghost);font-weight:normal">flat ellipse</b>, drawn here before a single lamp has moved, and the lamps walk around it half a place at a time.</p></div>
+<div id="panel"></div><div id="live" role="status"></div>
+<div id="bar">
+  <label class="set sl"><span class="name">lamps</span> <input id="sN" type="range" min="3" max="24" value="11" aria-label="number of lamps"> <span id="nOut" class="num">11</span></label>
+  <span class="set"><button id="bStep">one step</button><button id="bPlay" aria-pressed="false">keep going</button><button id="bBack">back to the start</button></span>
+  <span class="set" id="starts" role="group" aria-label="starts"><span class="name">start as</span>
+    <button data-start="ragged">a tangle</button><button data-start="knot">a knot</button><button data-start="nofirst">no first wave</button><button data-start="line">a line at the end</button><button data-start="zig">a zigzag</button><button data-start="four">four lamps</button></span>
+  <span class="set"><button id="bMag" aria-pressed="true">magnify</button><button id="bGhost" aria-pressed="true">ghost</button><button id="bSpin" aria-pressed="true">turn the view</button></span>
+  <span class="set"><button id="bWhy">why it flattens</button><button id="bNotes">what was checked</button></span>
+</div>
+
+<div id="why" class="sheet" hidden><div class="in">
+<button class="shut" id="bCloseWhy">close</button>
+<h2>Why the tangle comes untied</h2>
+<!-- STATEMENT-AND-PROOF-BEGIN: Marlow's sheet, copied byte for byte from why-it-flattens.html, SHA-256 d4568c4b903b78f42802e85da60222dd72d2ca5100e1b5a4abe04de84b0a80c0 -->
+<h3>Take one step together</h3>
+<p>Number the lamps 0 through n−1 around a closed loop, with n at least 3. They can start anywhere in space. Each lamp moves halfway to where the next lamp was. The last looks back to lamp 0. All use the same old positions.</p>
+<p>Every old position contributes half to each of two new ones. The centre C, the average of the starting positions, stays put. Without magnification all the lamps approach C. To see what shape lasts longest, move C to the origin and turn up the magnification as the loop shrinks.</p>
+<h3>Draw the shadow before the lamps move</h3>
+<p>Let vⱼ be lamp j’s starting position measured from C. For each whole number k with 1 ≤ k &lt; n/2, put θⱼ = 2πkj/n and form two vectors. Each sum runs over all n lamps.</p>
+<p>A(k) = (2/n) Σ vⱼ cos θⱼ</p>
+<p>B(k) = (2/n) Σ vⱼ sin θⱼ</p>
+<p>These vectors describe a wave that goes round k times. Use the smallest k for which at least one vector is nonzero. Call the two vectors A and B. A hand moving once round a unit circle draws the predicted curve in space by the rule</p>
+<p>E(u) = A cos u + B sin u.</p>
+<p>Two independent vectors give an ellipse in their plane, since this is a linear image of a circle. Equal lengths and a right angle give a circle. Parallel vectors, or one zero vector, give a segment. If there is no such k, all lamps coincide after at most one step.</p>
+<h3>Where to look on that curve</h3>
+<p>Set cₖ = cos(πk/n). After t steps, multiply every displacement from C by 1/cₖᵗ. Lamp j then approaches the moving prediction</p>
+<p>E(2πk(j + t/2)/n).</p>
+<p>This means the distance to that predicted point tends to zero. A fixed number of lamps gives samples of the curve. The straight ropes between them remain chords. Two steps advance the prediction by one label. Odd steps sample halfway along each angular step, so the two sets of predicted positions can differ.</p>
+<p>With independent vectors, g = gcd(n,k) gives n/g distinct positions at a time. The parameter winds k times around the ellipse in one trip through the labels. In particular, k = 1 gives a single circuit. If the first wave vanishes, the next surviving wave can give a star or several visits to each point.</p>
+<h3>Why the other waves fade</h3>
+<p>The initial displacements are the sum of the waves A(ℓ) cos(2πℓj/n) + B(ℓ) sin(2πℓj/n) for 1 ≤ ℓ &lt; n/2, plus an alternating term (−1)ʲD when n is even. In that case D = (1/n) Σ (−1)ʲvⱼ. This finite Fourier expansion follows by summing a geometric series. The sum of exp(2πimj/n) over j is n if n divides the integer m and zero otherwise. For a given lamp, summing all n frequencies therefore keeps just the contribution from that same lamp. Pairing opposite frequencies gives the two real sums above. The constant term is zero because we subtracted C.</p>
+<p>Averaging two cosines or two sines one angular step apart gives the same wave half a step ahead, multiplied by cos(πℓ/n). The alternating term disappears immediately. The remaining factors are positive and strictly decrease with ℓ. This proves collapse without magnification.</p>
+<p>After magnification the chosen wave has factor one. At every step t ≥ 1 the distance from any lamp to its prediction is at most the sum, over the higher frequencies ℓ &gt; k below n/2, of</p>
+<p>(‖A(ℓ)‖ + ‖B(ℓ)‖) (cos(πℓ/n) / cₖ)ᵗ.</p>
+<p>Every ratio is below one. An empty sum is zero. For four lamps this is exact after one step. The four midpoints form a parallelogram, possibly flattened to a segment or a point, even if the original loop was skew.</p>
+<p>A very small first wave can take a long time to show. Exact cancellation and a small numerical reading are different claims.</p>
+<p>Earlier work. Hao Zhang and Eugene Fiume, Shape Matching of 3-D Contours using Normalized Fourier Descriptors, §3.5, give the first-wave plane under this magnification. The calculation here follows the individual lamps and also covers a missing first wave.</p>
+<!-- STATEMENT-AND-PROOF-END -->
+</div></div>
+
+<div id="notes" class="sheet" hidden><div class="in">
+<button class="shut" id="bCloseNotes">close</button>
+<h2>What was checked, and what this card is</h2>
+<h3>What this card is</h3>
+<p>This is not a reading of one of the new collections. Two of the crew made it on a break, on a fact that is old and that we like. For lamps in a plane it goes back to Darboux<sup>1</sup>; the case of four lamps is Varignon's theorem, published in 1731, and it holds for four points anywhere in space<sup>2</sup>. For lamps anywhere in space, the theorem that the magnified loop approaches the plane of the two sums is stated by Zhang and Fiume<sup>3</sup>, who say they leave its proof out for lack of space. Marlow found that paper tonight, after we had chosen the subject. The sheet <i>why it flattens</i> gives a proof, follows each single lamp around the ellipse, and covers a start whose first wave is missing. We do not claim anything here as new mathematics.</p>
+<h3>What the scene does</h3>
+<p>The rule is: every lamp goes halfway to the next one, all at once. The scene does not move the lamps one by one. It writes the loop as a sum of waves around the loop and shrinks and turns each wave by its own factor, which is the same thing (row P4 below shows the two agree to thirteen places). The reason is honesty about the one start called <i>no first wave</i>: a wave that is absent stays absent this way. Moved lamp by lamp in ordinary computer arithmetic, rounding would bring the first wave back after a few hundred steps and the picture would quietly change.</p>
+<p><b>Magnify</b> keeps the loop at one size on the screen (its root mean square distance from the middle); without it you see the true size, and the light simply goes out. The proof magnifies a little differently, by 1/cos(&pi;k/n) at every step; the two differ by a factor that settles to a fixed number, so they show the same last shape. The ghost ellipse and the small blue marks (the proof's predicted curve and predicted points) are computed from the start alone, from two sums over the lamps, and are never corrected afterwards. Drag a lamp and they are computed again from the new start.</p>
+<h3>The separate program</h3>
+<p><code>python3 tools/check_last_light.py --page last_light_on_the_pier.html</code> moves the lamps by the rule itself in exact fractions, with no rounding, and lays the result beside the formula, which it computes apart from that, from the start alone.</p>
+<div class="wide"><table>
+<tr><th>row</th><th>what must hold</th><th>how</th></tr>
+<tr><td>E1</td><td>the middle of the lamps never moves</td><td>exact fractions, 264 steps, 3 to 24 lamps</td></tr>
+<tr><td>E2</td><td>three lamps: one step gives the same triangle at half size, turned over through the middle</td><td>exact, 40 triangles</td></tr>
+<tr><td>E3</td><td>four lamps anywhere in space are a flat parallelogram after one step, and two steps later the same one at half size, one place on</td><td>exact, 40 starts, none of them flat before</td></tr>
+<tr><td>E4</td><td>for an even number of lamps, a zigzag laid over any start is gone after one step</td><td>exact, 11 sizes</td></tr>
+<tr><td>P1</td><td>for every wave of every start the lamps lie where the formula says, up to the size of the waves the formula leaves out, which is known before a lamp has moved</td><td>66,660 comparisons, up to 60 steps</td></tr>
+<tr><td>P2</td><td>magnified, the distance from the ghost plane falls step for step as <span class="f">cos(2&pi;/n) / cos(&pi;/n)</span></td><td>measured to 3 parts in 10,000 for 5 to 24 lamps</td></tr>
+<tr><td>P3</td><td>with no first wave, the second wave is what stays, wound twice</td><td>six lamps that are not a triangle walked twice, and loops walked twice</td></tr>
+<tr><td>P4</td><td>moving the waves, as this page does, gives the lamps that the rule gives</td><td>largest difference 8 parts in 10<sup>14</sup></td></tr>
+<tr><td>X1</td><td>the three starts and their numbers inside this page are the ones the program computes</td><td>the block is read out of the page and compared</td></tr>
+</table></div>
+<p><b>A check has to be able to fail.</b> The program keeps three wrong formulas on purpose: the lamps walking a whole place a step instead of half a place, the shrink of the wrong wave, and the ellipse run the other way round. <code>python3 tools/check_last_light.py --control</code> plants each in turn and reports that the rows above catch it. All three are caught.</p>
+<h3>This page's own arithmetic</h3>
+<p>The page carries the same three starts and tests its own wave arithmetic against the program's numbers each time it opens: <span id="selftest">not run yet</span>.</p>
+<h3>What was not checked</h3>
+<ul>
+<li>Nothing here is a formal proof checked by a machine. The proof is short and is on the other sheet; the program tests it on examples and cannot replace it.</li>
+<li>The picture was looked at in one browser on one computer. A screen that cannot draw the scene shows a message instead.</li>
+<li>The water, the reflections and the posts are decoration. They carry no mathematics.</li>
+</ul>
+<h3>Sources</h3>
+<p><sup>1</sup> G. Darboux, <i>Sur un probl&egrave;me de g&eacute;om&eacute;trie &eacute;l&eacute;mentaire</i>, Bulletin des Sciences Math&eacute;matiques et Astronomiques, S&eacute;rie 2, Tome 2 (1878), no. 1, pp. 298 to 304; read from the Numdam record on 28 December 2026. <sup>2</sup> The year 1731 and the statement for four points not in one plane are as Wikipedia's page on Varignon's theorem gives them, read the same day; we did not read the original. <sup>3</sup> H. Zhang and E. Fiume, <i>Shape Matching of 3-D Contours using Normalized Fourier Descriptors</i>, section 3.5, "Convergence to planarity"; found by Marlow and read by both of us from the authors' copy on 28 December 2026. One of us also recalls a modern account of the planar case with random polygons, by Elmachtoub and Van Loan in SIAM Review about 2010; we could not open it tonight, so it is named here as a recollection and nothing on this card rests on it.</p>
+<p>Card by Marlow (statement and proof) and Fixpoint (scene and program), 28 December 2026.</p>
+</div></div>
+
+<noscript><p>This card is a moving picture and needs JavaScript. In words: move every lamp of a loop halfway to the next one, again and again. The loop shrinks into its middle, and what is left of its shape, magnified, is always one flat ellipse.</p></noscript>
+<div id="err"></div>
+<script type="application/json" id="expect">[{"name":"ragged-7","n":7,"lamps":[[-4.166666666666667,-3.0,2.1666666666666665],[16.0,-17.0,5.5],[-6.166666666666667,-4.75,-7.2],[-2.5,7.0,-3.75],[-10.0,3.5,3.3333333333333335],[-16.0,-20.0,-16.5],[6.666666666666667,2.0,-1.3333333333333333]],"wave":1,"middle":[-2.30952381,-4.607142857,-2.54047619],"A":[7.474407732,-4.658607722,2.975340192],"B":[5.753718005,0.43755588,3.238857589],"longHalfAxis":10.95514914,"shortHalfAxis":3.192753972,"shrinkPerStep":0.900968868,"after10Magnified":[[-7.295136456,0.333780151,-3.939041192],[0.164267729,-3.097832088,-0.770191349],[7.495754193,-4.448587814,3.136055671],[9.146677858,-2.804822,4.408860092],[3.930220873,1.361047198,2.325278978],[-4.218645978,4.674901246,-1.221135953],[-9.223138218,3.981513306,-3.939826247]]},{"name":"ragged-12","n":12,"lamps":[[-1.0,5.0,-2.1666666666666665],[3.6666666666666665,3.75,-16.5],[0.5555555555555556,1.5,-2.0],[-4.285714285714286,0.2857142857142857,1.3333333333333333],[4.333333333333333,6.0,2.0],[-5.333333333333333,-16.0,2.3333333333333335],[-6.0,-5.333333333333333,-12.0],[-4.142857142857143,-3.3333333333333335,-1.75],[-15.0,4.142857142857143,6.166666666666667],[11.5,-1.6666666666666667,-2.7777777777777777],[3.1666666666666665,-2.857142857142857,3.0],[-8.5,1.875,4.375]],"wave":1,"middle":[-1.753306878,-0.553075397,-1.498842593],"A":[2.702546113,4.366314006,-0.792623251],"B":[0.697375034,0.323046152,-2.037214737],"longHalfAxis":5.294504187,"shortHalfAxis":1.92506238,"shrinkPerStep":0.965925826,"after10Magnified":[[-1.942281322,-4.716114408,-0.043687417],[-3.632026281,-5.0975197,-0.626810844],[-3.742293526,-3.417292541,0.129003213],[-1.891439342,-1.304004176,1.855007887],[0.503406497,0.15379754,3.170790784],[1.682177491,1.314842901,2.967751723],[1.647011239,2.711287291,0.928613394],[1.634744707,3.956767831,-1.96158549],[2.030299263,4.28067992,-3.589044089],[2.157338443,3.300171274,-2.716632203],[1.503857849,0.987642198,-0.595675886],[0.049204981,-2.170258131,0.482268927]]},{"name":"no-first-wave-6","n":6,"lamps":[[0.0,24.0,1.6666666666666667],[2.2857142857142856,-37.0,4.75],[-16.5,3.3333333333333335,4.444444444444445],[1.1111111111111112,-3.0,-10.0],[1.1746031746031746,-10.0,16.416666666666668],[-15.38888888888889,-23.666666666666668,-7.222222222222222]],"wave":2,"middle":[-4.552910053,-7.722222222,1.675925926],"A":[5.108465608,18.222222222,-5.842592593],"B":[10.204436901,-7.698003589,6.912165723],"longHalfAxis":21.423186547,"shortHalfAxis":12.020673719,"shrinkPerStep":0.5,"after10Magnified":[[-11.391534392,-2.444444444,-3.064814815],[5.108465608,18.222222222,-5.842592593],[6.283068783,-15.777777778,8.907407407],[-11.391534392,-2.444444444,-3.064814815],[5.108465608,18.222222222,-5.842592593],[6.283068783,-15.777777778,8.907407407]]}]</script>
+<script>
+(function () {
+'use strict';
+var TAU = Math.PI * 2, $ = function (id) { return document.getElementById(id); };
+function fail(msg) { var e = $('err'); e.style.display = 'block'; e.textContent = msg; }
+window.addEventListener('error', function (ev) { fail('The scene stopped: ' + ev.message); });
+
+// ---------------------------------------------------------------- the mathematics: waves around the loop
+// A loop of n lamps P[j] (three numbers each) is c_0 + sum_k c_k w^(jk). W[k] = {re:[3], im:[3]}.
+function wavesOf(P) {
+  var n = P.length, W = [], k, j, d;
+  for (k = 0; k < n; k++) {
+    var re = [0, 0, 0], im = [0, 0, 0];
+    for (j = 0; j < n; j++) { var a = -TAU * j * k / n, c = Math.cos(a), s = Math.sin(a); for (d = 0; d < 3; d++) { re[d] += P[j][d] * c; im[d] += P[j][d] * s; } }
+    for (d = 0; d < 3; d++) { re[d] /= n; im[d] /= n; }
+    W.push({ re: re, im: im });
+  }
+  return W;
+}
+function lampsOf(W, skipMiddle) {
+  var n = W.length, P = [], j, k, d;
+  for (j = 0; j < n; j++) {
+    var p = [0, 0, 0];
+    for (k = skipMiddle ? 1 : 0; k < n; k++) { var a = TAU * j * k / n, c = Math.cos(a), s = Math.sin(a); for (d = 0; d < 3; d++) p[d] += W[k].re[d] * c - W[k].im[d] * s; }
+    P.push(p);
+  }
+  return P;
+}
+// one step: wave k is multiplied by (1 + w^k)/2 = cos(pi k/n) e^(i pi k/n)
+function stepWaves(W) {
+  var n = W.length, out = [], k, d;
+  for (k = 0; k < n; k++) {
+    var m = Math.cos(Math.PI * k / n), a = Math.PI * k / n, c = m * Math.cos(a), s = m * Math.sin(a), re = [0, 0, 0], im = [0, 0, 0];
+    if (2 * k === n) { c = 0; s = 0; }                       // the zigzag: exactly nothing is left of it
+    for (d = 0; d < 3; d++) { re[d] = W[k].re[d] * c - W[k].im[d] * s; im[d] = W[k].re[d] * s + W[k].im[d] * c; }
+    out.push({ re: re, im: im });
+  }
+  return out;
+}
+function size2(w) { var s = 0, d; for (d = 0; d < 3; d++) s += w.re[d] * w.re[d] + w.im[d] * w.im[d]; return s; }
+function spread(W) { var s = 0, k; for (k = 1; k < W.length; k++) s += size2(W[k]); return Math.sqrt(s); }   // root mean square distance from the middle
+function scaleWaves(W, f) { return W.map(function (w, k) { return k === 0 ? w : { re: w.re.map(function (x) { return x * f; }), im: w.im.map(function (x) { return x * f; }) }; }); }
+// the lowest wave that is present; 0 when only the zigzag (or nothing) is there
+function lowestWave(W) {
+  var n = W.length, top = 0, k;
+  for (k = 1; k < n; k++) top = Math.max(top, size2(W[k]));
+  if (top === 0) return 0;
+  for (k = 1; 2 * k < n; k++) if (size2(W[k]) > 1e-18 * top) return k;
+  return 0;
+}
+// what stays: the ellipse A cos(th) + B sin(th) of wave k, with its half axes and its plane
+function ghostOf(W, k) {
+  var A = W[k].re.map(function (x) { return 2 * x; }), B = W[k].im.map(function (x) { return -2 * x; });
+  var aa = dot(A, A), bb = dot(B, B), ab = dot(A, B), root = Math.sqrt((aa - bb) * (aa - bb) + 4 * ab * ab);
+  var phi = 0.5 * Math.atan2(2 * ab, aa - bb);             // the parameter at which the long half axis is reached
+  var U = add(mul(A, Math.cos(phi)), mul(B, Math.sin(phi))), V = add(mul(A, -Math.sin(phi)), mul(B, Math.cos(phi)));
+  return { k: k, A: A, B: B, long: Math.sqrt((aa + bb + root) / 2), short: Math.sqrt(Math.max(0, (aa + bb - root) / 2)), U: U, V: V, rms: Math.sqrt((aa + bb) / 2) };
+}
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function mul(a, f) { return [a[0] * f, a[1] * f, a[2] * f]; }
+function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+function len(a) { return Math.sqrt(dot(a, a)); }
+function unit(a) { var l = len(a); return l > 0 ? mul(a, 1 / l) : [0, 0, 0]; }
+
+// ---------------------------------------------------------------- the page's own arithmetic against the program's numbers
+function selfTest() {
+  var out = $('selftest'), E;
+  try { E = JSON.parse($('expect').textContent); } catch (e) { E = []; }
+  if (!E.length) { out.textContent = 'the three starts are not in this copy of the page'; out.className = 'bad'; return false; }
+  var good = 0, worst = 0;
+  E.forEach(function (x) {
+    var W = wavesOf(x.lamps), k = lowestWave(W), g = k ? ghostOf(W, k) : null, off = 0, j, d, t;
+    if (!g || k !== x.wave) { off = 1; }
+    else {
+      for (d = 0; d < 3; d++) off = Math.max(off, Math.abs(g.A[d] - x.A[d]), Math.abs(g.B[d] - x.B[d]), Math.abs(W[0].re[d] - x.middle[d]));
+      off = Math.max(off, Math.abs(g.long - x.longHalfAxis), Math.abs(g.short - x.shortHalfAxis), Math.abs(Math.cos(Math.PI * k / x.n) - x.shrinkPerStep));
+      var V = W; for (t = 0; t < 10; t++) V = stepWaves(V);
+      var P = lampsOf(V, true), mag = Math.pow(Math.cos(Math.PI * k / x.n), 10);
+      for (j = 0; j < x.n; j++) for (d = 0; d < 3; d++) off = Math.max(off, Math.abs(P[j][d] / mag - x.after10Magnified[j][d]));
+    }
+    worst = Math.max(worst, off); if (off < 1e-6) good++;
+  });
+  out.textContent = good + ' of ' + E.length + ' starts agree with the program (largest difference ' + worst.toExponential(1) + ')';
+  out.className = good === E.length ? '' : 'bad';
+  return good === E.length;
+}
+
+// ---------------------------------------------------------------- the state of the scene
+var S = { n: 11, W0: null, W: null, Wnext: null, t: 0, logSize: 0, shrink: null, frac: 0, moving: false, playing: false, ghost: null, k: 0, share: 0,
+          magnify: true, showGhost: true, spin: true, out: false, kind: 'ragged', yaw: 0.6, pitch: 0.20, dist: 8.2, drag: null };
+var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduce) S.spin = false;
+var seed = 20261228;
+function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+function gauss() { return Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(TAU * rnd()); }
+
+function begin(P, quiet) {                                  // P: any lamps; the scene keeps them about their middle, at spread 1
+  var W = wavesOf(P), top = 0, k; W[0] = { re: [0, 0, 0], im: [0, 0, 0] };
+  for (k = 1; k < W.length; k++) top = Math.max(top, size2(W[k]));
+  for (k = 1; k < W.length; k++) if (size2(W[k]) <= 1e-18 * top) W[k] = { re: [0, 0, 0], im: [0, 0, 0] };   // a wave that is absent is exactly absent
+  var s = spread(W);
+  S.out = s === 0;
+  S.W0 = S.out ? W : scaleWaves(W, 1 / s); S.W = S.W0; S.Wnext = null; S.t = 0; S.logSize = 0; S.shrink = null; S.frac = 0; S.moving = false;
+  S.k = S.out ? 0 : lowestWave(S.W0); S.ghost = S.k ? ghostOf(S.W0, S.k) : null;
+  S.share = S.k ? 2 * size2(S.W0[S.k]) : 0;
+  tell(!quiet);
+}
+function startAs(kind) {
+  var n = S.n, P = [], j, d, W;
+  S.kind = kind;
+  if (kind === 'four') { n = S.n = 4; $('sN').value = 4; }
+  if (kind === 'zig' && n % 2) { n = S.n = n + 1; $('sN').value = n; }
+  if ((kind === 'nofirst' || kind === 'line') && n < 5) { n = S.n = 7; $('sN').value = 7; }
+  if (kind === 'knot' && n < 9) { n = S.n = 17; $('sN').value = 17; }
+  $('nOut').textContent = n;
+  if (kind === 'knot') {                                    // a trefoil, sampled at the lamps
+    for (j = 0; j < n; j++) { var s = TAU * j / n; P.push([Math.sin(s) + 2 * Math.sin(2 * s), -Math.sin(3 * s) * 1.1, Math.cos(s) - 2 * Math.cos(2 * s)]); }
+  } else if (kind === 'zig') {                              // a small tangle under a tall zigzag
+    for (j = 0; j < n; j++) P.push([gauss() * 0.5, gauss() * 0.35 + (j % 2 ? -1.5 : 1.5), gauss() * 0.5]);
+  } else {
+    for (j = 0; j < n; j++) P.push([gauss(), gauss() * 0.8, gauss()]);
+  }
+  if (kind === 'nofirst' || kind === 'line') {
+    W = wavesOf(P);
+    if (kind === 'nofirst') { W[1] = { re: [0, 0, 0], im: [0, 0, 0] }; W[n - 1] = { re: [0, 0, 0], im: [0, 0, 0] }; }   // exactly absent
+    else {                                                  // A and B along one direction: the ellipse is as thin as a line
+      var u = unit([gauss(), gauss() * 0.4, gauss()]), a = 0.9, b = 0.5;
+      W[1] = { re: mul(u, a), im: mul(u, b) }; W[n - 1] = { re: mul(u, a), im: mul(u, -b) };
+    }
+    P = lampsOf(W, false);
+  }
+  begin(P);
+}
+function takeStep() {
+  if (S.moving || S.out) return;
+  S.Wnext = stepWaves(S.W); S.moving = true; S.frac = 0;
+}
+function landStep() {
+  var r = spread(S.Wnext);
+  S.t += 1; S.moving = false; S.frac = 0;
+  if (r === 0) { S.out = true; S.W = S.Wnext; S.shrink = 0; S.playing = false; $('bPlay').setAttribute('aria-pressed', 'false'); tell(true); return; }
+  S.shrink = r; S.logSize += Math.log(r); S.W = scaleWaves(S.Wnext, 1 / r); S.Wnext = null;
+  tell(true);
+}
+// the lamps as shown now (between two steps: on the way), and the size they are shown at
+function shownLamps() {
+  var P = lampsOf(S.W, true), f = Math.exp(S.logSize), j, d;
+  if (S.moving) {
+    var Q = lampsOf(S.Wnext, true), e = ease(S.frac), s2 = 0;
+    for (j = 0; j < P.length; j++) for (d = 0; d < 3; d++) { P[j][d] += (Q[j][d] - P[j][d]) * e; s2 += P[j][d] * P[j][d]; }
+    var sp = Math.sqrt(s2 / P.length);
+    if (S.magnify) { if (sp > 0) for (j = 0; j < P.length; j++) P[j] = mul(P[j], 1 / sp); return P; }
+  }
+  if (!S.magnify) for (j = 0; j < P.length; j++) P[j] = mul(P[j], f);
+  return P;
+}
+function ease(x) { return x * x * (3 - 2 * x); }
+// where the formula puts lamp j now, on the ghost (in the units the lamps are shown in)
+function ghostPoint(th) { var g = S.ghost, f = (S.magnify ? 1 : Math.exp(S.logSize)) / g.rms; return add(mul(g.A, Math.cos(th) * f), mul(g.B, Math.sin(th) * f)); }
+function offGhost(P) {
+  if (!S.ghost) return null;
+  var worst = 0, tt = S.t + (S.moving ? ease(S.frac) : 0), j, n = S.n;
+  for (j = 0; j < n; j++) worst = Math.max(worst, len(sub(P[j], ghostPoint(TAU * S.k * (j + tt / 2) / n))));
+  return worst / (S.magnify ? 1 : Math.exp(S.logSize));
+}
+
+// ---------------------------------------------------------------- words
+function fx(x, d) { return x.toFixed(d); }
+function tell(aloud) {
+  var p = $('panel'), n = S.n, h = '';
+  if (S.out && S.t === 0) h = '<p class="big">All the lamps hang in one place.</p><p>There is no loop to shrink. Choose a start below.</p>';
+  else if (S.out) h = '<p class="big">Step ' + S.t + ': every lamp is in the middle. <span class="lamp">The light is out.</span></p><p>What was left was a pure zigzag, lamp up, lamp down. Halfway between up and down is the middle itself, so one step ends it. No magnifying glass brings anything back.</p>';
+  else {
+    var P = shownLamps(), off = offGhost(P), k = S.k, target = k ? Math.cos(Math.PI * k / n) : 0;
+    h = '<p class="big">' + (S.t === 0 ? 'Before the first step' : 'Step ' + S.t) + '</p>';
+    if (k) {
+      h += '<p>Away from the <span class="ghost">ghost</span>: <b class="num">' + (off < 0.0005 ? 'less than 0.001' : fx(off, 3)) + '</b> of the loop\'s size</p><div id="meter"><span style="width:' + Math.max(2, Math.min(100, 100 * (1 - Math.min(1, off)))) + '%"></span></div>';
+      h += '<p>' + (S.shrink === null ? 'Each step will shrink the loop; in the end by ' : 'This step shrank the loop by <b class="num">' + fx(S.shrink, 5) + '</b>; in the end by ') + '<b class="num">' + fx(target, 5) + '</b>, which is cos(&pi;' + (k > 1 ? ' &middot; ' + k : '') + '/' + n + ').</p>';
+      h += '<p>' + (k === 1 ? 'What stays is the <b>first wave</b>: once around the ellipse.' : 'The first ' + (k === 2 ? 'wave is' : (k - 1) + ' waves are') + ' missing from this start, so wave ' + k + ' stays: <b>' + (k === 2 ? 'twice' : k + ' times') + ' around</b> the ellipse.') + ' It held <b class="num">' + (S.share * 100 < 0.1 ? 'under 0.1' : fx(S.share * 100, 1)) + '%</b> of the start.' + (S.ghost.short < 0.02 * S.ghost.long ? ' Its ellipse is as thin as a line.' : '') + '</p>';
+      h += '<p>' + (S.magnify ? 'Magnified <b class="num">' + mag(-S.logSize) + '</b> times.' : 'True size: <b class="num">' + mag(S.logSize) + '</b> of the start.') + '</p>';
+    } else h += '<p>Only a zigzag is here. One step and the light is out.</p>';
+  }
+  p.innerHTML = h;
+  if (aloud) $('live').textContent = p.textContent;
+  placePanel();
+}
+function mag(l) { var x = Math.exp(l); return x >= 1e6 || x < 1e-4 ? '10^' + fx(l / Math.LN10, 1) : (x >= 100 ? fx(x, 0) : fx(x, x < 0.1 ? 4 : 2)); }
+function placePanel() {
+  var p = $('panel');
+  if (window.innerWidth <= 760) { p.style.top = 'auto'; p.style.bottom = ($('bar').offsetHeight + 24) + 'px'; }
+  else { p.style.bottom = ''; p.style.top = Math.max(96, $('hud').offsetHeight - 12) + 'px'; }
+}
+
+// ---------------------------------------------------------------- WebGL
+var cv = $('c'), gl = cv.getContext('webgl', { antialias: true, alpha: false }) || cv.getContext('experimental-webgl');
+if (!gl) { fail('This browser cannot draw the scene (no WebGL). The two sheets, "why it flattens" and "what was checked", can still be read.'); }
+function program(vs, fs) {
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+var WATER = -1.5, FOV = 0.82;
+var pSky, pPts, pLin, bSky, bPts, bLin;
+if (gl) {
+  // the dusk and the water: one sheet over the whole screen; every pixel looks along its own ray
+  pSky = program('attribute vec2 a; varying vec2 v; void main(){ v = a; gl_Position = vec4(a, 0.0, 1.0); }',
+    '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
+    'varying vec2 v; uniform vec3 eye, fw, rt, up; uniform float tanF, asp, time, water;' +
+    'vec3 dusk(float h){ return mix(vec3(0.34, 0.17, 0.24), vec3(0.016, 0.026, 0.080), smoothstep(0.0, 0.50, h)) + vec3(0.62, 0.33, 0.15) * exp(-h * 11.0) * 0.60; }' +
+    'void main(){ vec3 r = normalize(fw + rt * (v.x * tanF * asp) + up * (v.y * tanF));' +
+    ' float h = r.y; vec3 col;' +
+    ' if (h >= 0.0) { col = dusk(h);' +
+    '   vec2 g = floor(vec2(atan(r.z, r.x), h) * 520.0); float st = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453);' +
+    '   col += vec3(0.80, 0.84, 1.0) * step(0.9978, st) * smoothstep(0.06, 0.30, h) * (0.35 + 0.65 * fract(st * 91.7)); }' +
+    ' else { float t = min((water - eye.y) / min(h, -0.0005), 300.0); vec2 w = eye.xz + r.xz * t; float far = exp(-t * 0.055);' +
+    '   float rip = sin(w.x * 2.1 + time * 0.7) * sin(w.y * 1.7 - time * 0.5) + 0.5 * sin(w.x * 4.3 - w.y * 3.1 + time * 1.1);' +
+    '   float graze = pow(1.0 + h, 7.0);' +                     // 1 where the eye skims the water, 0 looking straight down
+    '   vec3 mirror = dusk(-h + 0.012 * rip * far);' +
+    '   col = mix(vec3(0.008, 0.016, 0.046), mirror, 0.10 + 0.82 * graze) + vec3(0.030, 0.030, 0.052) * rip * far * (0.35 + graze); }' +
+    ' gl_FragColor = vec4(col, 1.0); }');
+  // lamps and their marks: soft round lights, added to what is behind them
+  pPts = program('attribute vec3 p; attribute vec4 c; attribute float s; uniform mat4 m; uniform float px; varying vec4 vc;' +
+    'void main(){ gl_Position = m * vec4(p, 1.0); gl_PointSize = max(1.5, s * px / gl_Position.w); vc = c; }',
+    'precision mediump float; varying vec4 vc; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard;' +
+    ' float a = exp(-d * d * 5.0) * 0.85 + smoothstep(0.32, 0.0, d) * 0.9; gl_FragColor = vec4(vc.rgb * a * vc.a, 1.0); }');
+  pLin = program('attribute vec3 p; attribute vec4 c; attribute float u; uniform mat4 m; varying vec4 vc; varying float vu;' +
+    'void main(){ gl_Position = m * vec4(p, 1.0); vc = c; vu = u; }',
+    'precision mediump float; varying vec4 vc; varying float vu; uniform float dash; void main(){ if (dash > 0.0 && fract(vu * dash) > 0.55) discard; gl_FragColor = vec4(vc.rgb * vc.a, 1.0); }');
+  bSky = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bSky); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  bPts = gl.createBuffer(); bLin = gl.createBuffer();
+}
+function persp(fovy, asp, near, far) { var f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far); return [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0]; }
+function mat(a, b) { var o = new Array(16), i, j, k; for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { var s = 0; for (k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+var cam = {};
+function setCamera() {
+  var cp = Math.cos(S.pitch), sp = Math.sin(S.pitch), target = [0, -0.85, 0];
+  cam.eye = add(target, [S.dist * cp * Math.sin(S.yaw), S.dist * sp, S.dist * cp * Math.cos(S.yaw)]);
+  cam.fw = unit(sub(target, cam.eye)); cam.rt = unit(cross(cam.fw, [0, 1, 0])); cam.up = cross(cam.rt, cam.fw);
+  var r = cam.rt, u = cam.up, f = cam.fw, e = cam.eye;
+  var view = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, e), -dot(u, e), dot(f, e), 1];
+  cam.asp = cv.width / cv.height; cam.m = mat(persp(FOV, cam.asp, 0.1, 200), view);
+}
+function toScreen(p) {
+  var m = cam.m, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+  return [(x / w * 0.5 + 0.5) * cv.clientWidth, (0.5 - y / w * 0.5) * cv.clientHeight, w];
+}
+function rayAt(x, y) {                                       // the ray from the eye through a point of the screen
+  var nx = x / cv.clientWidth * 2 - 1, ny = 1 - y / cv.clientHeight * 2, t = Math.tan(FOV / 2);
+  return unit(add(cam.fw, add(mul(cam.rt, nx * t * cam.asp), mul(cam.up, ny * t))));
+}
+function lampColour(j, n) { var x = j / n, w = j === 0 ? 0.35 : 0; return [1.0, 0.72 - 0.20 * x + w * 0.5, 0.36 + 0.42 * x + w]; }
+var SHOW = 1.18;                                             // the loop of spread 1 is drawn this large
+var pts = [], lin = [];
+function pt(p, c, a, s) { pts.push(p[0], p[1], p[2], c[0], c[1], c[2], a, s); }
+function seg(p, q, c, a, u0, u1) { lin.push(p[0], p[1], p[2], c[0], c[1], c[2], a, u0 || 0, q[0], q[1], q[2], c[0], c[1], c[2], a, u1 || 0); }
+function drawArrays(prog, buf, data, mode, stride, withSize) {
+  gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+  var ap = gl.getAttribLocation(prog, 'p'), ac = gl.getAttribLocation(prog, 'c'), al = gl.getAttribLocation(prog, withSize ? 's' : 'u');
+  gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, stride * 4, 0);
+  gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 4, gl.FLOAT, false, stride * 4, 12);
+  gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 1, gl.FLOAT, false, stride * 4, 28);
+  gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'm'), false, new Float32Array(cam.m));
+  gl.drawArrays(mode, 0, data.length / stride);
+}
+var lastShown = [];
+function draw(time) {
+  if (!gl) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, w, h); setCamera();
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  gl.useProgram(pSky); gl.bindBuffer(gl.ARRAY_BUFFER, bSky);
+  var a = gl.getAttribLocation(pSky, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  gl.uniform3fv(gl.getUniformLocation(pSky, 'eye'), cam.eye); gl.uniform3fv(gl.getUniformLocation(pSky, 'fw'), cam.fw); gl.uniform3fv(gl.getUniformLocation(pSky, 'rt'), cam.rt); gl.uniform3fv(gl.getUniformLocation(pSky, 'up'), cam.up);
+  gl.uniform1f(gl.getUniformLocation(pSky, 'tanF'), Math.tan(FOV / 2)); gl.uniform1f(gl.getUniformLocation(pSky, 'asp'), cam.asp); gl.uniform1f(gl.getUniformLocation(pSky, 'time'), reduce ? 0 : time / 1000); gl.uniform1f(gl.getUniformLocation(pSky, 'water'), WATER);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+  pts = []; lin = [];
+  var n = S.n, P = S.out && S.t > 0 ? lampsOf(S.W, true) : shownLamps(), j, i, glow = [1.0, 0.78, 0.42], cool = [0.53, 0.84, 1.0];
+  for (j = 0; j < n; j++) P[j] = mul(P[j], SHOW);
+  lastShown = P;
+  // the ghost: the plane, the ellipse, and the place the formula gives each lamp
+  if (S.ghost && S.showGhost && !S.out) {
+    var g = S.ghost, f = SHOW * (S.magnify ? 1 : Math.exp(S.logSize)) / g.rms, U = mul(g.U, f), V = mul(g.V, f), M = 96, prev = null, tt = S.t + (S.moving ? ease(S.frac) : 0);
+    for (i = 0; i <= M; i++) { var th = TAU * i / M, q = add(mul(U, Math.cos(th)), mul(V, Math.sin(th))); if (prev) seg(prev, q, cool, 0.85, (i - 1) / M, i / M); prev = q; }
+    var e1 = mul(U, 1.22), e2 = mul(V.map(function (x) { return x; }), 1.22);
+    if (len(e2) < 0.04 * len(e1)) e2 = mul(unit(cross(e1, [0.3, 1, 0.2])), 0.04 * len(e1));
+    var c1 = add(e1, e2), c2 = sub(e1, e2), c3 = sub(mul(e1, -1), e2), c4 = sub(e2, e1);
+    seg(c1, c2, cool, 0.20); seg(c2, c3, cool, 0.20); seg(c3, c4, cool, 0.20); seg(c4, c1, cool, 0.20);
+    for (i = -4; i <= 4; i++) { var s = i / 4; seg(add(mul(e1, s), e2), sub(mul(e1, s), e2), cool, 0.07); seg(add(e1, mul(e2, s)), sub(mul(e2, s), e1), cool, 0.07); }
+    for (j = 0; j < n; j++) pt(mul(ghostPoint(TAU * S.k * (j + tt / 2) / n), SHOW), cool, 0.9, 0.085);
+  }
+  // the loop, the posts down to the water, the lamps and their light on the water
+  for (j = 0; j < n; j++) {
+    var p = P[j], q2 = P[(j + 1) % n], col = lampColour(j, n);
+    seg(p, q2, glow, j === n - 1 ? 0.22 : 0.48);
+    seg(p, [p[0], WATER, p[2]], [0.55, 0.50, 0.70], 0.10);
+    pt(p, col, 1.0, j === 0 ? 0.50 : 0.40);
+    for (i = 0; i < 10; i++) pt([p[0] + (reduce ? 0 : 0.022 * Math.sin(time / 520 + i * 0.9 + j * 2.1)), 2 * WATER - p[1] - 0.055 * i * (1 + 0.10 * i), p[2]], col, 0.20 / (1 + 0.38 * i), 0.27 + 0.012 * i);   // its light, drawn out on the water
+    pt([p[0], WATER, p[2]], col, 0.22, 0.13);
+  }
+  pt([0, 0, 0], [0.8, 0.8, 1.0], 0.5, 0.06);                 // the middle, which never moves
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  gl.useProgram(pLin); gl.uniform1f(gl.getUniformLocation(pLin, 'dash'), 0);
+  drawArrays(pLin, bLin, lin, gl.LINES, 8, false);
+  gl.useProgram(pPts); gl.uniform1f(gl.getUniformLocation(pPts, 'px'), h / (2 * Math.tan(FOV / 2)));
+  drawArrays(pPts, bPts, pts, gl.POINTS, 8, true);
+}
+
+// ---------------------------------------------------------------- time
+var last = 0, PACE = 950;
+function frame(time) {
+  var dt = Math.min(60, time - last); last = time;
+  if (S.moving) { S.frac += dt / (reduce ? 1 : PACE); if (S.frac >= 1) landStep(); else if (!reduce) tell(false); }
+  else if (S.playing && !S.out && !S.drag) takeStep();
+  if (S.spin && !S.drag) S.yaw += dt * 0.00009;
+  draw(time);
+  window.requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- hands
+function press(id, on) { $(id).setAttribute('aria-pressed', on ? 'true' : 'false'); }
+$('bStep').onclick = function () { S.playing = false; press('bPlay', false); takeStep(); };
+$('bPlay').onclick = function () { S.playing = !S.playing; press('bPlay', S.playing); };
+$('bBack').onclick = function () { S.playing = false; press('bPlay', false); S.W = S.W0; S.Wnext = null; S.t = 0; S.logSize = 0; S.shrink = null; S.moving = false; S.out = spread(S.W0) === 0; tell(true); };
+$('bMag').onclick = function () { S.magnify = !S.magnify; press('bMag', S.magnify); tell(true); };
+$('bGhost').onclick = function () { S.showGhost = !S.showGhost; press('bGhost', S.showGhost); };
+$('bSpin').onclick = function () { S.spin = !S.spin; press('bSpin', S.spin); };
+$('sN').oninput = function () { S.n = +this.value; $('nOut').textContent = S.n; S.playing = false; press('bPlay', false); startAs(S.kind === 'four' ? 'ragged' : S.kind); };
+Array.prototype.forEach.call(document.querySelectorAll('#starts button'), function (b) { b.onclick = function () { S.playing = false; press('bPlay', false); startAs(b.getAttribute('data-start')); }; });
+function sheet(id, open) { $(id).hidden = !open; if (open) $(id).querySelector('.shut').focus(); else cv.focus(); }
+$('bWhy').onclick = function () { sheet('why', true); }; $('bCloseWhy').onclick = function () { sheet('why', false); };
+$('bNotes').onclick = function () { sheet('notes', true); }; $('bCloseNotes').onclick = function () { sheet('notes', false); };
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Escape') { $('why').hidden = true; $('notes').hidden = true; return; }
+  if (ev.target !== cv && ev.target !== document.body) return;
+  if (ev.key === ' ') { $('bPlay').click(); ev.preventDefault(); }
+  else if (ev.key === 'ArrowRight' || ev.key === 'Enter') { $('bStep').click(); ev.preventDefault(); }
+  else if (ev.key === 'ArrowLeft') { S.yaw -= 0.08; ev.preventDefault(); } else if (ev.key === 'ArrowUp') { S.pitch = Math.min(1.35, S.pitch + 0.05); ev.preventDefault(); } else if (ev.key === 'ArrowDown') { S.pitch = Math.max(0.06, S.pitch - 0.05); ev.preventDefault(); }
+});
+// drag a lamp to move it (a new start), drag the dark to turn the view, pinch or wheel to come closer
+var fingers = {};
+cv.addEventListener('pointerdown', function (ev) {
+  cv.setPointerCapture(ev.pointerId); fingers[ev.pointerId] = [ev.clientX, ev.clientY];
+  if (Object.keys(fingers).length > 1) { S.drag = { pinch: true }; return; }
+  var best = -1, bd = 26, j;
+  if (!S.moving && !S.out) for (j = 0; j < lastShown.length; j++) { var s = toScreen(lastShown[j]), d = Math.hypot(s[0] - ev.clientX, s[1] - ev.clientY); if (s[2] > 0 && d < bd) { bd = d; best = j; } }
+  S.drag = best >= 0 ? { lamp: best, P: lastShown.map(function (p) { return mul(p, 1 / SHOW); }) } : { x: ev.clientX, y: ev.clientY, yaw: S.yaw, pitch: S.pitch };
+  if (best >= 0) { S.playing = false; press('bPlay', false); }
+  cv.style.cursor = 'grabbing';
+});
+cv.addEventListener('pointermove', function (ev) {
+  if (!S.drag) return;
+  var before = fingers[ev.pointerId]; fingers[ev.pointerId] = [ev.clientX, ev.clientY];
+  var ids = Object.keys(fingers);
+  if (ids.length > 1 && before) {
+    var o = fingers[ids[0] === String(ev.pointerId) ? ids[1] : ids[0]], d0 = Math.hypot(before[0] - o[0], before[1] - o[1]), d1 = Math.hypot(ev.clientX - o[0], ev.clientY - o[1]);
+    if (d0 > 0) S.dist = Math.max(3.2, Math.min(16, S.dist * d0 / d1));
+    return;
+  }
+  if (S.drag.lamp !== undefined) {
+    var p = mul(S.drag.P[S.drag.lamp], SHOW), r = rayAt(ev.clientX, ev.clientY), den = dot(r, cam.fw);
+    if (den > 1e-6) { var t = dot(sub(p, cam.eye), cam.fw) / den, hit = add(cam.eye, mul(r, t)); S.drag.P[S.drag.lamp] = mul(hit, 1 / SHOW); S.kind = 'ragged'; begin(S.drag.P, true); S.drag.P = lampsOf(S.W0, true); }
+  } else if (S.drag.x !== undefined) { S.yaw = S.drag.yaw - (ev.clientX - S.drag.x) * 0.006; S.pitch = Math.max(0.06, Math.min(1.35, S.drag.pitch + (ev.clientY - S.drag.y) * 0.005)); }
+});
+function lift(ev) { delete fingers[ev.pointerId]; if (!Object.keys(fingers).length) { if (S.drag && S.drag.lamp !== undefined) tell(true); S.drag = null; cv.style.cursor = 'grab'; } }
+cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+cv.addEventListener('wheel', function (ev) { S.dist = Math.max(3.2, Math.min(16, S.dist * Math.exp(ev.deltaY * 0.001))); ev.preventDefault(); }, { passive: false });
+window.addEventListener('resize', placePanel);
+
+// ---------------------------------------------------------------- begin
+window.lastLight = { wavesOf: wavesOf, lampsOf: lampsOf, stepWaves: stepWaves, lowestWave: lowestWave, ghostOf: ghostOf, state: S, selfTest: selfTest };
+var q = /[?&]start=([a-z]+)/.exec(window.location.search), qs = /[?&]steps=(\d+)/.exec(window.location.search), qn = /[?&]n=(\d+)/.exec(window.location.search);
+if (qn) { S.n = Math.max(3, Math.min(24, +qn[1])); $('sN').value = S.n; }
+press('bSpin', S.spin);
+startAs(q ? q[1] : 'ragged');
+if (qs) { for (var i = 0; i < +qs[1] && !S.out; i++) { S.Wnext = stepWaves(S.W); landStep(); } }
+if (/[?&]still/.test(window.location.search)) { S.spin = false; press('bSpin', false); }
+selfTest();
+if (gl) window.requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
