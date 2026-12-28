@@ -108,15 +108,17 @@ def run(plant=None, quiet=False):
         ok = ok and all(tuple(w[j][d] - c[d] for d in range(3)) == tuple(-(v[(j + 2) % 3][d] - c[d]) / 2 for d in range(3)) for j in range(3))
     row("E2", ok, "three lamps: one step is the same triangle at half size, turned over through the middle (40 triangles, exact)")
 
-    ok = True; flat0 = 0
+    ok = True; skew = 0
     for _ in range(40):
         v = ragged(rng, 4); c = centre(v)
-        if tuple(v[0][d] - v[1][d] + v[2][d] - v[3][d] for d in range(3)) == (0, 0, 0): flat0 += 1
+        e = [tuple(v[i][d] - v[0][d] for d in range(3)) for i in (1, 2, 3)]
+        volume = (e[0][0] * (e[1][1] * e[2][2] - e[1][2] * e[2][1]) - e[0][1] * (e[1][0] * e[2][2] - e[1][2] * e[2][0]) + e[0][2] * (e[1][0] * e[2][1] - e[1][1] * e[2][0]))
+        if volume != 0: skew += 1                                                                     # the four lamps span a solid: not in one plane
         w = step(v)
-        ok = ok and tuple(w[0][d] - w[1][d] + w[2][d] - w[3][d] for d in range(3)) == (0, 0, 0)       # a parallelogram: flat
+        ok = ok and tuple(w[0][d] - w[1][d] + w[2][d] - w[3][d] for d in range(3)) == (0, 0, 0)       # a parallelogram, so in one plane
         w2 = step(step(w))
         ok = ok and all(tuple(w2[j][d] - c[d] for d in range(3)) == tuple((w[(j + 1) % 4][d] - c[d]) / 2 for d in range(3)) for j in range(4))
-    row("E3", ok and flat0 == 0, "four lamps anywhere in space are a flat parallelogram after ONE step (Varignon), and two steps later the same one at half size, one place on (40 starts, none flat before, exact)")
+    row("E3", ok and skew == 40, "four lamps not in one plane are a flat parallelogram after ONE step (Varignon), and two steps later the same one at half size, one place on (40 starts; %d of them span a solid before the step; exact)" % skew)
 
     ok = True; cases = 0
     for n in range(4, 25, 2):
@@ -148,17 +150,23 @@ def run(plant=None, quiet=False):
     row("P1", not broke, "every wave k of every start: the lamps moved by the rule (exact fractions) lie where the formula says, up to the waves it leaves out: %d comparisons, n = 3..24, t up to 60%s" % (cases, "" if not broke else "; BROKEN %d times, first at n=%d k=%d t=%d lamp %d: off %.3g, allowed %.3g" % ((len(broke),) + broke[0])))
 
     # ---- flat: what is left of everything but wave 1, after magnifying ------------------------------------------
-    # The distance of the magnified lamps from the plane of A and B is asked twice: it must lie under the bound, and
-    # it must fall, step for step, at the rate of the SECOND wave against the first, cos(2 pi/n)/cos(pi/n). The two
-    # times are chosen for each n so that the distance is about a ten-thousandth and its square: early enough to be
-    # far above the rounding of the comparison, late enough that the third wave no longer shows.
-    ok = True; rates = []
-    for n in (5, 7, 9, 12, 16, 24):
+    # The largest distance of the magnified lamps from the plane of A and B. It does NOT fall by one fixed factor at
+    # every step (Marlow's finding, row P2b): the lamps sample the second wave at other angles on odd steps than on
+    # even ones. Between two steps of the SAME parity the lamps sit at the same angles, one place on, and there the
+    # fall is cos(2 pi/n)/cos(pi/n) a step, as long as the second wave has a part off the plane. The first step t1 is
+    # late enough that the third wave is under a millionth of the second; the last step t2 early enough that the
+    # distance is still a billion times the rounding of this comparison.
+    ok = True; lines = []; precision = 0.0
+    for n in range(5, 25):
         v0 = ragged(rng, n); c = waves(v0); c0 = centre(v0)
         A = [2 * c[1][d].real for d in range(3)]; B = [-2 * c[1][d].imag for d in range(3)]
         nx = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]; nn = math.sqrt(sum(x * x for x in nx))
         want = math.cos(2 * math.pi / n) / math.cos(math.pi / n)
-        t1 = int(math.ceil(math.log(1e-4) / math.log(want))); t2 = 2 * t1
+        third = abs(math.cos(3 * math.pi / n)) / math.cos(2 * math.pi / n) if n >= 7 else 0.0
+        t1 = 2
+        while third ** t1 > 1e-6: t1 += 2
+        t2 = t1 + 2
+        while want ** (t2 + 2) >= 1e-9 and t2 - t1 < 400: t2 += 2
         v = v0; dist = {}
         for t in range(0, t2 + 1):
             if t in (t1, t2):
@@ -167,9 +175,20 @@ def run(plant=None, quiet=False):
                 ok = ok and dist[t] <= left_out(c, 1, t) / mag + 1e-9
             v = step(v)
         rate = (dist[t2] / dist[t1]) ** (1.0 / (t2 - t1))
-        ok = ok and abs(rate / want - 1) < 2e-3
-        rates.append("n=%d: %.5f against %.5f (steps %d to %d)" % (n, rate, want, t1, t2))
-    row("P2", ok, "magnified, the lamps' distance from the plane of A and B lies under the bound and falls per step as cos(2pi/n)/cos(pi/n): " + "; ".join(rates))
+        precision = max(precision, abs(rate / want - 1))
+        lines.append("%d: steps %d to %d" % (n, t1, t2))
+    ok = ok and precision < 1e-5
+    row("P2", ok, "between two steps of the same parity the largest distance of the magnified lamps from the plane of A and B falls by cos(2pi/n)/cos(pi/n) a step, and lies under the bound: every n from 5 to 24, one tangle each; largest difference between the measured and the stated rate %.1e of the rate (accepted: up to 1e-05); n and the two steps: %s" % (precision, "; ".join(lines)))
+
+    # Marlow's example that the fall is not step for step: 8 lamps, a first wave in the plane z = 0, and the second
+    # wave straight up, z = cos(pi j/2). Magnified, the largest height is rate^t on even steps and rate^t/sqrt(2) on odd ones.
+    v0 = [tuple(F(x) for x in (math.cos(2 * math.pi * j / 8), math.sin(2 * math.pi * j / 8), (1, 0, -1, 0)[j % 4])) for j in range(8)]
+    want = math.cos(2 * math.pi / 8) / math.cos(math.pi / 8); v = v0; worst = 0.0
+    for t in range(0, 13):
+        h = max(abs(float(p[2])) for p in v) / math.cos(math.pi / 8) ** t
+        worst = max(worst, abs(h / want ** t - (1.0 if t % 2 == 0 else math.sqrt(0.5))))
+        v = step(v)
+    row("P2b", worst < 1e-9, "the fall is NOT step for step (Marlow's example, 8 lamps, the second wave straight up): the largest height over rate^t is 1 on even steps and 1/sqrt(2) on odd steps, steps 0 to 12, largest difference %.1e" % worst)
 
     # ---- no first wave: the second wave is the last light, wound twice ---------------------------------------------
     ok = True; cases = 0
