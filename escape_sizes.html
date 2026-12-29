@@ -358,7 +358,7 @@ function runChecks(M) {
       if (fr.peak > (d === 2 ? 9 : 343)) peakOk = false;
     }
     ok(good === 3 && peakOk, "frontier DP = brute force: 19, 176 (blown-up path) and 37 (ternary window); peak states within 9 and 7^3"); }
-  // 14. Marlow's 8-variable scene (his hand prediction, undervoice 25208), recomputed: blown-up path k = 4, m = 2
+  // 14. Marlow's 8-variable scene (Marlow's hand prediction), recomputed: blown-up path k = 4, m = 2
   { const rects = M.rectFamily(2, 4, 2), g = [1, 2, 3, 4, 5, 6, 7, 8], rr = [1, 3, 5, 7, 2, 4, 6, 8];
     const a = M.frontierCount(8, rects, g), b = M.frontierCount(8, rects, rr);
     ok(a.traceStates.join() === "1,2,2,3,2,3,2,2,1" && a.traceMass.join() === "1,2,4,5,7,11,19,26,40" &&
