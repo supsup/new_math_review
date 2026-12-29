@@ -226,7 +226,7 @@ def run(plant=None, quiet=False):
                 q = [sum((c[k][d] * (math.cos(math.pi * k / n) * cmath.exp(1j * math.pi * k / n)) ** t * cmath.exp(2j * cmath.pi * j * k / n)) for k in range(n)).real for d in range(3)]
                 worst = max(worst, math.sqrt(sum((float(v[j][d]) - q[d]) ** 2 for d in range(3))))
             v = step(v)
-    row("P4", worst < 1e-9, "moving the waves, as the page does, gives the lamps the rule gives: largest difference %.2g over 50 steps" % worst)
+    row("P4", worst < 1e-9, "moving the waves by their factors (the mathematics the page uses; the page's own script is tested in the page) gives the lamps the rule gives: largest distance %.2g over 50 steps, n = 3, 4, 6, 9, 16, 24" % worst)
     return rows
 
 
