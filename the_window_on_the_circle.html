@@ -36,8 +36,8 @@ ul.plain li, ol.plain li { margin:6px 0; }
 <body>
 <main>
 <h1>The window on the circle</h1>
-<p>The public text has a formula for the term of one prime p. It takes a few half lines, the sheets, a way phi of permuting them, and on each sheet a function f with whole-number values that is zero outside a window: mu between 1 and t. This page winds every half line around the circle of p, so that mu and p times mu come to lie over each other. The window then lies in layers. Our claim: the term counts the pairs of layers that lie over each other, and each pair counts with p to the power of its lower layer.</p>
-<p class="sub">Each ring is one cycle of phi. A ribbon is one sheet; it climbs one layer with every turn, and its width is the value of f. The lit part is the window. The upright line stands over the point you choose and shows the layers there, with a bracket for every pair. Drag the round marker at its foot, or use the controls. Drag elsewhere to turn the picture; the arrow keys turn it while it has the focus.</p>
+<p>The public text has a formula for the term of one prime p. It takes a few half lines, the sheets, a way phi of permuting them, and on each sheet a function f with values 0, 1, 2 and so on that is zero outside a window: mu between 1 and t. This page winds every half line around the circle of p, so that mu and p times mu come to lie over each other. The window then lies in layers. Our claim: the term counts the pairs of layers that lie over each other. Each pair counts with its two values of f and with p to the power of its lower layer, and the pairs are added up over the first turn of every sheet.</p>
+<p class="sub">Each ring is one cycle of phi. A ribbon is one sheet; it climbs one layer with every turn, and it is wider where f is larger. The lit part is the window. The upright line stands over the point you choose and shows the layers there, with a bracket for every pair. Drag the round marker at its foot, or use the controls. Drag elsewhere to turn the picture; the arrow keys turn it while it has the focus.</p>
 
 <div class="stage" id="stage">
 <canvas id="c" tabindex="0" role="img" aria-label="Rings with ribbons wound around them in layers. An upright line over one point of a ring shows the layers of the window there and a bracket for each pair of layers." aria-describedby="alt"></canvas>
@@ -76,24 +76,25 @@ ul.plain li, ol.plain li { margin:6px 0; }
 <h2>The numbers</h2>
 <div class="box wide"><table class="num" id="table"></table></div>
 <div class="box wide"><p class="sub" id="pointHead"></p><table class="num" id="point"></table></div>
-<div class="box wide"><p class="sub">The same window and the same values of f, for every way of arranging the sheets in rings. The permutation matters only through which sheets lie over each other.</p><table class="num" id="types"></table></div>
+<div class="box wide"><p class="sub">The same window and the same values of f, for one permutation of each cycle type; each row writes its permutation out in cycles. Another permutation of the same type can give another number, because what matters is which sheets lie over each other. Where there is one, the last row shows such a permutation for the type that is drawn.</p><table class="num" id="types"></table></div>
 
 <h2>What is checked, what is a clue, and what is a guess</h2>
 <p>The marks are those of the write-up <a href="absolute_shtuki.md">Absolute shtuki: a guess, and how we would know</a>.</p>
 <ul class="plain">
 <li><b>[checked]</b> The formula is the public text's own. The Lean text of the proofs (the rewrite called abc-lean, read at commit 6b1a33c1) defines in <code>src/New/Zeta/FixedPrime/Polygon.lean</code>, for functions that vanish off <code>(1, t]</code>, the term &ldquo;<code>&sum;_i &sum;_k &int; f k (p ^ i &mu;) * f (&phi; ^ i k) &mu; d&mu;</code> over the <code>i &ge; 1</code> with <code>p ^ i &le; t</code>, where <code>&phi;</code> permutes the sheets&rdquo; (the definition <code>localPrimeSide</code>). Its worked example is &ldquo;one sheet, <code>f = 1</code> on <code>(1, p&sup2;]</code>&rdquo;, for which this page finds the term p &minus; 1. We checked that these sentences stand in that file. We did not build the Lean text and did not check any proof.</li>
-<li><b>[checked]</b> The equality with the count of pairs is ours, and it is elementary. Write every mu of the window as mu0 times p to the power j, with mu0 in the first turn. The pair of layers j and i over mu0 is the product in the formula with i &minus; j in the exponent, and d mu becomes p to the power j times d mu0: that is the weight of the lower layer. The write-up's program <code>tools/check_wrapped_window.py</code> tried the equality on 300 random windows in exact fractions. This page tries it again on 200 random windows and on the window you see, in whole numbers, and <code>check_shtuki_pictures.py</code> a third time with its own code.</li>
-<li><b>[clue]</b> The text itself says when two turns, one over the other, meet. In <code>src/New/Zeta/FixedPrime/Main.lean</code>: &ldquo;But subspaces meet more modulo a prime: for <code>V</code> uniform modulo <code>p&sup2;</code> the points of the digit <code>0</code> over <code>(t, p t]</code> and over <code>(p t, p&sup2; t]</code> are orthogonal, and both reduce to the reduction of <code>&#x1D4D8;(V mod p)</code>&rdquo;. The two intervals are two turns, one over the other. We checked that the sentence stands in that file; what it means there we have not worked through.</li>
-<li><b>[guess]</b> That the two ends of the window, mu = 1 and mu = t, have anything to do with the legs of a shtuka. Nothing on this page tests that.</li>
+<li><b>[checked]</b> The equality with the count of pairs is ours, and it is elementary. Write every mu of the window as mu0 times p to the power j, with mu0 in the first turn. The pair of layers j and i over mu0 is the product in the formula with i &minus; j in the exponent, and d mu becomes p to the power j times d mu0: that is the weight of the lower layer. The program <code>tools/check_wrapped_window.py</code>, in the same repository as the write-up, computes the term both ways in exact fractions; it tried the equality on 300 random windows. This page tries it again on 200 random windows and on the window you see, in whole numbers, and <code>check_shtuki_pictures.py</code> a third time with its own code.</li>
+<li><b>[clue]</b> The text has a sentence about two such intervals, <code>(t, p t]</code> and <code>(p t, p&sup2; t]</code>. In <code>src/New/Zeta/FixedPrime/Main.lean</code>: &ldquo;But subspaces meet more modulo a prime: for <code>V</code> uniform modulo <code>p&sup2;</code> the points of the digit <code>0</code> over <code>(t, p t]</code> and over <code>(p t, p&sup2; t]</code> are orthogonal, and both reduce to the reduction of <code>&#x1D4D8;(V mod p)</code>&rdquo;. We read the two intervals as two turns, one over the other; that reading is ours. We checked that the sentence stands in that file; what it means there we have not worked through.</li>
+<li><b>[checked]</b> The equality is a way of cutting up the domain of integration. It holds for any ratio above 1 and any permutation. With the ratio 3/2, no prime and no Frobenius, one sheet and f = 1 on (1, 9/4], the text's formula and the pair count both give 1/2, and the upper weight gives 3/4. So the count of pairs is, taken alone, no sign of anything arithmetic. The program <code>tools/check_shtuki_debate.py</code> in the same repository checks this (its checks 1 and 2), and so does a line of the self-check below.</li>
+<li><b>[guess]</b> What the crew holds instead, at one prime ideal and with the sheets labelled: the term counts the pairs of layers whose labels return under Frobenius, which means that the lower label is phi, applied as many times as the two layers are apart, of the upper one. The counting loses nothing and would hold for any ratio. The arithmetic enters by one hypothesis: that the residue on the sheet phi(s) is the p-th power of the residue on s. That the local pairing pays log p for a returning pair of full layers, and nothing for any other pair, is a deduction on paper that nobody has compiled.</li>
 </ul>
 
 <h2>What the picture does not show</h2>
 <ul class="plain">
-<li>No height, no digit point and no proof. In the public text the functions f count digits of something; here they are bare numbers that you set.</li>
+<li>No height and no digit point, the two notions that carry the arithmetic in the public text, and no proof. In the public text the functions f count digits of something; here they are bare numbers that you set.</li>
 <li>The equality is bookkeeping along the orbits of the map T(k, mu) = (phi(k), mu / p). It holds for any permutation, and for any number above 1 in place of p. Nothing about primes is used.</li>
 <li>The ribbons are drawn in s = log mu, so every turn looks equally long. In mu itself layer j is p to the power j times as long. That stretch is the weight of a pair, and the picture shows it only as a number on the bracket.</li>
 <li>The picture shows the pairs over one point at a time. The equality is about all points of a turn together, and only the numbers show that.</li>
-<li>The picture would look the same if the guess were wrong.</li>
+<li>The picture would look the same if that guess were wrong.</li>
 <li>The controls keep f constant on each sheet. One preset has a step in it; the formulas of the page take any steps at eighths.</li>
 <li>The pale part of each ribbon runs on above the window to four turns, so that one sees where a sheet comes back over its own beginning. The formula does not see that part.</li>
 <li>This page rates none of the announced theorems.</li>
@@ -177,6 +178,10 @@ function makeCore() {
     for (k0 = 0; k0 < w.phi.length; k0++) for (m = 0; m < n; m++) { var mu0 = 1 + (w.p - 1) * (m + 0.5) / n, here = 0; pairsAt(w, k0, Math.log(mu0) / Math.log(w.p)).forEach(function (q) { here += q.weight; }); total += here * (w.p - 1) / n; if (here > most) most = here; }
     return { total: total, most: most, slack: 3 * w.phi.length * most * (w.p - 1) / n + 1e-9 };    // the sum can be off by a few steps at each of a few jumps
   }
+  // another permutation of the same cycle type: the same cycles, written on the sheets taken in another order
+  var ORDER = { 1: [0], 2: [1, 0], 3: [0, 2, 1], 4: [0, 2, 1, 3], 5: [0, 3, 1, 2, 4], 6: [0, 3, 1, 2, 4, 5] };
+  function otherOfType(parts) { var phi = permOfType(parts), order = ORDER[phi.length], out = []; phi.forEach(function (v, a) { out[order[a]] = order[v]; }); return out; }
+  function cyclesText(phi) { return cyclesOf(phi).map(function (c) { return '(' + c.map(function (k) { return k + 1; }).join(' ') + ')'; }).join(''); }
   function simple(p, parts, values, tEighths) { return { p: p, phi: permOfType(parts), grid: [D, tEighths], f: values.map(function (v) { return [v]; }) }; }   // f constant on each sheet
   function rand(seed) { var s = seed >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s + 0.5) / 4294967296; }; }
   function randomWindow(rnd) {
@@ -209,7 +214,7 @@ function makeCore() {
       //    layer the count differs in many of them. Would fail for any mistake in the bookkeeping of sheets, layers or break points.
       var rnd = rand(20261229), differ = 0, wrongDiffer = 0, i;
       for (i = 0; i < 200; i++) { var r = randomWindow(rnd), x = byTheText(r); if (!sameFrac(x, pairsOnTheCircle(r, false))) differ++; if (!sameFrac(x, pairsOnTheCircle(r, true))) wrongDiffer++; }
-      add('200 random windows: the two numbers are equal every time; weighted at the upper layer they are not', differ === 0 && wrongDiffer > 20, differ + ' differences; with the upper weight ' + wrongDiffer + ' differences');
+      add('200 random windows: the two numbers are equal every time; weighted at the upper layer they differ in many of them', differ === 0 && wrongDiffer > 20, differ + ' differences; with the upper weight ' + wrongDiffer + ' differences');
       // 4. A window no longer than one turn, t = p, has no pairs: the term is 0 for every prime, permutation and f tried.
       //    Would fail if a layer were paired with itself, or if t = p were taken to reach a second layer.
       var ok4 = true; PRIMES.forEach(function (p) { [[1], [2], [3, 1], [6], [3, 3]].forEach(function (parts) { var vals = permOfType(parts).map(function (_, k) { return 1 + k % 3; }), z = simple(p, parts, vals, D * p); if (byTheText(z).n !== 0 || pairsOnTheCircle(z, false).n !== 0) ok4 = false; }); });
@@ -229,12 +234,21 @@ function makeCore() {
       //    (p - 1)(3p + 6). Would fail if the rings did not decide which sheets lie over each other.
       var ok8 = true; PRIMES.forEach(function (p) { var one = byTheText(simple(p, [6], [1, 1, 1, 0, 0, 0], D * p * p * p)), two = byTheText(simple(p, [3, 3], [1, 1, 1, 0, 0, 0], D * p * p * p)); if (one.n !== (p - 1) * (2 * p + 3) || two.n !== (p - 1) * (3 * p + 6) || one.d !== 1 || two.d !== 1) ok8 = false; });
       add('Six sheets with f = 1, 1, 1, 0, 0, 0 on (1, p\u00b3]: (p \u2212 1)(2p + 3) on one ring of six, (p \u2212 1)(3p + 6) on two rings of three', ok8, '');
+      // 9. The cycle type does not decide the term. Same six sheets and values: the rings (1 2 3)(4 5 6) give (p - 1)(3p + 6), the rings
+      //    (1 4 2)(3 5 6) give (p - 1)(p + 2). Would fail if the page computed a row of its table for another permutation than the one it names.
+      var ok9 = cyclesText(otherOfType([3, 3])) === '(1 4 2)(3 5 6)' && cyclesText(permOfType([3, 3])) === '(1 2 3)(4 5 6)';
+      PRIMES.forEach(function (p) { var z = simple(p, [3, 3], [1, 1, 1, 0, 0, 0], D * p * p * p), other = { p: p, phi: otherOfType([3, 3]), grid: z.grid, f: z.f }, v = byTheText(other); if (v.d !== 1 || v.n !== (p - 1) * (p + 2) || !sameFrac(v, pairsOnTheCircle(other, false)) || byTheText(z).n !== (p - 1) * (3 * p + 6)) ok9 = false; });
+      add('Same cycle type, other number: with those six sheets the rings (1 4 2)(3 5 6) give (p \u2212 1)(p + 2), the rings (1 2 3)(4 5 6) give (p \u2212 1)(3p + 6)', ok9, 'at p = 3: 10 against 30');
+      // 10. No prime is needed. The ratio 3/2, one sheet, f = 1 on (1, 9/4]: the text's formula and the pairs both give 1/2, the upper weight 3/4.
+      //     (3/2 and its powers are exact in binary, so this stays exact.) Would fail if the equality used anything about primes.
+      var half = { p: 1.5, phi: [0], grid: [D, 18], f: [[1]] }, h1 = byTheText(half), h2 = pairsOnTheCircle(half, false), h3 = pairsOnTheCircle(half, true);
+      add('No prime is needed: with the ratio 3/2, one sheet and f = 1 on (1, 9/4], both numbers are 1/2, and the upper weight gives 3/4', h1.n === 1 && h1.d === 2 && h2.n === 1 && h2.d === 2 && h3.n === 3 && h3.d === 4, show(h1) + ', ' + show(h2) + ', ' + show(h3));
       out = keep;
     }
     return out.concat(fixedCache);
   }
   return { D: D, PRIMES: PRIMES, partitions: partitions, permOfType: permOfType, inverse: inverse, cyclesOf: cyclesOf, frac: frac, sameFrac: sameFrac, topOf: topOf, byTheText: byTheText, pairsOnTheCircle: pairsOnTheCircle,
-    valueAt: valueAt, layersAt: layersAt, pairsAt: pairsAt, pairsByWalking: pairsByWalking, simple: simple, randomWindow: randomWindow, rand: rand, selfCheck: selfCheck };
+    valueAt: valueAt, layersAt: layersAt, pairsAt: pairsAt, pairsByWalking: pairsByWalking, simple: simple, otherOfType: otherOfType, cyclesText: cyclesText, randomWindow: randomWindow, rand: rand, selfCheck: selfCheck };
 }
 // ==== PURE-END
 
@@ -252,7 +266,7 @@ var DARK = palette({ bg: '#1d1b16', ink: '#ece7dc', dim: '#7d7667', accent: '#e0
 var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, pal = darkQuery && darkQuery.matches ? DARK : LIGHT;
 function css(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + (a === undefined ? 1 : a) + ')'; }
 
-// ==== KERNEL-BEGIN  The drawing kernel, the same in the three pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
+// ==== KERNEL-BEGIN  The drawing kernel, the same in the four pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
 // The page itself turns every point into a place on the screen. WebGL only fills triangles of one colour.
 // Without WebGL a 2d canvas paints the same pieces from back to front.
 var VS = 'attribute vec3 aPos;\nattribute vec4 aCol;\nuniform mat4 uMat;\nvarying vec4 vCol;\nvoid main() {\n  vCol = aCol;\n  gl_Position = uMat * vec4(aPos, 1.0);\n}\n';
@@ -405,13 +419,13 @@ function build() {
   var s0 = s0Now(), k0 = state.k0, L = CORE.layersAt(W0, k0, s0), P = CORE.pairsAt(W0, k0, s0), foot = place(k0, s0, 0, BASE), Rk = rings[ringOf[k0]], reach = Math.min(1, 2 * Rk.rad);
   F.lines.push([foot, place(k0, s0, 0, HL * (s0 + TURNS - 1) + 0.12), pal.ink, 1.6]);
   F.dots.push([foot, pal.ink, 9]); F.dots.push([foot, pal.accent, 6.5]);
-  L.forEach(function (l) { var at = place(l.sheet, s0 + l.j, 0); if (l.inside) { F.dots.push([at, pal.ink, 6.5]); F.dots.push([at, pal.hues[l.sheet % 8], 4.8]); F.words.push([place(l.sheet, s0 + l.j, widthOf(3) + 0.12), 'f = ' + l.value, pal.ink, 0, 0]); } else F.dots.push([at, pal.dim, 3]); });
+  L.forEach(function (l) { var at = place(l.sheet, s0 + l.j, 0); if (l.inside) { F.dots.push([at, pal.ink, 6.5]); F.dots.push([at, pal.hues[l.sheet % 8], 4.8]); F.words.push([place(l.sheet, s0 + l.j, widthOf(3) + 0.2), 'sheet ' + (l.sheet + 1) + ': f = ' + l.value, pal.ink, 0, 0]); } else F.dots.push([at, pal.dim, 3]); });
   P.forEach(function (q, n) {                                           // a bracket for each pair of layers, on the inner side of the ring
     var d = -0.1 * (n + 1) * reach, a = place(L[q.j].sheet, s0 + q.j, 0), a2 = place(L[q.j].sheet, s0 + q.j, d), b2 = place(L[q.i].sheet, s0 + q.i, d), b = place(L[q.i].sheet, s0 + q.i, 0), col = q.weight ? pal.accent : pal.dim, wd = q.weight ? 2.2 : 1;
     F.lines.push([a, a2, col, wd]); F.lines.push([a2, b2, col, wd]); F.lines.push([b2, b, col, wd]);
     F.words.push([[(a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, (a2[2] + b2[2]) / 2], String(q.weight), col, -9, 0]);
   });
-  F.fixed.push([10, 14, 'wide and lit: the window, as wide as f says', pal.dim]); F.fixed.push([10, -14, 'brackets: pairs of layers, with their weights', pal.dim]);
+  F.fixed.push([10, 14, 'wide and lit: the window; wider where f is larger', pal.dim]); F.fixed.push([10, -14, 'brackets: pairs of layers, with their weights', pal.dim]);
   return F;
 }
 function num(x, d) { return x.toFixed(d === undefined ? 4 : d); }
@@ -436,7 +450,7 @@ function tell() {
   var h = '<tr><td>the window</td><td>1 &lt; mu &le; ' + tText + ', that is ' + num(sTop, 2) + ' turns: at most ' + layers + (layers === 1 ? ' layer' : ' layers') + ' over a point</td></tr>' +
     '<tr><td>f</td><td>' + w.f.map(function (v, kk) { return 'sheet ' + (kk + 1) + ': ' + (v.length === 2 && v[0] !== v[1] ? v[0] + ' up to mu = ' + eighths(w.grid[1]) + ', then ' + v[1] : v[0]); }).join('; ') + '</td></tr>' +
     '<tr><td>(1) the term by the text\'s formula: the sum over i and over the sheets k of the integral of f<sub>k</sub>(p<sup>i</sup> mu) &times; f<sub>phi<sup>i</sup> k</sub>(mu)</td><td>' + show(a) + '</td></tr>' +
-    '<tr><td>(2) the pairs of layers, each with its two values of f and with p to the power of its lower layer, added up over one turn</td><td>' + show(b) + '</td></tr>' +
+    '<tr><td>(2) the pairs of layers, each with its two values of f and with p to the power of its lower layer, added up over the first turn of every sheet</td><td>' + show(b) + '</td></tr>' +
     '<tr><td>(1) and (2)</td><td>' + (CORE.sameFrac(a, b) ? 'equal' : 'DIFFERENT') + '</td></tr>' +
     '<tr><td class="sub">not this: the same pairs with p to the power of the upper layer</td><td class="sub">' + show(u) + '</td></tr>';
   rings.forEach(function (R) { h += '<tr><td>ring through ' + (R.c === 1 ? 'sheet ' : 'sheets ') + R.sheets.map(function (x) { return x + 1; }).join(', ') + '</td><td>over each point the layers run through ' + (R.c === 1 ? 'the one sheet' : 'its ' + R.c + ' sheets in turn') + '; a sheet comes home after ' + R.c + (R.c === 1 ? ' turn' : ' turns') + '. In this window a sheet ' + (layers > R.c ? 'lies over itself' : 'never lies over itself') + '.</td></tr>'; });
@@ -447,7 +461,9 @@ function tell() {
   hp += '<tr><td>all pairs over this point</td><td>' + (P.length ? sum : 'no pairs: 0') + '</td></tr>';
   $('point').innerHTML = hp; $('pointHead').textContent = 'Over the point mu0 = ' + num(Math.pow(p, s0), 3) + ' of the first turn of sheet ' + (state.k0 + 1) + ':';
   var ht = '<tr><td>cycles of phi</td><td>the term</td></tr>';
-  CORE.partitions(N).forEach(function (parts) { var x = CORE.byTheText({ p: p, phi: CORE.permOfType(parts), grid: w.grid, f: w.f }); ht += '<tr><td>' + parts.join(' + ') + (parts.join('-') === state.parts.join('-') ? ' (shown)' : '') + '</td><td>' + show(x) + '</td></tr>'; });
+  CORE.partitions(N).forEach(function (parts) { var ph = CORE.permOfType(parts), x = CORE.byTheText({ p: p, phi: ph, grid: w.grid, f: w.f }); ht += '<tr><td>' + CORE.cyclesText(ph) + ', of type ' + parts.join(' + ') + (parts.join('-') === state.parts.join('-') ? ' (drawn)' : '') + '</td><td>' + show(x) + '</td></tr>'; });
+  var alt = CORE.otherOfType(state.parts);
+  if (alt.join() !== w.phi.join()) ht += '<tr><td>' + CORE.cyclesText(alt) + ', also of type ' + state.parts.join(' + ') + ', with the sheets in another order</td><td>' + show(CORE.byTheText({ p: p, phi: alt, grid: w.grid, f: w.f })) + '</td></tr>';
   $('types').innerHTML = ht;
   $('alt').textContent = 'The picture shows ' + rings.length + (rings.length === 1 ? ' ring' : ' rings') + ' for the prime ' + p + ', one for each cycle of the permutation: ' + rings.map(function (R) { return 'a ring through ' + (R.c === 1 ? 'sheet ' : 'sheets ') + R.sheets.map(function (x) { return x + 1; }).join(', '); }).join('; ') +
     '. Each sheet is a ribbon that climbs one layer with every turn. It is lit and wide where mu lies in the window from 1 to ' + tText + ', and pale above. An upright line stands over the point mu0 = ' + num(Math.pow(p, s0), 3) + ' of the first turn of sheet ' + (state.k0 + 1) + '. It meets ' + L.filter(function (l) { return l.inside; }).length + ' lit layers there and shows ' + P.length + (P.length === 1 ? ' pair' : ' pairs') + ' of layers as brackets, with weights adding up to ' + sum + '. Over the whole turn, and all sheets, the pairs add up to ' + show(b) + ', and the formula of the text gives ' + show(a) + '.';

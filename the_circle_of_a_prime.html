@@ -37,7 +37,7 @@ ul.plain li { margin:6px 0; }
 <main>
 <h1>The circle of a prime</h1>
 <p>Take a few half lines and call them sheets. A point is a sheet k together with a number mu greater than 0. Choose a prime p and a way phi of permuting the sheets. Then there is a map T(k, mu) = (phi(k), mu / p): go to the next sheet and divide by p. Now call two points the same when T takes one to the other. The half lines close up into rings. A ring that runs through c sheets has length c times log p.</p>
-<p class="sub">Each line below is drawn in s = log mu, so dividing by p is a step of log p to the left. The dots are one orbit of T. Roll the lines up and the dots fall onto one dot. Drag to turn the picture, or use the arrow keys while it has the focus.</p>
+<p class="sub">Each line below is drawn in s = log mu, so dividing by p is a step of log p to the left. The dots are one orbit of T: a point, its image under T, the image of that, and so on, both ways. Roll the lines up and the dots fall onto one dot. Drag to turn the picture, or use the arrow keys while it has the focus.</p>
 
 <div class="stage" id="stage">
 <canvas id="c" tabindex="0" role="img" aria-label="Parallel lines, one for each sheet, rolled up into rings. A ring through c sheets has length c times log p." aria-describedby="alt"></canvas>
@@ -71,17 +71,17 @@ ul.plain li { margin:6px 0; }
 <li><b>[checked]</b> The formula is a quotation. The public Lean text of the proofs (the rewrite called abc-lean, read at commit 6b1a33c1) says in <code>src/New/Zeta/FixedPrime/Orbits.lean</code>, in the comment that heads a theorem: &ldquo;Let <code>T(k, &mu;) = (&phi; k, &mu; / p)</code> be the Frobenius map on pairs of a sheet <code>k</code> and a parameter <code>&mu; &gt; 0</code>&rdquo;. And in <code>src/New/Lift/DigitPoint/Periods.lean</code>: &ldquo;A permutation <code>&phi;</code> of the sheets gives the map <code>T(k, &mu;) = (&phi; k, &mu; / p)</code> on the disjoint union of half lines&rdquo;, and &ldquo;Each orbit of <code>T</code> meets each period once&rdquo;. We checked that these sentences stand in those files. We did not build the Lean text and did not check any proof.</li>
 <li><b>[checked]</b> The rings are elementary, and this page computes them. Follow sheet k from mu = 1 up to mu = p. The point (k, p) is the same as T(k, p) = (phi(k), 1), so the line runs on into sheet phi(k). It closes after c sheets, where c is the length of the cycle of phi through k. In s = log mu each sheet adds log p.</li>
 <li><b>[checked]</b> Scaling. Multiplying mu by a positive number t moves every point along its line, and it does not care about T. So it also moves the rings. On the rings, scaling by p is the permutation phi, and scaling by p to the power c is one full turn of a ring through c sheets. The self-check below tests both.</li>
-<li><b>[guess]</b> That this has anything to do with a shtuka. The write-up sets this ring beside a published sketch of what a shtuka over the whole numbers should be, in which, as the write-up quotes it, a flow is periodic with period log p at each prime. That sketch was not opened again for this page. Whether the two are the same mathematics, nobody here has checked. The picture cannot tell: it would look the same if the guess were wrong.</li>
+<li><b>[guess]</b> That this has anything to do with a shtuka. The write-up sets the map T, on the sheets times the positive numbers, beside a published sketch of what a shtuka over the whole numbers should be. The ring is this page's own way of drawing that map. As the write-up quotes them, the same notes build, on the page after the sketch, an object on which a flow is periodic with period log p at each prime, and say that it does not yet realize the sketch. Those notes were not opened again for this page. Whether the two are the same mathematics, nobody here has checked. The picture cannot tell: it would look the same if the guess were wrong.</li>
 </ul>
 
 <h2>What the picture does not show</h2>
 <ul class="plain">
 <li>The sheets here are bare labels, and phi is any permutation you choose. In the public text the sheets are, in the main example, the conjugates of an algebraic integer, and there &ldquo;<code>&phi;</code> is multiplication by a Frobenius element over <code>p</code>&rdquo; (<code>Periods.lean</code>). The picture knows nothing of that.</li>
-<li>The page uses one phi for both primes. In the public text the permutation belongs to the prime: it comes from a Frobenius element over that prime.</li>
-<li>What lives on this space in the public text is not drawn. Only the colours hint at it. A colour here is a function that has the same value at all points of an orbit, so it is a function on the rings.</li>
-<li>Only the fully rolled picture has true lengths. The coils on the way are a way to get from one picture to the other and mean nothing.</li>
+<li>The page uses one phi for both primes. In the public text the permutation belongs to the prime: it comes from a Frobenius element over that prime. At a prime number that element is fixed only up to conjugacy; it is one map only after a prime ideal over p is chosen (the write-up, section 9, correction of 29 December). The rings do not see the choice: their lengths depend only on the cycle type.</li>
+<li>What lives on this space in the public text is not drawn, and the colours are not a picture of it. A colour here only shows which points lie on one orbit of T. The public text uses no function of that kind. What it has (<code>orbitExtension</code> in <code>Periods.lean</code>) is a function on one period <code>(t, p t]</code>, continued to the next period <code>(p t, p&sup2; t]</code> &ldquo;so that it has the same value at the two points of an orbit&rdquo;: agreement across one seam. A weight that had the same value along a whole orbit and vanished above some bound would vanish everywhere.</li>
+<li>The straight lines and the fully rolled rings have true lengths in s. The coils on the way are a way to get from one picture to the other and mean nothing.</li>
 <li>Length means length in s = log mu. The picture does not say why that is the right ruler. It is the one in which scaling moves at the same speed everywhere.</li>
-<li>This page shows a formula and a quotient. It proves nothing else.</li>
+<li>This page shows a formula and a quotient. It proves nothing.</li>
 </ul>
 
 <h2>Self-check</h2>
@@ -205,10 +205,11 @@ function makeCore() {
     add('log 2, log 3, log 5, log 7, log 11 agree with a series that does not use the built-in logarithm', worst6 < 1e-13, 'largest difference ' + worst6.toExponential(1));
 
     // 7. The two primes shown: no power of one is a power of the other, so no scaling closes both rings at once (tested up to the 14th powers).
+    //    That holds for all powers by unique factorisation; the search is only an illustration, and it guards the code.
     //    If the two primes are the same, the first powers must agree. The same search must find 4 = 2^2 and 8^2 = 4^3: a search that
     //    never finds anything would fail there. Would also fail if the search took two different primes for commensurable.
     var cp = commonPower(st.p, st.q), c42 = commonPower(4, 2), c84 = commonPower(8, 4), finds = !!c42 && c42[0] === 1 && c42[1] === 2 && !!c84 && c84[0] === 2 && c84[1] === 3;
-    add(st.p === st.q ? 'The two primes are the same, so their rings have the same lengths' : 'No power of ' + st.p + ' up to the 14th equals a power of ' + st.q + ': the two flows never close together', finds && (st.p === st.q ? !!cp && cp[0] === 1 && cp[1] === 1 : cp === null), 'the same search finds 4 = 2^2 and 8^2 = 4^3');
+    add(st.p === st.q ? 'The two primes are the same, so their rings have the same lengths' : 'By unique factorisation no power of ' + st.p + ' is a power of ' + st.q + ', so no scaling but 1 is a whole number of turns on both sets of rings. As an illustration the page searched up to the 14th powers and found none', finds && (st.p === st.q ? !!cp && cp[0] === 1 && cp[1] === 1 : cp === null), 'the same search finds 4 = 2^2 and 8^2 = 4^3');
     return out;
   }
   return { PRIMES: PRIMES, partitions: partitions, permOfType: permOfType, inverse: inverse, cyclesOf: cyclesOf, T: T, reduce: reduce, system: system, mod: mod,
@@ -230,7 +231,7 @@ var DARK = palette({ bg: '#1d1b16', ink: '#ece7dc', dim: '#7d7667', accent: '#e0
 var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, pal = darkQuery && darkQuery.matches ? DARK : LIGHT;
 function css(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + (a === undefined ? 1 : a) + ')'; }
 
-// ==== KERNEL-BEGIN  The drawing kernel, the same in the three pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
+// ==== KERNEL-BEGIN  The drawing kernel, the same in the four pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
 // The page itself turns every point into a place on the screen. WebGL only fills triangles of one colour.
 // Without WebGL a 2d canvas paints the same pieces from back to front.
 var VS = 'attribute vec3 aPos;\nattribute vec4 aCol;\nuniform mat4 uMat;\nvarying vec4 vCol;\nvoid main() {\n  vCol = aCol;\n  gl_Position = uMat * vec4(aPos, 1.0);\n}\n';
@@ -382,6 +383,7 @@ function build() {
         var col = pal.hues[sheetAfter(sys, k, j) % 8], m = Math.max(1, Math.ceil((s1 - s0) * r * 40 / C)), prev = place(sys, k, s0, 0, r);   // the colour of the point of the orbit in the first period
         for (i = 1; i <= m; i++) { var next = place(sys, k, s0 + (s1 - s0) * i / m, 0, r); F.lines.push([prev, next, col, 2.6]); prev = next; }
         if (j * L >= -S) F.lines.push([place(sys, k, j * L, -0.3 * geo.dz, r), place(sys, k, j * L, 0.3 * geo.dz, r), j === 0 ? pal.ink : pal.dim, j === 0 ? 2.2 : 1.2]);   // a tick where mu is a power of p
+        if (j === 0) F.words.push([place(sys, k, 0, 0.3 * geo.dz, r), String(k + 1), pal.ink, -(k - (N - 1) / 2) * 14, sys.sg > 0 ? 13 : -13]);   // the number of the sheet, at its tick mu = 1
       }
     }
     if (r < 0.3) {                                                      // the first period, 1 < mu <= p, as a faint band while the lines are nearly straight
@@ -396,7 +398,7 @@ function build() {
       F.lines.push([P, Q, pal.accent, 1.6]); F.words.push([[(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, (P[2] + Q[2]) / 2], 'T', pal.accent, 0, -10]);
     }
   });
-  F.fixed.push([10, 14, 'above: p = ' + state.p, pal.ink]); F.fixed.push([10, -14, 'below: p = ' + state.q, pal.ink]);
+  F.fixed.push([10, 14, 'above: prime p = ' + state.p, pal.ink]); F.fixed.push([10, -14, 'below: second prime = ' + state.q, pal.ink]);
   F.fixed.push([-10, 14, r >= 0.999 ? 'rolled up: true lengths' : r <= 0.001 ? 's = log mu runs to the right' : 'rolling', pal.dim]);
   return F;
 }
@@ -427,11 +429,11 @@ function tell() {                // the table, the words under the picture and t
   [sysA, sysB].forEach(function (sys, which) {
     var sum = sys.lengths.reduce(function (a, b) { return a + b; }, 0);
     h += '<tr><td>' + sys.p + '</td><td>' + sys.cycles.length + '</td><td>' + sys.cycles.map(function (c, r) { return c.length + ' &times; ' + num(sys.L) + ' = ' + num(sys.lengths[r]); }).join('<br>') + '</td><td>' + num(sum) + '</td><td>' + N + ' &times; ' + num(sys.L) + ' = ' + num(N * sys.L) + '</td></tr>';
-    words.push((which === 0 ? 'Above, for the prime ' : 'Below, for the prime ') + sys.p + ': ' + N + (N === 1 ? ' line' : ' parallel lines') + ' in s = log mu, with a tick wherever mu is a power of ' + sys.p + '. Rolled up ' + (N === 1 ? 'it makes ' : 'they make ') + sys.cycles.length + (sys.cycles.length === 1 ? ' ring: ' : ' rings: ') +
+    words.push((which === 0 ? 'Above, for the prime p = ' : 'Below, for the second prime, ') + sys.p + ': ' + N + (N === 1 ? ' line' : ' parallel lines') + ' in s = log mu, with a tick wherever mu is a power of ' + sys.p + '. Rolled up ' + (N === 1 ? 'it makes ' : 'they make ') + sys.cycles.length + (sys.cycles.length === 1 ? ' ring: ' : ' rings: ') +
       sys.cycles.map(function (c, r) { return 'one of length ' + (c.length === 1 ? '' : c.length + ' \u00d7 ') + 'log ' + sys.p + ' = ' + num(sys.lengths[r]) + ' through sheet' + (c.length === 1 ? ' ' : 's ') + c.map(function (k) { return k + 1; }).join(', '); }).join('; ') + '.');
   });
   $('table').innerHTML = h;
-  $('alt').textContent = words.join(' ') + ' From one period to the next the colours move by the permutation, so each colour is carried along the orbits of T. The dark dots are one orbit of T; rolled up they are one dot on one ring. The rings of the two primes are drawn on one scale.';
+  $('alt').textContent = words.join(' ') + ' Each line carries the number of its sheet at the dark tick where mu = 1. From one period to the next the colours move by the permutation: the points of one orbit of T have one colour. The colour only marks the orbits; it is not a function that the public text uses. The dark dots are one orbit of T; rolled up they are one dot on one ring. The rings of the two primes are drawn on one scale.';
   var list = CORE.selfCheck({ p: state.p, q: state.q, parts: state.parts }).concat(drawingChecks()), bad = 0, li = '';
   list.forEach(function (c) { if (!c.ok) bad++; li += '<li><span class="' + (c.ok ? 'ok">ok' : 'bad">FAILED') + '</span> ' + esc(c.text) + (c.detail ? ' <span class="sub">(' + esc(c.detail) + ')</span>' : '') + '</li>'; });
   if (drawn.failed) bad++;
@@ -445,7 +447,7 @@ function tellNow() {             // the line that changes while the point flows
   var t = Math.exp(state.tau), parts = [];
   [sysA, sysB].forEach(function (sys) {
     var s = sStart(sys) + state.tau, y = CORE.reduceS(sys, state.start, s), pl = CORE.placeS(sys, state.start, s), c = sys.cycles[pl.ring].length;
-    parts.push('Prime ' + sys.p + ': the point is the same as sheet ' + (y.k + 1) + ', mu = ' + num(Math.exp(y.s), 3) + ' in the first period. It is ' + num(pl.sigma / sys.lengths[pl.ring], 3) + ' of the way round a ring of length ' + num(sys.lengths[pl.ring]) + ' and has made ' + num(state.tau / sys.lengths[pl.ring], 2) + ' turns. A full turn is scaling by ' + sys.p + (c === 1 ? '' : '^' + c) + ' = ' + Math.pow(sys.p, c) + '.');
+    parts.push('Prime ' + sys.p + ': the point is the same as sheet ' + (y.k + 1) + ', mu = ' + num(Math.exp(y.s), 3) + ' in the first period, where mu lies between 1 and ' + sys.p + '. It is ' + num(pl.sigma / sys.lengths[pl.ring], 3) + ' of the way round a ring of length ' + num(sys.lengths[pl.ring]) + ' and has made ' + num(state.tau / sys.lengths[pl.ring], 2) + ' turns. A full turn is scaling by ' + sys.p + (c === 1 ? '' : '^' + c) + ' = ' + Math.pow(sys.p, c) + '.');
   });
   $('now').textContent = 'Scaled by t = ' + (t < 1e6 ? num(t, 3) : t.toExponential(3)) + ' (log t = ' + num(state.tau, 3) + '). The point started on sheet ' + (state.start + 1) + '. ' + parts.join(' ');
 }

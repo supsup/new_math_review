@@ -481,6 +481,22 @@ def check_c8():
     return True, "psi_p(f) = f^p modulo p for p = 2, 3, 5, 7, 11 and three sample polynomials; not so for n = 4, 6, 9"
 
 
+def check_c9():
+    def same_mod(n, r):
+        return [c % r for c in power([-1, 1], n - 1)] == [c % r for c in bracket(n)]
+    yes = [(4, 2), (8, 2), (9, 3)]                               # a power of a prime, modulo that prime
+    no = [(6, 2), (6, 3), (10, 2), (10, 5), (12, 2), (12, 3), (4, 4), (8, 8), (9, 9)]
+    if DAMAGE:
+        yes.append((6, 2))                                       # damage: 6 is claimed to behave like a power of 2
+    for n, r in yes:
+        if not same_mod(n, r):
+            return False, "[%d]_q is not (q - 1)^%d modulo %d" % (n, n - 1, r)
+    for n, r in no:
+        if same_mod(n, r):
+            return False, "[%d]_q is (q - 1)^%d modulo %d" % (n, n - 1, r)
+    return True, "[4] and [8] are powers of q - 1 modulo 2, [9] modulo 3, though not modulo 4, 8, 9; [6], [10], [12] modulo no prime that divides them"
+
+
 # ---------------------------------------------------------------- D: the window on the circle (exact fractions)
 # A window is (phi, p, grid, f): grid holds the break points as fractions, from 1 up to the top t, and f[k][a] is the
 # value of f on sheet k for mu in (grid[a], grid[a+1]]. This code is written for this file and shares nothing with the
@@ -597,14 +613,46 @@ def check_d6():
     return True, "six sheets with f = 1, 1, 1, 0, 0, 0 on (1, p^3]: (p - 1)(2p + 3) on one ring of six, (p - 1)(3p + 6) on two rings of three"
 
 
+def check_d7():
+    other = [3, 0, 4, 1, 5, 2]                                   # the rings (1 4 2)(3 5 6): 1 -> 4 -> 2 -> 1 and 3 -> 5 -> 6 -> 3
+    if sorted(len(o) for o in orbits(other)) != [3, 3]:
+        return False, "the second permutation is not of type 3 + 3"
+    for p in (2, 3, 5, 7):
+        grid, f = [Fraction(1), Fraction(p ** 3)], [[1], [1], [1], [0], [0], [0]]
+        a, b = term_by_the_text(perm_of_type([3, 3]), p, grid, f), term_by_the_text(other, p, grid, f)
+        want_b = (p - 1) * (p + 2) if not DAMAGE else (p - 1) * (3 * p + 6)          # damage: the cycle type is claimed to decide the term
+        if a != (p - 1) * (3 * p + 6) or b != want_b or pairs_of_layers(other, p, grid, f) != b:
+            return False, "p = %d: the rings (1 2 3)(4 5 6) give %s, the rings (1 4 2)(3 5 6) give %s" % (p, a, b)
+    return True, "same type 3 + 3, other number: (1 2 3)(4 5 6) gives (p - 1)(3p + 6), (1 4 2)(3 5 6) gives (p - 1)(p + 2); 30 against 10 at p = 3"
+
+
+def check_d8():
+    r = Fraction(3, 2)                                           # no prime: the equality is bookkeeping and holds for any ratio above 1
+    grid, f = [Fraction(1), r * r], [[1]]
+    text, lower, upper = term_by_the_text([0], r, grid, f), pairs_of_layers([0], r, grid, f), pairs_of_layers([0], r, grid, f, upper=True)
+    want = Fraction(1, 2) if not DAMAGE else Fraction(3, 4)      # damage: the upper weight is claimed to give the term
+    rng, bad = random.Random(4394), 0
+    for _ in range(100):
+        phi = list(range(rng.randint(1, 4)))
+        rng.shuffle(phi)
+        ratio = rng.choice([Fraction(3, 2), Fraction(5, 3), Fraction(9, 4)])
+        cuts = sorted({Fraction(1), ratio ** 3} | {Fraction(rng.randint(9, 80), 8) for _ in range(rng.randint(0, 4))})
+        cuts = [c for c in cuts if c <= ratio ** 3]
+        g = [[rng.randint(0, 3) for _ in cuts[1:]] for _ in phi]
+        bad += term_by_the_text(phi, ratio, cuts, g) != pairs_of_layers(phi, ratio, cuts, g)
+    return text == want and lower == Fraction(1, 2) and upper == Fraction(3, 4) and bad == 0, \
+        "ratio 3/2, f = 1 on (1, 9/4]: the term is %s, the pairs weigh %s at the lower layer and %s at the upper; 100 random windows with ratios 3/2, 5/3, 9/4: %d differences" % (text, lower, upper, bad)
+
+
 CHECKS = [("A1 ring lengths add up to sheets x log p", check_a1), ("A2 T applied c times", check_a2), ("A3 the quotient, and scaling on it", check_a3),
           ("A4 the logarithms", check_a4), ("A5 two primes share no power", check_a5),
           ("B1 the triangle: 3/2", check_b1), ("B2 the triangle: sqrt 3", check_b2), ("B3 other triangles", check_b3), ("B4 widths added up", check_b4),
           ("B5 thrown lines", check_b5), ("B6 the square", check_b6),
           ("C1 psi_n(q - 1) = [n]_q (q - 1)", check_c1), ("C2 [mn]_q", check_c2), ("C3 the legs", check_c3), ("C4 the fixed points", check_c4),
-          ("C5 [p]_q modulo p", check_c5), ("C6 the product over the legs", check_c6), ("C7 the height over the circle", check_c7), ("C8 psi_p lifts Frobenius", check_c8),
+          ("C5 [p]_q modulo p", check_c5), ("C6 the product over the legs", check_c6), ("C7 the height over the circle", check_c7), ("C8 psi_p lifts Frobenius", check_c8), ("C9 powers of a prime, modulo that prime", check_c9),
           ("D1 the term is the count of pairs of layers", check_d1), ("D2 one turn has no pairs", check_d2), ("D3 the text's example", check_d3),
-          ("D4 three layers", check_d4), ("D5 not the upper layer", check_d5), ("D6 one ring of six, two rings of three", check_d6)]
+          ("D4 three layers", check_d4), ("D5 not the upper layer", check_d5), ("D6 one ring of six, two rings of three", check_d6),
+          ("D7 the cycle type does not decide the term", check_d7), ("D8 no prime is needed", check_d8)]
 
 
 def reference():

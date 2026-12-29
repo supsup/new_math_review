@@ -36,8 +36,8 @@ ul.plain li, ol.plain li { margin:6px 0; }
 <body>
 <main>
 <h1>Frobenius on the q-line</h1>
-<p>Take polynomials in a letter q, with whole-number coefficients. For each whole number n there is a map psi_n that puts q to the power n in place of q. It sends q &minus; 1 to q<sup>n</sup> &minus; 1, and that is [n] times (q &minus; 1), where [n] = 1 + q + ... + q<sup>n&minus;1</sup>. The zeros of [n] are the n-th roots of unity other than 1. The write-up calls them legs. When n is a prime p, psi_p is a lift of Frobenius: modulo p it agrees with raising to the power p.</p>
-<p class="sub">The circle is the unit circle of q, lying flat. <span class="legs">Red: the legs of [n].</span> <span class="fixed">Blue: the points that psi_n does not move.</span> Choose n and watch both sets move. Drag to turn the picture, or use the arrow keys while it has the focus.</p>
+<p>Take polynomials in a letter q, with whole-number coefficients. The q-line is the line whose coordinate is q. For each whole number n from 1 on there is a map psi_n that puts q to the power n in place of q. It sends q &minus; 1 to q<sup>n</sup> &minus; 1, and that is [n] times (q &minus; 1), where [n] = 1 + q + ... + q<sup>n&minus;1</sup>. The zeros of [n] are the n-th roots of unity other than 1. The write-up calls them legs. When n is a prime p, psi_p is a lift of Frobenius: modulo p it agrees with raising to the power p.</p>
+<p class="sub">The circle is the unit circle of q, lying flat. <span class="legs">Large red dots: the legs of [n].</span> <span class="fixed">Small blue dots: the points that psi_n does not move.</span> Choose n and watch both sets move. Drag to turn the picture, or use the arrow keys while it has the focus.</p>
 
 <div class="stage" id="stage">
 <canvas id="c" tabindex="0" role="img" aria-label="The unit circle of q with the zeros of 1 + q + ... + q to the n minus 1 marked on it, and above it either the size of that sum or the winding of q to the power n." aria-describedby="alt"></canvas>
@@ -58,13 +58,13 @@ ul.plain li, ol.plain li { margin:6px 0; }
 <div class="box wide"><table class="num" id="table"></table></div>
 
 <h2>Modulo n</h2>
-<p class="sub">When n is a prime p, all the legs fall onto q = 1 modulo p: [p] and (q &minus; 1)<sup>p&minus;1</sup> have the same coefficients modulo p. No picture on this circle can show that, so here are the coefficients, lowest power first.</p>
+<p class="sub">When n is a prime p, all the legs fall onto q = 1 modulo p: [p] and (q &minus; 1)<sup>p&minus;1</sup> have the same coefficients modulo p. No picture on this circle can show that, so here are the coefficients, lowest power first. For every n the rows show the coefficients modulo n itself; when n is not a prime, the last row also says what happens modulo each prime that divides n.</p>
 <div class="box wide"><table class="num left" id="mod"></table></div>
 
 <h2>What is checked, and what is a guess</h2>
 <p>The marks are those of the write-up <a href="absolute_shtuki.md">Absolute shtuki: a guess, and how we would know</a>, section 8.</p>
 <ul class="plain">
-<li><b>[guess]</b> The object behind this page is the write-up's own candidate from its first draft: modules over the polynomials in q and 1/q, compared with their own pull-backs by the maps psi_n, away from finitely many points, the legs. The write-up calls it &ldquo;a road not taken&rdquo;: by its own reading, the public argument does not use it.</li>
+<li><b>[guess]</b> The object behind this page is the write-up's own candidate from its first draft: modules over the polynomials in q and 1/q, compared with their own pull-backs by the maps psi_n, away from the zeros of a polynomial, the legs. The write-up calls it &ldquo;a road not taken&rdquo;: by its own reading, the public argument does not use it.</li>
 <li><b>[checked]</b> The identities. psi_n(q &minus; 1) = [n] (q &minus; 1), so the legs are roots of unity. [mn] is [m] times [n] with q<sup>m</sup> in place of q. Modulo a prime p, [p] = (q &minus; 1)<sup>p&minus;1</sup>, and psi_p is the p-th power. The map psi_n fixes exactly the roots of unity of order dividing n &minus; 1. These are numbers 1, 2, 4, 5 and 8 of the ten computations of the write-up's program <code>tools/check_absolute_shtuki.py</code>. This page computes them again in the browser, and <code>check_shtuki_pictures.py</code> computes them a third time.</li>
 <li><b>[known]</b> The write-up says plainly that almost every idea of this candidate was in print before, and names the sources in its section 8. Nothing on this page is new mathematics.</li>
 </ul>
@@ -75,6 +75,7 @@ ul.plain li, ol.plain li { margin:6px 0; }
 <li>It cannot show the legs falling onto q = 1 modulo p. There is no road on this circle from the whole numbers to the numbers modulo p. Only the rows of coefficients show it.</li>
 <li>In the winding picture the height is an angle, so the top rim and the bottom rim are the same circle. The picture cuts that circle open to draw it.</li>
 <li>The q-line has no notion of size. The write-up notes that the public argument has one.</li>
+<li>On the q-line the maps of different primes can be applied one after the other, and they commute: psi_mn is psi_m after psi_n, and the rule for [mn] comes from that. By the write-up's reading the public argument has Frobenius at one prime at a time.</li>
 </ul>
 
 <h2>Self-check</h2>
@@ -113,6 +114,8 @@ function makeCore() {
     var expanded = power([-1, 1], n - 1), inPowers = [], k; for (k = 1; k <= n; k++) inPowers.push(binom(n, k));
     return { bracket: bracket(n), expanded: expanded, reduced: modulo(expanded, n), equal: same(modulo(expanded, n), bracket(n)), inPowers: inPowers, inPowersReduced: modulo(inPowers, n) };
   }
+  // for each prime r that divides n: whether [n] and (q - 1)^(n-1) have the same coefficients modulo r
+  function modPrimes(n) { var out = [], r, expanded = power([-1, 1], n - 1); for (r = 2; r <= n; r++) if (n % r === 0 && isPrime(r)) out.push({ r: r, equal: same(modulo(expanded, r), modulo(bracket(n), r)) }); return out; }
   function probe(n, th) {                              // both sides of psi_n(q - 1) = [n] (q - 1) at one point of the circle
     var b = valueAt(bracket(n), th), q = [Math.cos(th), Math.sin(th)], left = [Math.cos(n * th) - 1, Math.sin(n * th)], right = [b[0] * (q[0] - 1) - b[1] * q[1], b[0] * q[1] + b[1] * (q[0] - 1)];
     return { q: q, bracket: b, size: Math.hypot(b[0], b[1]), left: left, right: right, gap: Math.hypot(left[0] - right[0], left[1] - right[1]) };
@@ -152,9 +155,14 @@ function makeCore() {
     [2, 3, 5, 7, 11].forEach(function (p) { samples.forEach(function (f) { if (!same(modulo(psi(p, f), p), modulo(power(f, p), p))) ok7 = false; }); });
     [4, 6, 9].forEach(function (c) { if (same(modulo(psi(c, [1, 1]), c), modulo(power([1, 1], c), c))) ok7 = false; });
     add('For p = 2, 3, 5, 7, 11: psi_p(f) = f^p modulo p for three sample polynomials f; for n = 4, 6, 9 this fails for f = 1 + q', ok7, '');
+    // 8. Powers of a prime, modulo that prime: [4] = (q - 1)^3 and [8] = (q - 1)^7 modulo 2, [9] = (q - 1)^8 modulo 3. And 6, 10, 12 are a true no:
+    //    modulo each prime that divides them the two differ. Would fail if "modulo n" were mistaken for "modulo the prime", or 6 were let through.
+    function eqMod(m, r) { return modPrimes(m).filter(function (x) { return x.r === r; })[0].equal; }
+    var ok8 = eqMod(4, 2) && eqMod(8, 2) && eqMod(9, 3) && !eqMod(6, 2) && !eqMod(6, 3) && !eqMod(10, 2) && !eqMod(10, 5) && !eqMod(12, 2) && !eqMod(12, 3) && !modRows(4).equal && !modRows(8).equal && !modRows(9).equal;
+    add('[4] = (q \u2212 1)^3 and [8] = (q \u2212 1)^7 modulo 2, and [9] = (q \u2212 1)^8 modulo 3, though not modulo 4, 8, 9; for 6, 10, 12 not modulo any prime that divides them', ok8, '');
     return out;
   }
-  return { trim: trim, mul: mul, same: same, bracket: bracket, psi: psi, power: power, binom: binom, modulo: modulo, isPrime: isPrime, valueAt: valueAt, height: height, legs: legs, fixedPoints: fixedPoints, fixedByWalking: fixedByWalking, modRows: modRows, probe: probe, selfCheck: selfCheck };
+  return { trim: trim, mul: mul, same: same, bracket: bracket, psi: psi, power: power, binom: binom, modulo: modulo, isPrime: isPrime, valueAt: valueAt, height: height, legs: legs, fixedPoints: fixedPoints, fixedByWalking: fixedByWalking, modRows: modRows, modPrimes: modPrimes, probe: probe, selfCheck: selfCheck };
 }
 // ==== PURE-END
 
@@ -172,7 +180,7 @@ var DARK = palette({ bg: '#1d1b16', ink: '#ece7dc', dim: '#7d7667', accent: '#e0
 var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, pal = darkQuery && darkQuery.matches ? DARK : LIGHT;
 function css(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + (a === undefined ? 1 : a) + ')'; }
 
-// ==== KERNEL-BEGIN  The drawing kernel, the same in the three pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
+// ==== KERNEL-BEGIN  The drawing kernel, the same in the four pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
 // The page itself turns every point into a place on the screen. WebGL only fills triangles of one colour.
 // Without WebGL a 2d canvas paints the same pieces from back to front.
 var VS = 'attribute vec3 aPos;\nattribute vec4 aCol;\nuniform mat4 uMat;\nvarying vec4 vCol;\nvoid main() {\n  vCol = aCol;\n  gl_Position = uMat * vec4(aPos, 1.0);\n}\n';
@@ -307,7 +315,8 @@ function build() {
     F.words.push([at(n * th, 0, 1), 'q^' + n, pal.ink, 12, 10]); F.words.push([at(n * th, HS * th / TAU, 1), 'q', pal.ink, 10, -10]);
     F.fixed.push([10, 14, 'around: where q^' + n + ' is. height: where q is, from 0 to a full turn', pal.dim]);
   }
-  F.fixed.push([10, -14, 'red: legs of [' + n + ']   blue: fixed by psi_' + n, pal.dim]);
+  F.fixed.push([10, -30, (state.view === 'height' ? 'large dots on the circle (red): legs of [' : 'large dots over q = 1 (red): legs of [') + n + ']', pal.dim]);
+  F.fixed.push([10, -14, (state.view === 'height' ? 'small dots outside it (blue): fixed by psi_' : 'small dots on the grey coil (blue): fixed by psi_') + n, pal.dim]);
   return F;
 }
 function num(x, d) { return x.toFixed(d === undefined ? 4 : d); }
@@ -331,7 +340,7 @@ function tell() {
     '<tr><td>equal to [' + n + '] modulo ' + n + '?</td><td>' + (rows.equal ? 'yes' : 'no') + ' (' + n + (prime ? ' is a prime)' : ' is not a prime)') + '</td></tr>' +
     '<tr><td>[' + n + '] in powers of (q &minus; 1): the numbers C(' + n + ', k)</td><td>' + rows.inPowers.join(', ') + '</td></tr>' +
     '<tr><td>these modulo ' + n + '</td><td>' + rows.inPowersReduced.join(', ') + '</td></tr>' +
-    '<tr><td colspan="2" style="text-align:left">' + (prime ? 'Only the highest power is left. Modulo ' + n + ' the sum [' + n + '] is (q &minus; 1)<sup>' + (n - 1) + '</sup>: all ' + (n - 1) + ' legs have fallen onto q = 1.' : 'More than one power is left. Modulo ' + n + ' the legs do not all fall onto q = 1.') + '</td></tr>';
+    '<tr><td colspan="2" style="text-align:left">' + (prime ? 'Only the highest power is left. Modulo ' + n + ' the sum [' + n + '] is (q &minus; 1)<sup>' + (n - 1) + '</sup>: all ' + (n - 1) + ' legs have fallen onto q = 1.' : 'More than one power is left: modulo ' + n + ' the sum [' + n + '] is not (q &minus; 1)<sup>' + (n - 1) + '</sup>. ' + CORE.modPrimes(n).map(function (x) { return x.equal ? 'Modulo the prime ' + x.r + ' it is, so modulo ' + x.r + ' the legs still fall onto q = 1.' : 'Modulo the prime ' + x.r + ' it is not either.'; }).join(' ')) + '</td></tr>';
   $('alt').textContent = 'The unit circle of q lies flat. For n = ' + n + ' there are ' + (n - 1) + ' red points, the legs, at ' + legsText.join(', ') + ' of a full turn from q = 1, and ' + (n - 1) + ' blue points fixed by the map q to q^' + n + ', at ' + fixedText.join(', ') + ' of a turn. ' +
     (state.view === 'height' ? 'Above the circle stands a wall whose height is the size of [' + n + '] at each point. It touches the ground at the red points and is highest, ' + n + ', at q = 1.' : 'Above the circle runs a coil. Its height says where q is, and its place around the circle says where q^' + n + ' is, so it winds ' + n + ' times on the way up. The red points are the places on the coil above q = 1, other than the lowest. A grey coil with one turn is the map that moves nothing; the blue points are where the two coils meet.') +
     ' The dark point is the q you chose.';

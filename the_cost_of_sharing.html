@@ -36,8 +36,8 @@ ul.plain li, ol.plain li { margin:6px 0; }
 <body>
 <main>
 <h1>The cost of sharing</h1>
-<p>Put a few points in the plane. All of them are to share one bit. Wires in the plane carry what is shared, and a wire costs its length times its capacity. One of the papers that the write-up reads defines the cost of the shared bit as half the perimeter of the convex hull of the points. This page shows where that number comes from: count the straight lines that cut the points apart.</p>
-<p class="sub">Drag the points, or choose a point and move it with the arrow keys while the picture has the focus. <span class="hull">Blue: the hull, wired along its sides with half a bit each.</span> <span class="tree">Red: a tree that joins the points, one bit on every branch.</span> The thin lines are thrown at random; the strong ones cut the points apart.</p>
+<p>Put a few points in the plane. All of them are to share one bit. Wires in the plane carry what is shared, and a wire costs its length times its capacity. One of the papers that the write-up reads defines the cost of the shared bit as half the perimeter of the convex hull of the points. This page shows that a count of straight cuts gives the same number.</p>
+<p class="sub">Drag the points, or choose a point and move it with the arrow keys while the picture has the focus. <span class="hull">Thick and blue: the hull, wired along its sides with half a bit each.</span> <span class="tree">Thin and red: a tree that joins the points, one bit on every branch.</span> The thin lines are thrown at random; the strong ones cut the points apart.</p>
 
 <div class="stage" id="stage">
 <canvas id="c" tabindex="0" role="img" aria-label="Points in the plane, their convex hull, a tree that joins them, and random straight lines. The lines that cut the points apart are drawn strongly." aria-describedby="alt"></canvas>
@@ -70,23 +70,23 @@ ul.plain li, ol.plain li { margin:6px 0; }
 <li>A straight line with points of the set on both sides is a cut. Whatever all the points share has to cross it. So wires of total capacity at least one bit must cross every cut.</li>
 <li>Throw a line at random: every direction and every distance from the middle equally likely. In this measure the lines that cross a wire of length L weigh 2L. The lines that cut the point set apart weigh the perimeter of its convex hull. This is the formula of Cauchy and Crofton.</li>
 <li>Add up over all lines. Twice the sum of length times capacity is the total capacity that the lines meet, and that is at least the weight of the cuts, the perimeter. So every wiring costs at least half the perimeter.</li>
-<li>For the corners of a convex polygon, wires along the sides with half a bit each are crossed exactly twice by every cut: one bit, and nothing wasted. A tree with one bit on every branch is crossed twice by some cuts. There it carries two bits where one is needed, and that is its extra cost.</li>
+<li>For the corners of a convex polygon, wires along the sides with half a bit each are crossed exactly twice by every cut: one bit, and nothing wasted. A tree with one bit on every branch is crossed more than once by some cuts, unless the points lie on one line. There it carries more than the one bit that is needed, and that is its extra cost.</li>
 </ol>
 
 <h2>What is checked, and what is not</h2>
 <p>The marks are those of the write-up <a href="absolute_shtuki.md">Absolute shtuki: a guess, and how we would know</a>, section 7.</p>
 <ul class="plain">
-<li><b>[checked]</b> Every number on this page is computed by the page from the points you see. The self-check below compares them with closed forms. A separate program, <code>check_shtuki_pictures.py</code>, computes the same closed forms again in another language. The write-up has its own program for this section, <code>tools/check_shared_index_cost.py</code>.</li>
+<li><b>[checked]</b> Every number in the two tables is computed by the page from the points you see. The self-check below compares them with closed forms. A separate program, <code>check_shtuki_pictures.py</code>, computes the same closed forms again in another language. The write-up has its own program for this section, <code>tools/check_shared_index_cost.py</code>.</li>
 <li><b>[clue]</b> The definition is quoted from the write-up, which quotes that paper: &ldquo;The cost of a shared index is half the perimeter of the convex hull of its points times the binary logarithm of the number of possible values.&rdquo; That paper was not opened again for this page. The public Lean text of the proofs (the rewrite called abc-lean, read at commit 6b1a33c1) has a quantity of which it says &ldquo;It imitates half the perimeter of the convex hull&rdquo; (<code>src/New/Model/Gaussian/Layout/GHZRate.lean</code>). We checked that this sentence stands in that file, and nothing more.</li>
 <li><b>[known]</b> The formula of Cauchy and Crofton is classical. The page tests it twice: by throwing lines, and by adding up the width of the point set over all directions.</li>
-<li><b>[known]</b> That the bound 3/2 can really be reached for a triangle is a theorem about tensors, not about wires. The write-up names Strassen for it, from memory. The public Lean text says of its own quantity: &ldquo;on a triangle <code>V</code> is at most half the perimeter (<code>two_mul_ghzRateOn_triangle_le</code>), by a known degeneration (Strassen 1987; Vrana&ndash;Christandl 2017, &sect;2)&rdquo; (<code>src/New/Model/Gaussian/Layout/Sums.lean</code>). This page does not show that theorem.</li>
+<li><b>[known]</b> That 3/2 for each shared bit can be reached for a triangle, in the limit of many copies, is a theorem about tensors, not about wires. The write-up names Strassen for it, from memory. The public Lean text says of its own quantity: &ldquo;on a triangle <code>V</code> is at most half the perimeter (<code>two_mul_ghzRateOn_triangle_le</code>), by a known degeneration (Strassen 1987; Vrana&ndash;Christandl 2017, &sect;2)&rdquo; (<code>src/New/Model/Gaussian/Layout/Sums.lean</code>). This page does not show that theorem.</li>
 </ul>
 
 <h2>What the picture does not show</h2>
 <ul class="plain">
-<li>It shows a count of cuts. A wiring that meets every cut is not yet a way to share a bit. That half a bit on each side of a triangle is enough is the theorem named above, and nothing in the picture explains it.</li>
-<li>A point inside the hull is never alone on one side of a line. So the cuts cannot see whether it is wired at all, and the blue wires do not reach it. For such a point the page shows the stated cost and the bound, not a wiring.</li>
-<li>For three points the red tree is the shortest tree; the page finds it with the Fermat point. For four or more points the red tree is the shortest one that has junctions only at the points. That is only an upper bound for the shortest tree, which may use extra junctions. For the square of side 1 the shortest tree is known to have length 1 plus the square root of 3, about 2.732, against 3 for the tree drawn. The shortest tree always lies between the two numbers of the table.</li>
+<li>It shows a count of cuts. A wiring that meets every cut is not yet a way to share a bit. That n/2 bits on each side of a triangle are enough for n shared bits, in the limit of many copies, is the theorem named above, and nothing in the picture explains it.</li>
+<li>A point inside the hull is never alone on one side of a line. So the cuts cannot see whether it is wired at all, and the wires along the hull (thick, blue) do not reach it. For such a point the page shows the stated cost and the bound, not a wiring.</li>
+<li>For three points the tree drawn (thin, red) is the shortest tree; the page finds it with the Fermat point. For four or more points it is the shortest one that has junctions only at the points. That is only an upper bound for the shortest tree, which may use extra junctions. For the square of side 1 the shortest tree is known to have length 1 plus the square root of 3, about 2.732, against 3 for the tree drawn. The shortest tree always lies between half the perimeter and the length of the tree drawn.</li>
 <li>The thrown lines give an estimate with an error, stated in the table. They prove nothing.</li>
 <li>The write-up's guess in this section, that the new device sees a geometry richer than any tree, is not drawn here.</li>
 </ul>
@@ -248,7 +248,7 @@ var DARK = palette({ bg: '#1d1b16', ink: '#ece7dc', dim: '#7d7667', accent: '#e0
 var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, pal = darkQuery && darkQuery.matches ? DARK : LIGHT;
 function css(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + (a === undefined ? 1 : a) + ')'; }
 
-// ==== KERNEL-BEGIN  The drawing kernel, the same in the three pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
+// ==== KERNEL-BEGIN  The drawing kernel, the same in the four pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
 // The page itself turns every point into a place on the screen. WebGL only fills triangles of one colour.
 // Without WebGL a 2d canvas paints the same pieces from back to front.
 var VS = 'attribute vec3 aPos;\nattribute vec4 aCol;\nuniform mat4 uMat;\nvarying vec4 vCol;\nvoid main() {\n  vCol = aCol;\n  gl_Position = uMat * vec4(aPos, 1.0);\n}\n';
@@ -387,11 +387,11 @@ function tell() {                // after the points have changed: the first tab
   $('table').innerHTML = '<tr><td>points</td><td>' + n + (inside > 0 ? ', of which ' + inside + ' not a corner of the hull' : '') + '</td></tr>' +
     '<tr><td>perimeter of the convex hull</td><td>' + num(now.perimeter) + '</td></tr>' +
     '<tr><td><span class="hull">half the perimeter</span>: the stated cost of one shared bit, and a lower bound for every wiring</td><td>' + num(now.half) + '</td></tr>' +
-    '<tr><td><span class="tree">length of the red tree</span>: ' + kind + '</td><td>' + num(t.length) + '</td></tr>' +
+    '<tr><td><span class="tree">length of the tree drawn (thin, red)</span>: ' + kind + '</td><td>' + num(t.length) + '</td></tr>' +
     '<tr><td>tree divided by half the perimeter</td><td>' + (now.half > 1e-9 ? num(t.length / now.half) : 'no hull') + '</td></tr>';
-  $('alt').textContent = 'The picture shows ' + n + ' points inside a circle of radius ' + CORE.R + '. Their convex hull has ' + now.hull.length + ' corners and perimeter ' + num(now.perimeter) + ', so half the perimeter is ' + num(now.half) + '. The red tree is ' + kind + '; its length is ' + num(t.length) + '. Thin lines are thrown at random across the circle. Those with points on both sides are drawn strongly; the newest of them is dark, with a mark wherever it crosses a blue side or a red branch.';
+  $('alt').textContent = 'The picture shows ' + n + ' points inside a circle of radius ' + CORE.R + '. Their convex hull has ' + now.hull.length + ' corners and perimeter ' + num(now.perimeter) + ', so half the perimeter is ' + num(now.half) + '. The tree drawn, thin and red, is ' + kind + '; its length is ' + num(t.length) + '. Thin lines are thrown at random across the circle. Those with points on both sides are drawn strongly; the newest of them is dark, with a mark wherever it crosses a side of the hull (thick, blue) or a branch of the tree (thin, red).';
   var list = CORE.selfCheck(state.pts), bad = 0, li = '';
-  list.push({ text: 'Shown now: every thrown line that cuts the points apart crosses exactly two blue sides and at least one red branch', ok: tally.hullNotTwo === 0 && tally.treeMissed === 0, detail: tally.split + ' cuts so far' });   // would fail if a point lay outside the blue hull, or the tree missed a point
+  list.push({ text: 'Shown now: every thrown line that cuts the points apart crosses exactly two sides of the hull and at least one branch of the tree', ok: tally.hullNotTwo === 0 && tally.treeMissed === 0, detail: tally.split + ' cuts so far' });   // would fail if a point lay outside the blue hull, or the tree missed a point
   list.forEach(function (c) { if (!c.ok) bad++; li += '<li><span class="' + (c.ok ? 'ok">ok' : 'bad">FAILED') + '</span> ' + esc(c.text) + (c.detail ? ' <span class="sub">(' + esc(c.detail) + ')</span>' : '') + '</li>'; });
   if (drawn.failed) bad++;
   li += '<li><span class="' + (drawn.failed ? 'bad">FAILED' : 'ok">ok') + '</span> ' + (drawn.webgl ? 'Drawn with WebGL.' : 'Drawn on a 2d canvas, without WebGL: ' + esc(drawn.note) + '.') + '</li>';
@@ -406,9 +406,9 @@ function tellLines() {           // the second table changes with every thrown l
   $('lines').innerHTML = '<tr><td>lines thrown across the circle (all such lines together weigh 2\u03c0 \u00d7 ' + CORE.R + ' = ' + num(all) + ')</td><td>' + tally.n + '</td></tr>' +
     '<tr><td>of these, lines that cut the points apart</td><td>' + tally.split + '</td></tr>' +
     '<tr><td>their weight, ' + num(all) + ' \u00d7 ' + tally.split + ' / ' + tally.n + ', with its standard error. It should approach the perimeter, ' + num(now.perimeter) + '</td><td>' + (tally.n ? num(e.perimeter, 3) + ' \u00b1 ' + num(e.error, 3) : 'no lines yet') + '</td></tr>' +
-    '<tr><td>capacity that a cut meets on the blue wires, on average (two sides, half a bit each)</td><td>' + (tally.split ? num(e.hullMean, 3) : 'no cuts yet') + '</td></tr>' +
-    '<tr><td>capacity that a cut meets on the red tree, on average (one bit on each branch crossed)</td><td>' + (tally.split ? num(e.treeMean, 3) : 'no cuts yet') + '</td></tr>' +
-    '<tr><td>length of the red tree as the lines measure it. It should approach ' + num(now.tree.length) + '</td><td>' + (tally.n ? num(e.treeLength, 3) : 'no lines yet') + '</td></tr>';
+    '<tr><td>capacity that a cut meets on the wires along the hull (thick, blue), on average (two sides, half a bit each)</td><td>' + (tally.split ? num(e.hullMean, 3) : 'no cuts yet') + '</td></tr>' +
+    '<tr><td>capacity that a cut meets on the tree (thin, red), on average (one bit on each branch crossed)</td><td>' + (tally.split ? num(e.treeMean, 3) : 'no cuts yet') + '</td></tr>' +
+    '<tr><td>length of the tree as the lines measure it. It should approach ' + num(now.tree.length) + '</td><td>' + (tally.n ? num(e.treeLength, 3) : 'no lines yet') + '</td></tr>';
 }
 
 // ---------- controls and motion
