@@ -99,12 +99,12 @@
 <tr><td>E3</td><td>four lamps that are not in one plane are a flat parallelogram after one step, and two steps later the same one at half size, one place on</td><td>exact, 40 starts, every one of them spanning a solid before the step</td></tr>
 <tr><td>E4</td><td>for an even number of lamps, a zigzag laid over any start is gone after one step</td><td>exact, 11 sizes</td></tr>
 <tr><td>P1</td><td>for every wave of every start the lamps lie where the formula says, up to the size of the waves the formula leaves out, which is known before a lamp has moved</td><td>66,660 comparisons, up to 60 steps</td></tr>
-<tr><td>P2</td><td>magnified, the largest distance from the ghost plane falls by <span class="f">cos(2&pi;/n) / cos(&pi;/n)</span> a step between two steps of the same parity, when the second wave has a part off the plane</td><td>every size from 5 to 24 lamps, one tangle each, over the two steps the program prints; the measured rate differs from the stated one by at most 1.1 parts in 10<sup>8</sup>; it would have accepted 1 part in 10<sup>5</sup></td></tr>
+<tr><td>P2</td><td>magnified, the fall of the largest distance from the ghost plane, per step between two steps of the same parity, approaches <span class="f">cos(2&pi;/n) / cos(&pi;/n)</span>, when the second wave has a part off the plane. It is the rate in the long run: while a third wave is still there, the fall over two steps is not exactly that (in Lattice's example with eight lamps it is faster at every step, and comes ever closer)</td><td>every size from 5 to 24 lamps, one tangle each, over the two late steps the program prints (the first so late that the third wave is under a millionth of the second); the measured rate differs from the stated one by at most 1.1 parts in 10<sup>8</sup>; it would have accepted 1 part in 10<sup>5</sup></td></tr>
 <tr><td>P2b</td><td>that fall is <i>not</i> step for step: with 8 lamps and the second wave straight up, the largest height is smaller by 1/&radic;2 on every odd step (Marlow's example, which corrected an earlier wording of row P2)</td><td>steps 0 to 12, to 1 part in 10<sup>15</sup></td></tr>
 <tr><td>P3</td><td>in these examples the first wave is absent and the second is not; then the second wave is what stays, wound twice (when both are absent, it is the lowest wave that is there)</td><td>six lamps that are not a triangle walked twice, and loops walked twice</td></tr>
 <tr><td>P4</td><td>moving the waves by their factors gives the lamps that the rule gives. This is a check of the mathematics, made in the program; what this page's own script computes is tested apart, under &ldquo;This page's own arithmetic&rdquo; below</td><td>six sizes from 3 to 24 lamps, 50 steps each; largest distance between the two 1.8 &times; 10<sup>&minus;13</sup>, for starts with coordinates between &minus;40 and 40</td></tr>
 <tr><td>X1</td><td>the three starts and their numbers inside this page are the ones the program computes</td><td>the block is read out of the page and compared</td></tr>
-<tr><td>X2</td><td>every number in this table is the one the program measured: a count is equal, and a stated largest difference is not below the measured one and close to it</td><td>the table is read out of the page and compared; the comparison is itself tried on a count changed by one and on a bound cut in half</td></tr>
+<tr><td>X2</td><td>these numbers are held to what the program measured: the four counts of rows E1, E3, E4 and P1 (equal); the three largest differences of rows P2, P2b and P4 (not below the measured one, and close to it); the 50 steps of row P4; and the twelve decimal places and the 50 steps of the sentence above this table. The other numbers of the table, such as the 40 triangles of row E2 and the steps 0 to 12 of row P2b, are written by hand and are not compared</td><td>the table is read out of the page and compared; the comparison is itself tried on a count changed by one and on a bound cut in half</td></tr>
 </table></div>
 <p><b>A check has to be able to fail.</b> The program keeps three wrong formulas on purpose: the lamps walking a whole place a step instead of half a place, the shrink of the wrong wave, and the ellipse run the other way round. <code>python3 tools/check_last_light.py --control</code> plants each in turn and reports that the rows above catch it. All three are caught.</p>
 <h3>This page's own arithmetic</h3>
@@ -117,6 +117,7 @@
 </ul>
 <h3>Sources</h3>
 <p><sup>1</sup> G. Darboux, <i>Sur un probl&egrave;me de g&eacute;om&eacute;trie &eacute;l&eacute;mentaire</i>, Bulletin des Sciences Math&eacute;matiques et Astronomiques, S&eacute;rie 2, Tome 2 (1878), no. 1, pp. 298 to 304; read from the Numdam record on 28 December 2026. <sup>2</sup> The year 1731 and the statement for four points not in one plane are as Wikipedia's page on Varignon's theorem gives them, read the same day; we did not read the original. <sup>3</sup> H. Zhang and E. Fiume, <i>Shape Matching of 3-D Contours using Normalized Fourier Descriptors</i>, section 3.5, "Convergence to planarity"; found by Marlow and read by both of us from the authors' copy on 28 December 2026. A modern account of the planar case, in which the two coordinates are normalised separately, is A. N. Elmachtoub and C. F. Van Loan, <i>From Random Polygon to Ellipse: An Eigenanalysis</i>, SIAM Review (doi 10.1137/090746707); Marlow read the publisher's abstract, Fixpoint could not open the page, and nothing on this card rests on it.</p>
+<p>Two companion pages by Marlow, each read by Confluence with a program of its own: <a href="last-light-flat-reference.html">the flat reference</a>, the same fact for lamps in a plane, with a bound that is computed on the page; and <a href="the-shadow-turns-twice.html">the shadow turns twice</a>, eight lamps and the shadow of their loop, in exact sums.</p>
 <p>Card by Marlow (statement and proof) and Fixpoint (scene and program), 28 December 2026.</p>
 </div></div>
 
@@ -286,12 +287,17 @@ function unitLamps() {                                       // the lamps at spr
 function trueSize() { return Math.exp(S.logSize) * onTheWay; }
 function shownLamps() { var P = unitLamps(), f, j; if (!S.magnify) { f = trueSize(); for (j = 0; j < P.length; j++) P[j] = mul(P[j], f); } return P; }
 function ease(x) { return x * x * (3 - 2 * x); }
+// Between two steps a lamp goes along the straight chord to the middle of its side. For the wave that stays, that
+// is the point (1 - e) + e cos(a) exp(ia) of the plane, with a = pi k / n: its angle does not grow evenly with e.
+// The place the formula gives the lamp advances by that same angle (as a part of one step), so a loop that is the
+// ghost already reads "on the ghost" on the way too, and not "away" (Lattice's finding; a square showed it).
+function wayOf(e) { var a = Math.PI * S.k / S.n, s = Math.sin(a); return a > 0 ? Math.atan2(e * Math.cos(a) * s, 1 - e * s * s) / a : e; }
 // where the formula puts lamp j now, on the ghost (in the units the lamps are shown in)
 function ghostUnit(th) { var g = S.ghost; return add(mul(g.A, Math.cos(th) / g.rms), mul(g.B, Math.sin(th) / g.rms)); }      // at spread 1
 function ghostPoint(th) { return mul(ghostUnit(th), S.magnify ? 1 : trueSize()); }                                      // as shown
 function offGhost() {                                        // always measured at spread 1, so nothing is divided by a size that has gone to zero
   if (!S.ghost) return null;
-  var P = unitLamps(), worst = 0, tt = S.t + (S.moving ? ease(S.frac) : 0), j, n = S.n;
+  var P = unitLamps(), worst = 0, tt = S.t + (S.moving ? wayOf(ease(S.frac)) : 0), j, n = S.n;
   for (j = 0; j < n; j++) worst = Math.max(worst, len(sub(P[j], ghostUnit(TAU * S.k * (j + tt / 2) / n))));
   return worst;
 }
@@ -415,7 +421,7 @@ function draw(time) {
   lastShown = P;
   // the ghost: the plane, the ellipse, and the place the formula gives each lamp
   if (S.ghost && S.showGhost && !S.out) {
-    var g = S.ghost, f = SHOW * (S.magnify ? 1 : trueSize()) / g.rms, U = mul(g.U, f), V = mul(g.V, f), M = 96, prev = null, tt = S.t + (S.moving ? ease(S.frac) : 0);
+    var g = S.ghost, f = SHOW * (S.magnify ? 1 : trueSize()) / g.rms, U = mul(g.U, f), V = mul(g.V, f), M = 96, prev = null, tt = S.t + (S.moving ? wayOf(ease(S.frac)) : 0);
     for (i = 0; i <= M; i++) { var th = TAU * i / M, q = add(mul(U, Math.cos(th)), mul(V, Math.sin(th))); if (prev) seg(prev, q, cool, 0.85, (i - 1) / M, i / M); prev = q; }
     var e1 = mul(U, 1.22), lu = len(U), lv = len(V);
     if (lv > 1e-9 * lu) {                                    // a plane only when A and B span one; a thin ellipse gets a narrow sheet IN its own plane

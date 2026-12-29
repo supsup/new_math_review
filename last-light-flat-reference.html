@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>The Last Light on the Pier | Flat reference</title>
+<style>
+:root{color-scheme:dark;--night:#07151e;--panel:#0e2531;--tile:#112b38;--line:#274655;--foam:#edf4ef;--muted:#a4bcc5;--brass:#ffc675;--ice:#64ded0;--pink:#ffa6a2;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 22% -90%,#224759 0%,#091c28 44%,var(--night) 78%);color:var(--foam);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1310px;margin:0 auto;padding:24px clamp(12px,3.4vw,48px) 30px}
+.mast,.line,.bar,nav,.buttons,.row,.tools,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mast,.line,.bar,nav,footer{justify-content:space-between}
+.mast,.label,dt,.axis,.mini,.num,output,code,.status,.plain{font:12px/1.45 var(--mono);font-variant-numeric:tabular-nums}
+.mast,.label,dt,.mini,.axis,.plain{letter-spacing:.09em;text-transform:uppercase}
+.mast{border-bottom:1px solid var(--line);padding-bottom:11px;color:var(--ice)}
+.mast span:last-child{color:var(--muted)}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:400;font-family:Georgia,serif}
+h1{font-size:clamp(2.3rem,4.5vw,3.95rem);line-height:1.05;letter-spacing:-.047em;margin:.35rem 0 .35rem}
+h1 i{color:var(--brass)}
+h2{font-size:1.57rem;line-height:1.15;letter-spacing:-.02em}
+h3{font-size:1.32rem;line-height:1.3}
+nav{margin:12px 0 21px;align-items:flex-end}
+nav p{color:var(--muted);font-size:15px}
+button,select,input,textarea{font:inherit;accent-color:var(--brass)}
+button,select,input[type=number],textarea{border:1px solid #395663;border-radius:6px;color:var(--foam);background:#132e3a;padding:9px 12px;min-height:39px}
+button,select,input[type=range],input[type=checkbox],summary{cursor:pointer}
+button{font:600 .87rem/1.2 system-ui,sans-serif}
+button:hover,select:hover{background:#1d4050;border-color:#6193a6}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+
+button.gold{background:var(--brass);color:#18232a;border-color:var(--brass)}
+#play{min-width:88px}
+button.gold:hover{background:#ffe2ac}
+#preset{min-width:185px}
+.panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,320px);gap:14px;align-items:stretch}
+.frame,.panel,details{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.frame,.panel{display:flex;flex-direction:column;min-width:0}
+.frame{background:#0b202d}
+.line,.bar,.tools,.readout{padding:12px 16px}
+figure{margin:0;position:relative;isolation:isolate;background:#0a1c27;flex-grow:1;display:flex;align-items:center}
+figure svg{display:block;width:100%;height:auto;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none}
+figure svg.moving{cursor:grabbing}
+svg .pin{cursor:grab}
+svg text{font:13px var(--mono);pointer-events:none}
+svg .tick{font-size:12px;fill:#85a3af}
+.line{border-bottom:1px solid var(--line);color:var(--muted)}
+.line strong{font-size:14px;font-weight:600;color:var(--foam)}
+.tabs{display:flex;gap:2px;background:var(--night);border-radius:6px;padding:3px}
+.tabs button{font:600 13px var(--mono);min-height:28px;padding:4px 10px;border:0;background:transparent;color:var(--muted)}
+.tabs [aria-pressed=true]{background:#26505c;color:var(--ice)}
+.tabs button:hover{color:var(--foam)}
+.keys{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:8px 16px 10px;background:#0a1c27}
+.keys span,.check{display:inline-flex;gap:8px;align-items:center}
+.keys span::before{display:block;content:"";width:10px;height:10px;flex-shrink:0;border-radius:50%;background:var(--brass)}
+.keys .ghost::before{background:transparent;border:1.5px solid var(--ice)}
+.keys .error::before{height:0;border-radius:0;width:13px;border-top:2px dashed var(--pink)}
+.bar{border-top:1px solid var(--line);gap:12px}
+.bar .buttons{gap:6px}
+.step{display:flex;align-items:center;flex:1;min-width:170px;gap:11px}
+input[type=range]{width:100%;min-width:80px;margin:0;height:36px}
+output{white-space:nowrap;color:var(--brass);font-size:13px}
+.tools{gap:16px;padding-top:0;color:#c1d3db;font-size:.84rem}
+input[type=checkbox]{margin:0;width:16px;height:16px;accent-color:var(--ice)}
+.panel{padding:20px;gap:13px;background:linear-gradient(153deg,#102c39,#0a202b)}
+#labelMode{color:var(--ice)}
+.readout{border:1px solid #37616a;background:#0a1e28;border-radius:8px}
+.mini,.label,dt{font-size:11px;color:var(--muted)}
+.metric{font:500 clamp(1.7rem,2.4vw,2rem)/1.35 var(--mono);letter-spacing:-.03em;color:var(--brass)}
+.num{font-size:12px}
+#level{max-width:100%;color:var(--ice);white-space:normal}
+dl{margin:0}
+.row{border-bottom:1px solid var(--line);justify-content:space-between;gap:5px;padding:.43rem 0}
+dt{flex-shrink:0}
+dd{margin:0;font:13px var(--mono);text-align:right;color:var(--foam);overflow-wrap:anywhere}
+#hint,.copy{color:#c2d3d6;font-size:14px;line-height:1.48}
+#hint{margin-top:auto;min-height:3em}
+.status{padding:.5rem .65rem;border-radius:5px;background:#183541;color:#c4ddd9}
+#edit,.advanced{margin-top:14px}
+summary{padding:12px 16px;font-size:14px;color:var(--foam);font-weight:550}
+summary:hover{background:#173542}
+.inner{padding:0 16px 16px}
+#edit input{width:105px;font:14px var(--mono)}
+#edit select{width:74px}
+.field{display:flex;flex-direction:column;gap:4px}
+.fields{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+textarea{width:100%;font:13px/1.45 var(--mono);resize:vertical;display:block;margin:12px 0}
+.footnote{margin:12px 0 0;color:var(--muted);font-size:13px;max-width:90ch}
+.advanced{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#table,#waves{max-height:19rem;overflow:auto;margin-top:.6rem}
+table{border-collapse:collapse;width:100%;font:12px var(--mono)}
+th,td{padding:.4rem .5rem;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--ice);position:sticky;top:0;background:var(--panel)}
+th:first-child,td:first-child{text-align:left}
+.paper{font:1.07rem/1.55 Georgia,serif;color:#d0dddf;max-width:760px;margin:auto;padding:0 18px 18px}
+.paper h3{color:var(--brass);margin:1rem 0 .65rem}
+.paper p+p{margin-top:.75rem}
+.paper p:last-child{margin:1.2em 0;font:14px/1.5 system-ui,sans-serif;color:var(--muted)}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;margin-top:18px;padding-top:12px}
+a{color:var(--ice)}
+@media(max-width:960px){.panes{grid-template-columns:minmax(0,1fr) 275px}.panel{padding:14px}.bar{gap:8px}.step{flex-basis:100%}.keys{gap:10px}.line{padding:10px}.advanced{grid-template-columns:1fr}}
+@media(max-width:780px){.panes{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 18px}.panel dl{grid-area:1/2/4/3}.panel #hint,.panel .status{grid-column:1/-1}nav{margin-top:9px}.keys{justify-content:center}main{padding-top:16px}.step{flex-basis:130px}svg text{font-size:18px}svg .tick{font-size:16px}.line strong{font-size:.82rem}}
+@media(max-width:550px){.panel{display:flex}.mast{font-size:10px;gap:6px}.line,.keys{gap:6px 12px}.keys{font-size:11px}.step{flex-basis:100%}.bar .buttons{width:100%;justify-content:space-between}.fields{gap:8px}#edit input{width:76px}.tools{gap:12px;flex-wrap:wrap}.readout{padding:10px 13px}nav .buttons{width:100%}#preset{flex-grow:1}.line strong{font-size:.76rem}#hint{min-height:auto}.metric{font-size:1.5rem}.row{padding:.33rem 0}}
+
+</style>
+</head>
+<body>
+<main>
+<div class="mast"><span>Marginalia &nbsp; / &nbsp; The night watch</span><span>Flat reference &nbsp; · &nbsp; Marlow with Fixpoint</span></div>
+<nav aria-label="Lamp arrangements">
+<div><h1>The Last Light <i>on the Pier</i></h1>
+<p>Each lamp walks halfway to its neighbour. Watch the slowest wave emerge.</p></div>
+<div class="buttons"><label class="field"><span class="label">Starting lights</span><select id="preset"></select></label>
+<button id="clear" type="button" style="align-self:flex-end">Reset</button></div>
+</nav>
+<noscript><p>Enable JavaScript for the drawing. The proof opens below without it.</p></noscript>
+<section class="panes" aria-label="Projection and measurements">
+<div class="frame">
+<div class="line"><strong id="projection">Projection through the centre</strong>
+<div role="group" aria-label="Projection plane" class="tabs">
+<button type="button" data-view="01" id="xy" aria-pressed="true">XY</button>
+<button type="button" data-view="02" id="xz" aria-pressed="false">XZ</button>
+<button type="button" data-view="12" id="yz" aria-pressed="false">YZ</button>
+</div></div>
+<figure>
+<svg id="sea" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 445" aria-label="Centred lamp positions and their prediction. See the coordinate table below." role="img">
+<defs>
+<radialGradient id="water"><stop stop-color="#163947"/><stop offset="1" stop-color="#0a1c27"/></radialGradient>
+<radialGradient id="light"><stop stop-color="#ffda91" stop-opacity=".62"/><stop offset=".28" stop-color="#ffbf62" stop-opacity=".23"/><stop offset="1" stop-color="#ffbf62" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#6696a9" opacity=".25"/></pattern>
+</defs>
+<rect width="820" height="445" fill="url(#water)"/><rect width="820" height="445" fill="url(#dots)"/>
+<g id="drawing"></g>
+</svg>
+</figure>
+<div class="keys"><span>Midpoints</span><span class="ghost">Prediction from step 0</span><span class="error">Projected error</span></div>
+<div class="bar">
+<div class="buttons"><button type="button" class="gold" id="play">Play</button><button type="button" id="back" aria-label="Previous step">−1</button><button type="button" id="next" aria-label="Next step">+1</button><button type="button" id="start">Step 0</button></div>
+<div class="step"><input type="range" id="steps" aria-label="Number of midpoint steps" min="0" max="80" value="0" step="1"><output id="stepLabel" for="steps">0 / 80</output></div>
+</div>
+<div class="tools">
+<label class="check"><input type="checkbox" id="zoom" checked>Magnify</label>
+<label class="check"><input type="checkbox" id="fit">Fit frame</label>
+<label class="check"><input type="checkbox" id="predict" checked>Show prediction</label>
+<label class="check"><input type="checkbox" id="labels" checked>Numbers</label>
+</div>
+</div>
+<aside class="panel">
+<div>
+<span class="mini" id="labelMode">First visible wave</span>
+<h2 id="shape">Predicted figure</h2>
+</div>
+<div class="readout"><span class="mini">Largest 3D error</span><div class="metric" id="metric"></div><div class="num" id="level"></div></div>
+<dl>
+<div class="row"><dt>Mode k</dt><dd id="k"></dd></div>
+<div class="row"><dt>Factor</dt><dd id="factor"></dd></div>
+<div class="row"><dt>Scale</dt><dd id="scale"></dd></div>
+<div class="row"><dt>Centre</dt><dd id="centre"></dd></div>
+<div class="row"><dt>Vector A</dt><dd id="va"></dd></div>
+<div class="row"><dt>Vector B</dt><dd id="vb"></dd></div>
+</dl>
+<div class="status" id="phase"></div>
+<p id="hint"></p>
+</aside>
+</section>
+<p class="footnote">Drag a light at step 0, or edit its coordinates below. <b>Magnify</b> divides centred positions by the predicted decay. <b>Fit frame</b> adjusts only the camera. Switch projections to see motion out of the screen.</p>
+<details id="edit">
+<summary>Set a lamp or enter a complete starting loop</summary>
+<div class="inner">
+<div class="fields">
+<label class="field"><span class="label">Lamp</span><select id="lamp"></select></label>
+<label class="field"><span class="label">X</span><input type="number" id="px" step="any"></label>
+<label class="field"><span class="label">Y</span><input type="number" id="py" step="any"></label>
+<label class="field"><span class="label">Z</span><input type="number" id="pz" step="any"></label>
+<button type="button" id="place">Set lamp</button>
+</div>
+<label for="manual" class="copy">Starting coordinates in label order. Enter 3 to 64 triples as a JSON array of [x, y, z] rows. Each coordinate can range from −10,000 to 10,000.</label>
+<textarea id="manual" rows="3" spellcheck="false"></textarea>
+<div class="buttons"><button type="button" id="apply">Use these positions</button><button type="button" id="restore">Show current input</button><span id="message" role="status" class="num"></span></div>
+</div>
+</details>
+<div class="advanced">
+<details><summary>Inspect each lamp in 3D</summary><div class="inner">
+<p class="copy">The same label at this step, measured from the original centre. Magnify scales both columns. Each prediction uses the starting loop only.</p>
+<div id="table" tabindex="0" role="region" aria-label="Centred xyz coordinates"></div></div></details>
+<details><summary>Inspect the starting waves</summary><div class="inner">
+<p class="copy">For each frequency the size is the square root of the two squared vector lengths added together. A small numerical cutoff helps distinguish roundoff from a signal. It cannot certify an exact zero.</p>
+<div id="waves" tabindex="0" role="region" aria-label="Numerical spectrum"></div>
+<p id="tolerance" class="footnote"></p></div></details>
+</div>
+<details class="advancedProof" style="margin-top:14px"><summary>Why it flattens</summary>
+<div class="paper">
+<h3>Take one step together</h3>
+<p>Number the lamps 0 through n−1 around a closed loop, with n at least 3. They can start anywhere in space. Each lamp moves halfway to where the next lamp was. The last looks back to lamp 0. All use the same old positions.</p>
+<p>Every old position contributes half to each of two new ones. The centre C, the average of the starting positions, stays put. Without magnification all the lamps approach C. To see what shape lasts longest, move C to the origin and turn up the magnification as the loop shrinks.</p>
+<h3>Draw the shadow before the lamps move</h3>
+<p>Let vⱼ be lamp j’s starting position measured from C. For each whole number k with 1 ≤ k &lt; n/2, put θⱼ = 2πkj/n and form two vectors. Each sum runs over all n lamps.</p>
+<p>A(k) = (2/n) Σ vⱼ cos θⱼ</p>
+<p>B(k) = (2/n) Σ vⱼ sin θⱼ</p>
+<p>These vectors describe a wave that goes round k times. Use the smallest k for which at least one vector is nonzero. Call the two vectors A and B. A hand moving once round a unit circle draws the predicted curve in space by the rule</p>
+<p>E(u) = A cos u + B sin u.</p>
+<p>Two independent vectors give an ellipse in their plane, since this is a linear image of a circle. Equal lengths and a right angle give a circle. Parallel vectors, or one zero vector, give a segment. If there is no such k, all lamps coincide after at most one step.</p>
+<h3>Where to look on that curve</h3>
+<p>Set cₖ = cos(πk/n). After t steps, multiply every displacement from C by 1/cₖᵗ. Lamp j then approaches the moving prediction</p>
+<p>E(2πk(j + t/2)/n).</p>
+<p>This means the distance to that predicted point tends to zero. A fixed number of lamps gives samples of the curve. The straight ropes between them remain chords. Two steps advance the prediction by one label. Odd steps sample halfway along each angular step, so the two sets of predicted positions can differ.</p>
+<p>With independent vectors, g = gcd(n,k) gives n/g distinct positions at a time. The parameter winds k times around the ellipse in one trip through the labels. In particular, k = 1 gives a single circuit. If the first wave vanishes, the next surviving wave can give a star or several visits to each point.</p>
+<h3>Why the other waves fade</h3>
+<p>The initial displacements are the sum of the waves A(ℓ) cos(2πℓj/n) + B(ℓ) sin(2πℓj/n) for 1 ≤ ℓ &lt; n/2, plus an alternating term (−1)ʲD when n is even. In that case D = (1/n) Σ (−1)ʲvⱼ. This finite Fourier expansion follows by summing a geometric series. The sum of exp(2πimj/n) over j is n if n divides the integer m and zero otherwise. For a given lamp, summing all n frequencies therefore keeps just the contribution from that same lamp. Pairing opposite frequencies gives the two real sums above. The constant term is zero because we subtracted C.</p>
+<p>Averaging two cosines or two sines one angular step apart gives the same wave half a step ahead, multiplied by cos(πℓ/n). The alternating term disappears immediately. The remaining factors are positive and strictly decrease with ℓ. This proves collapse without magnification.</p>
+<p>After magnification the chosen wave has factor one. At every step t ≥ 1 the distance from any lamp to its prediction is at most the sum, over the higher frequencies ℓ &gt; k below n/2, of</p>
+<p>(‖A(ℓ)‖ + ‖B(ℓ)‖) (cos(πℓ/n) / cₖ)ᵗ.</p>
+<p>Every ratio is below one. An empty sum is zero. For four lamps this is exact after one step. The four midpoints form a parallelogram, possibly flattened to a segment or a point, even if the original loop was skew.</p>
+<p>A very small first wave can take a long time to show. Exact cancellation and a small numerical reading are different claims.</p>
+<p>Earlier work. Hao Zhang and Eugene Fiume, Shape Matching of 3-D Contours using Normalized Fourier Descriptors, §3.5, give the first-wave plane under this magnification. The calculation here follows the individual lamps and also covers a missing first wave.</p>
+</div></details>
+<footer><span>One step uses the previous frame for every lamp. Numbers use double precision.</span><a href="https://www.dgp.toronto.edu/~elf/.misc/zhang_fiume_smi02.pdf#page=5" rel="noreferrer">Zhang &amp; Fiume · §3.5</a></footer>
+</main>
+<script>
+"use strict";
+const tau=2*Math.PI;
+const axes=['x','y','z'];
+const zeros=()=>[0,0,0];
+const add=(a,b)=>a.map((x,i)=>x+b[i]);
+const sub=(a,b)=>a.map((x,i)=>x-b[i]);
+const mul=(a,s)=>a.map(x=>s*x);
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+const norm=v=>Math.hypot(...v);
+const area=(a,b)=>norm([a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]);
+const mean=p=>mul(p.reduce(add,zeros()),1/p.length);
+const shifted=p=>{const c=mean(p);return p.map(v=>sub(v,c))};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const wave=(a,b,u)=>add(mul(a,Math.cos(u)),mul(b,Math.sin(u)));
+const lengths=p=>p.map(norm);
+function readStart(points) {
+ const n=points.length, C=mean(points), p=shifted(points);
+ const extent=Math.max(0,...lengths(p));
+ const threshold=Math.max(1e-11*extent,Number.EPSILON*16*Math.max(0,...lengths(points)));
+ const modes=[];
+ for(let k=1;2*k<n;k++){
+   let a=zeros(), b=zeros();
+   for(let j=0;j<n;j++){
+     const phase=tau*j*k/n;
+     a=add(a,mul(p[j],Math.cos(phase)*2/n));
+     b=add(b,mul(p[j],Math.sin(phase)*2/n));
+   }
+   modes.push({k,a,b,c:Math.cos(Math.PI*k/n),size:Math.hypot(norm(a),norm(b))});
+ }
+ const lead=modes.find(m=>m.size>threshold);
+ const zig=n%2?zeros():mul(p.reduce((acc,v,i)=>i%2?sub(acc,v):add(acc,v),zeros()),1/n);
+ const rank=!lead?0:area(lead.a,lead.b)>1e-10*lead.size**2?2:1;
+ return {C,n,p,modes,lead,rank,extent,threshold,zig};
+}
+function orbit(start,t,zoom){
+ const {p,n,lead,modes,zig}=start;
+ let actual=p.map(v=>v.slice());
+ // One simultaneous midpoint step at a time. Recentring removes roundoff drift.
+ for(let s=0;s<t;s++){
+   const old=actual;
+   actual=shifted(old.map((v,j)=>mul(add(v,old[(j+1)%n]),.5)));
+ }
+ const scale=lead&&zoom?lead.c**(-t):1;
+ actual=actual.map(v=>mul(v,scale));
+ const amp=lead&&!zoom?lead.c**t:1;
+ const prediction=p.map((_,j)=>lead ? mul(wave(lead.a,lead.b,tau*lead.k*(j+t/2)/n),amp) : zeros());
+ const residuals=actual.map((v,j)=>norm(sub(v,prediction[j])));
+ // The displayed bound omits modes below the numerical threshold.
+ const bound=modes.filter(m=>lead&&m.k>lead.k&&m.size>start.threshold).reduce((bound,m)=>bound+(norm(m.a)+norm(m.b))*m.c**t*scale,t===0?norm(zig):0);
+ return {actual,prediction,amp,residuals,peak:Math.max(...residuals),scale,bound};
+}
+function drawBase(n,f){return Array.from({length:n},(_,j)=>f(tau*j/n,j))}
+const special12=()=>drawBase(12,(u,j)=>[[4,2,-2,-4,-2,2][j%6]+[1,0,-1,0][j%4],[0,2,2,0,-2,-2][j%6],[0,1,0,-1][j%4]]);
+const examples=[
+ {title:"Ragged pier",make:()=>[[7,1,2],[4,5,0],[0,2,4],[-4,5,-3],[-6,1,1],[-1,-4,2],[-4,-5,-4],[3,-2,3],[7,-4,-1],[3,0,-3]],hint:"Move a lamp at step zero. The outline predicts the final plane curve from the starting lights alone."},
+ {title:"Skew quartet",make:()=>[[3,0,2],[0,2,-2],[-3,0,2],[0,-2,-2]],hint:"At step one the four lamps lie in one plane. Advance one more step to see the other sample positions."},
+ {title:"A line",make:()=>drawBase(8,u=>[4*Math.cos(u),2*Math.cos(u)+2*Math.sin(2*u),-Math.cos(u)+2*Math.cos(3*u)]),hint:"One leading vector vanishes. The other sets the direction of a segment in space."},
+ {title:"Two turns",make:special12,hint:"These integer coordinates have only waves two and three. In the limit each position gets two labels."},
+ {title:"A star",make:()=>drawBase(9,u=>[4*Math.cos(2*u),3*Math.sin(2*u),2*Math.sin(3*u)]),hint:"Nine distinct samples. A step of two winds round twice. The odd and even sets of target positions agree here."},
+ {title:"Late arrival",make:()=>special12().map((p,j)=>add(p,mul([Math.cos(tau*j/12),Math.sin(tau*j/12),.6*Math.sin(tau*j/12)],.08))),hint:"A small first wave eventually outlasts the second. Use Fit to follow the change of scale."},
+ {title:"Zigzag",make:()=>drawBase(8,(_,i)=>add([2,1,3],mul([3,2,-1],i%2?1:-1))),hint:"The alternating part disappears in a single step. Every lamp lands at the original mean."},
+ {title:"One point",make:()=>drawBase(6,()=>[2,-1,3]),hint:"Every lamp starts at the same place. No magnification is selected."}
+];
+const $=id=>document.getElementById(id);
+const set=(id,value)=>{$(id).textContent=String(value)};
+const attr=(id,key,v)=>$(id).setAttribute(key,String(v));
+const show=(v,p=4)=>v===0?"0":(Math.abs(v)>=1e4||Math.abs(v)<.001?v.toExponential(2):String(Number(v.toFixed(p))));
+const vec=(a,p=3)=>a.map(x=>show(Math.abs(x)<1e-13&&p===3?0:x,p)).join("  ");
+const textTable=(heads,rows)=>"<table><thead><tr>"+heads.map(c=>"<th>"+c+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+row.map(s=>"<td>"+s+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+const screen=$("sea");
+const views=["xy","xz","yz"];
+let points=[],start,t=0,plane=[0,1],selection=0,custom=false,source=0;
+let drag=null,transform=null,playing=false,last=0,anim=0;
+function setStart(pts){
+ points=pts.map(v=>v.slice());
+ start=readStart(points);
+ t=0;
+ selection=Math.min(selection,points.length-1);
+ set("message","");
+}
+function position(j,v,scale,offset){
+ return [410+v[plane[0]]*scale+offset[0],222.5-v[plane[1]]*scale+offset[1]];
+}
+function redrawField(frame) {
+ const {n,extent,lead,rank}=start;
+ const showGhost=$("predict").checked;
+ const showLabels=$("labels").checked;
+ const fit=$("fit").checked;
+ const r=n>24?3.8:6.4;
+ const horizontal=plane[0],vertical=plane[1];
+ const halfSize=lead?plane.map(i=>Math.hypot(lead.a[i],lead.b[i])):[0,0];
+ let display=fit?frame.actual:start.p;
+ const amp=fit?frame.amp:1;
+ const limits=plane.map((axis,i)=>Math.max(1e-10, halfSize[i]*amp, ...display.map(v=>Math.abs(v[axis])),...frame.actual.map(v=>Math.abs(v[axis]))));
+ let scale=Math.min(346/limits[0],181/limits[1]);
+ if(!Number.isFinite(scale)||Math.max(...limits)<Math.max(1e-9,extent*1e-10))scale=1;
+ let offset=[0,0];
+ if(drag){
+   scale=drag.scale;
+   offset=[(start.C[horizontal]-drag.C[horizontal])*scale,-(start.C[vertical]-drag.C[vertical])*scale];
+ }
+ transform={scale,C:start.C.slice()};
+ const xy=v=>position(0,v,scale,offset);
+ const str=p=>p.map(x=>x.toFixed(3)).join(" ");
+ const point=p=>str(xy(p));
+ const [ox,oy]=xy(zeros());
+ const spacing=90/scale;
+ const decade=10**Math.floor(Math.log10(spacing));
+ const step=[1,2,5,10].find(x=>x*decade>=spacing)*decade;
+ let svg='<g fill="none" stroke="#6c93a2" stroke-width="1" stroke-opacity=".37"><path d="M20 '+oy+'H800M'+ox+' 21V424"/></g>';
+ const units=step*scale;
+ for(let i=-9;i<=9;i++){
+   const x=ox+units*i, y=oy-units*i;
+   if(i!==0&&x>=39&&x<=770&&oy>5&&oy<405){
+     svg+='<path d="M'+x+' '+(oy-4)+'v8" stroke="#557988"/><text class="tick" x="'+x+'" y="'+(oy+20)+'" text-anchor="middle">'+show(i*step,4)+'</text>';
+   }
+   if(i!==0&&y>30&&y<407&&ox>=48&&ox<791){
+     svg+='<path d="M'+(ox-4)+' '+y+'h8" stroke="#557988"/><text class="tick" x="'+(ox-11)+'" y="'+(y+4)+'" text-anchor="end">'+show(i*step,4)+'</text>';
+   }
+ }
+ svg+='<text x="798" y="'+(oy-7)+'" fill="#abd0da" text-anchor="end">'+axes[horizontal]+'</text><text x="'+(ox+10)+'" y="22" fill="#abd0da">'+axes[vertical]+'</text>';
+ const hull=frame.actual.map(point);
+ if(showGhost&&lead){
+   const path=Array.from({length:200},(_,i)=>point(mul(wave(lead.a,lead.b,tau*i/200),frame.amp)));
+   svg+='<path d="M'+path.join(" L")+' Z" fill="none" stroke="#64ded0" stroke-width="1.8" stroke-dasharray="5 5" opacity=".85"/>';
+ }
+ svg+='<path d="M'+hull.join(" L")+' Z" stroke="#fcc371" stroke-opacity=".84" stroke-width="1.9" fill="#ffd48b" fill-opacity=".04" fill-rule="evenodd" stroke-linejoin="round"/>';
+ if(showGhost){
+   for(let j=0;j<n;j++){
+     const aim=xy(frame.prediction[j]);
+     svg+='<path d="M'+hull[j]+' L'+str(aim)+'" stroke="#ff9d9a" stroke-width="1.5" stroke-dasharray="2 4" opacity=".85"/>';
+     svg+='<circle cx="'+aim[0]+'" cy="'+aim[1]+'" r="'+(r+4.3)+'" fill="none" stroke="#72f0dd" stroke-width="1.6"/>';
+   }
+ }
+ const groups=[];
+ for(let j=0;j<n;j++){
+   const [x,y]=xy(frame.actual[j]);
+   const prev=groups.find(z=>Math.hypot(z.x-x,z.y-y)<r*1.15);
+   if(prev)prev.indices.push(j);
+   else groups.push({x,y,indices:[j]});
+ }
+ for(const {x,y,indices} of groups) {
+   const focus=indices.includes(selection);
+   const pick=focus?selection:indices[0];
+   const idx=indices.length>4?indices[0]+" +"+(indices.length-1):indices.join(",");
+   const right=x<680,lower=y<62;
+   const labelY=lower?24:-14;
+   svg+='<g transform="translate('+str([x,y])+')">';
+   svg+='<circle r="'+(3.9*r)+'" fill="url(#light)"/><circle r="'+r+'" fill="#ffda98" stroke="#fff5c8" stroke-width="1.6"/>';
+   if(focus)svg+='<circle r="'+(r+8)+'" stroke="#f4d196" stroke-width="1.5" fill="none"/>';
+   if(showLabels)svg+='<text x="'+(right?12:-12)+'" y="'+labelY+'" text-anchor="'+(right?'start':'end')+'" fill="#ffdc9f" stroke="#0a1c27" stroke-width="3" paint-order="stroke">'+idx+'</text>';
+   svg+='<circle r="'+(n>24?9:15)+'" data-pin="'+pick+'" class="'+(t===0?"pin":"")+'" fill="transparent"><title>Location of lamp '+indices.join(", ")+'</title></circle></g>';
+ }
+ $("drawing").innerHTML=svg;
+ set("projection",axes[horizontal].toUpperCase()+" / "+axes[vertical].toUpperCase()+"     ·     "+n+" lamps");
+}
+function render(){
+ const frame=orbit(start,t,$("zoom").checked);
+ const {n,lead,rank}=start;
+ const a=lead?lead.a:zeros(),b=lead?lead.b:zeros();
+ const isCircle=rank===2&&Math.abs(norm(a)-norm(b))<lead.size*1e-10&&Math.abs(dot(a,b))<lead.size**2*1e-10;
+ redrawField(frame);
+ $("steps").value=String(t);
+ set("stepLabel",t+" / 80");
+ $("back").disabled=t===0;
+ $("next").disabled=t>=80;
+ $("play").disabled=!lead&&t>0;
+ $("zoom").disabled=!lead;
+ set("k",lead?lead.k:"none resolved");
+ set("factor",lead?show(lead.c,7):"none");
+ set("scale",show(frame.scale,4)+"×");
+ set("va",lead?vec(a):"none");
+ set("vb",lead?vec(b):"none");
+ set("centre",vec(start.C));
+ set("shape",rank===2?(isCircle?"A circle":"An ellipse"):rank===1?"A line segment":"A single point");
+ set("labelMode","Predicted figure in 3D");
+ set("metric",show(frame.peak,6));
+ const eScale=Math.max(1,start.extent*frame.scale);
+ const noise=frame.peak<2e-13*eScale;
+ const who=frame.residuals.indexOf(frame.peak);
+ set("level",frame.peak===0?"Exact at working precision":noise?"Near the roundoff scale":"Lamp "+who+" from its target");
+ let phase;
+ if(lead){
+   const d=gcd(n,lead.k);
+   const h=lead.k/d;
+   phase="Step "+t+" · "+(t%2?"half a label ahead":"whole label shift")+". ";
+   if(rank===2)phase+=n/d+" distinct targets. "+(h%2===0?"Odd and even sets agree.":"Odd and even sets alternate.");
+   else phase+="The projection onto a line can merge labels.";
+ }else phase=start.extent>start.threshold?"The alternating part disappears at step one.":"The centred starting loop is zero to working precision.";
+ if(frame.scale>1e10&&lead&&lead.k>1)phase="Large magnification can amplify roundoff or a discarded lower wave. Read earlier steps or turn off Magnify.";
+ set("phase",phase);
+ set("hint",custom?"Custom loop. The smallest resolved nonzero frequency sets the prediction. A nearly cancelled wave can emerge late.":examples[source].hint);
+ $("table").innerHTML=textTable(["j","Current xyz","Target xyz","3D error"],frame.actual.map((v,j)=>[j,vec(v,5),vec(frame.prediction[j],5),show(frame.residuals[j],5)]));
+ const bands=start.modes.map(m=>[m.k,show(m.size,6),show(m.c,7),m===lead?"Leading":m.size<=start.threshold?"Below cutoff":"Faster"]);
+ if(n%2===0)bands.push([n/2,show(norm(start.zig),5),"0","Alternating"]);
+ $("waves").innerHTML=textTable(["Wave","Size","Factor","Status"],bands);
+ set("tolerance","Cutoff "+start.threshold.toExponential(2)+". At this step the sum of the estimated contributions of the faster waves is bounded by "+show(frame.bound,6)+" before roundoff. Small discarded modes can grow under magnification.");
+}
+
+function option(value,label){
+ const item=document.createElement("option");
+ item.value=String(value);item.textContent=String(label);return item;
+}
+function fields(refresh=true){
+ $("lamp").value=String(selection);
+ for(let i=0;i<3;i++)$("p"+axes[i]).value=String(points[selection][i]);
+ if(refresh)$("manual").value=JSON.stringify(points);
+}
+function editList(){
+ $("lamp").replaceChildren();
+ for(let i=0;i<points.length;i++)$("lamp").appendChild(option(i,i));
+ fields();
+}
+function valid(pts){
+ return Array.isArray(pts)&&pts.length>=3&&pts.length<=64&&pts.every(p=>Array.isArray(p)&&p.length===3&&p.every(x=>typeof x==="number"&&Number.isFinite(x)&&Math.abs(x)<=10000));
+}
+function pause(){
+ playing=false;cancelAnimationFrame(anim);set("play","Play");attr("play","aria-pressed",false);
+}
+function pick(i){
+ pause();
+ custom=false;
+ source=i;
+ selection=0;
+ $("preset").value=String(i);
+ setStart(examples[source].make());
+ editList();render();
+}
+function advance(wanted){
+ pause();t=Math.max(0,Math.min(80,wanted));render();
+}
+function customStart(pts){
+ if(!valid(pts)){set("message","Use 3 to 64 rows of three finite numbers, each within ±10,000.");return}
+ pause();
+ custom=true;
+ $("preset").value="custom";
+ setStart(pts);editList();render();
+ set("message","Applied "+pts.length+" starting positions.");
+}
+function tick(now){
+ if(!playing)return;
+ if(now-last>=310){
+   last=now;t++;render();
+   if(t>=80||(!start.lead&&t>0)){pause();return}
+ }
+ anim=requestAnimationFrame(tick);
+}
+function play(){
+ if(playing){pause();return}
+ if(t>=80||(!start.lead&&t>=1)){t=0;render()}
+ playing=true;set("play","Pause");attr("play","aria-pressed",true);
+ last=performance.now();anim=requestAnimationFrame(tick);
+}
+function toggleView(id){
+ for(let k of views)attr(k,"aria-pressed",String(k===id));
+ plane=[axes.indexOf(id[0]),axes.indexOf(id[1])];render();
+}
+function localXY(e){
+ const p=screen.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+ return p.matrixTransform(screen.getScreenCTM().inverse());
+}
+screen.addEventListener("pointerdown",e=>{
+ const tag=e.target.closest("[data-pin]");
+ if(!tag||drag||e.button!==0)return;
+ pause();
+ selection=Number(tag.dataset.pin);fields(false);
+ if(t!==0){render();return}
+ e.preventDefault();screen.setPointerCapture(e.pointerId);
+ const p=localXY(e);
+ const {scale,C}=transform;
+ const v=points[selection];
+ drag={id:e.pointerId,C:C.slice(),scale,dx:p.x-(410+(v[plane[0]]-C[plane[0]])*scale),dy:p.y-(222.5-(v[plane[1]]-C[plane[1]])*scale)};
+ screen.classList.add("moving");render();
+});
+screen.addEventListener("pointermove",e=>{
+ if(!drag||drag.id!==e.pointerId)return;
+ const p=localXY(e);
+ let x=Math.max(20,Math.min(800,p.x-drag.dx)),y=Math.max(24,Math.min(421,p.y-drag.dy));
+ const next=points.map(v=>v.slice());
+ next[selection][plane[0]]=drag.C[plane[0]]+(x-410)/drag.scale;
+ next[selection][plane[1]]=drag.C[plane[1]]-(y-222.5)/drag.scale;
+ if(!valid(next))return;
+ custom=true;$("preset").value="custom";
+ setStart(next);fields();render();
+});
+function endDrag(e){
+ if(!drag||drag.id!==e.pointerId)return;
+ drag=null;screen.classList.remove("moving");
+ if(screen.hasPointerCapture(e.pointerId))screen.releasePointerCapture(e.pointerId);
+ render();
+}
+for(const event of ["pointerup","pointercancel","lostpointercapture"])screen.addEventListener(event,endDrag);
+$("place").addEventListener("click",()=>{
+ const pts=points.map(v=>v.slice());
+ const vals=axes.map(x=>$("p"+x).value);
+ if(vals.some(x=>!x.trim())){set("message","Fill all three coordinates first.");return}
+ pts[selection]=vals.map(Number);
+ customStart(pts);
+});
+$("apply").addEventListener("click",()=>{
+ try{
+   const data=JSON.parse($("manual").value);
+   customStart(Array.isArray(data)?data:data.points);
+ }catch(e){set("message","Expected a JSON array of coordinate triples.")}
+});
+$("restore").addEventListener("click",()=>{fields();set("message","Showing the current starting coordinates.")});
+$("lamp").addEventListener("change",()=>{selection=Number($("lamp").value);fields(false);render()});
+$("steps").addEventListener("input",()=>advance(Number($("steps").value)));
+$("play").addEventListener("click",play);
+$("back").addEventListener("click",()=>advance(t-1));
+$("next").addEventListener("click",()=>advance(t+1));
+$("start").addEventListener("click",()=>advance(0));
+for(const key of ["zoom","fit","predict","labels"])$(key).addEventListener("change",render);
+for(const view of views)$(view).addEventListener("click",()=>toggleView(view));
+examples.forEach((item,i)=>$("preset").appendChild(option(i,item.title)));
+const customOption=option("custom","Custom");customOption.disabled=true;$("preset").appendChild(customOption);
+$("preset").addEventListener("change",()=>{if($("preset").value!=="custom")pick(Number($("preset").value))});
+$("clear").addEventListener("click",()=>{
+ for(const id of ["predict","labels","zoom"])$(id).checked=true;
+ $("fit").checked=false;plane=[0,1];pick(source);toggleView("xy");
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)pause()});
+pick(0);
+</script>
+</body>
+</html>

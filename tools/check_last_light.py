@@ -157,7 +157,10 @@ def run(plant=None, quiet=False):
     # The largest distance of the magnified lamps from the plane of A and B. It does NOT fall by one fixed factor at
     # every step (Marlow's finding, row P2b): the lamps sample the second wave at other angles on odd steps than on
     # even ones. Between two steps of the SAME parity the lamps sit at the same angles, one place on, and there the
-    # fall is cos(2 pi/n)/cos(pi/n) a step, as long as the second wave has a part off the plane. The first step t1 is
+    # fall APPROACHES cos(2 pi/n)/cos(pi/n) a step, as long as the second wave has a part off the plane. It is a
+    # late-time rate, not an exact one (Lattice's example: eight lamps, z = cos(pi j/2) + cos(3 pi j/4); magnified,
+    # the largest height at every even t is q2^t + q3^t with qk = cos(pi k/8)/cos(pi/8), so the two-step factor is
+    # below q2^2 at every finite step and tends to it). What is measured here is that rate at late steps. The first step t1 is
     # late enough that the third wave is under a millionth of the second; the last step t2 early enough that the
     # distance is still a billion times the rounding of this comparison.
     ok = True; lines = []; precision = 0.0
@@ -182,7 +185,7 @@ def run(plant=None, quiet=False):
         precision = max(precision, abs(rate / want - 1))
         lines.append("%d: steps %d to %d" % (n, t1, t2))
     ok = ok and precision < 1e-5
-    row("P2", ok, "between two steps of the same parity the largest distance of the magnified lamps from the plane of A and B falls by cos(2pi/n)/cos(pi/n) a step, and lies under the bound: every n from 5 to 24, one tangle each; largest difference between the measured and the stated rate %.1e of the rate (accepted: up to 1e-05); n and the two steps: %s" % (precision, "; ".join(lines)))
+    row("P2", ok, "at late steps of the same parity the largest distance of the magnified lamps from the plane of A and B falls by cos(2pi/n)/cos(pi/n) a step, to the tolerance stated (a rate that is approached, not an exact one), and lies under the bound: every n from 5 to 24, one tangle each; largest difference between the measured and the stated rate %.1e of the rate (accepted: up to 1e-05); n and the two steps: %s" % (precision, "; ".join(lines)))
     FACTS["P2 precision"] = precision
 
     # Marlow's example that the fall is not step for step: 8 lamps, a first wave in the plane z = 0, and the second
@@ -256,7 +259,10 @@ def table_cells(text):
 
 
 def table_faults(cells, facts):
-    """Row X2. Every number in the page's table of checks is held to what this run measured. A COUNT must be equal.
+    """Row X2. THESE numbers of the page are held to what this run measured, and no others: the counts of rows E1, E3, E4
+    and P1, the largest differences of rows P2, P2b and P4, the 50 steps of row P4, and the decimal places and the
+    steps of the sentence above the table. (It said "every number" until Lattice showed that 41 triangles in row E2,
+    13 steps in row P2b or 99 steps in that sentence would have passed.) A COUNT must be equal.
     A stated LARGEST DIFFERENCE is an upper bound: it must not lie below the measured one (the table said 'at most 1
     part in 10^8' where the program measured 1.006: found on 29 December 2026 by reading the two side by side), and it
     must not lie more than `slack` times above it (a bound that says nothing is no statement either)."""
@@ -285,6 +291,7 @@ def table_faults(cells, facts):
     places = WORDS.get(m.group(1)) if m else None
     if places is None: bad.append("prose: the sentence on how far moving the waves and moving the lamps agree is not there, or its number is not a word this program knows")
     elif not (10.0 ** -places >= facts["P4 worst"] > 10.0 ** -(places + 1)): bad.append("prose: 'agree to %s decimal places' does not fit the measured %.3g" % (m.group(1), facts["P4 worst"]))
+    if m and int(m.group(2)) != 50: bad.append("prose: the sentence says %s steps where row P4 ran 50" % m.group(2))
     return bad
 
 
@@ -352,7 +359,7 @@ def main(argv):
         print("%-4s %-4s %s" % ("X1", "ok" if same else "FAIL", "the three starts and their numbers inside the page are the ones this program computes"))
         cells = table_cells(text); faults = table_faults(cells, FACTS)
         rows.append(not faults)
-        print("%-4s %-4s %s" % ("X2", "ok" if not faults else "FAIL", "every number in the page's table of checks is the one this run measured (a count is equal; a stated largest difference is not below the measured one and close to it)" + ("" if not faults else ": " + "; ".join(faults))))
+        print("%-4s %-4s %s" % ("X2", "ok" if not faults else "FAIL", "the page's counts of rows E1, E3, E4 and P1, its largest differences of rows P2, P2b and P4, the 50 steps of row P4 and the places and steps of the sentence above the table are the ones this run measured (a count is equal; a stated largest difference is not below the measured one and close to it); the table's other numbers are not compared" + ("" if not faults else ": " + "; ".join(faults))))
         # the comparison is itself tried: a count changed by one and a bound cut in half must both be found
         one = dict(cells); one["P1"] = re.sub(r"[\d,]+ comparisons", "%d comparisons" % (FACTS["P1 comparisons"] + 1), one.get("P1", ""))
         two = dict(cells); two["P4"] = re.sub(r"([\d.]+) x 10\^-(\d+)", lambda m: "%.2g x 10^-%s" % (float(m.group(1)) / 2, m.group(2)), two.get("P4", ""))
