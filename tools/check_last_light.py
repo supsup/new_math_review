@@ -160,8 +160,9 @@ def run(plant=None, quiet=False):
     # fall APPROACHES cos(2 pi/n)/cos(pi/n) a step, as long as the second wave has a part off the plane. It is a
     # late-time rate, not an exact one (Lattice's example: eight lamps, z = cos(pi j/2) + cos(3 pi j/4); magnified,
     # the largest height at every even t is q2^t + q3^t with qk = cos(pi k/8)/cos(pi/8), so the two-step factor is
-    # below q2^2 at every finite step and tends to it). What is measured here is that rate at late steps. The first step t1 is
-    # late enough that the third wave is under a millionth of the second; the last step t2 early enough that the
+    # below q2^2 on every even-to-even pair and tends to it; a third wave that lies in the plane changes nothing). What is measured here is that rate at late steps. The first step t1 is
+    # late enough that the third wave's factor raised to t1 is at most a millionth of the second's (the multipliers
+    # are compared, not the amplitudes of a start); the last step t2 early enough that the
     # distance is still a billion times the rounding of this comparison.
     ok = True; lines = []; precision = 0.0
     for n in range(5, 25):
