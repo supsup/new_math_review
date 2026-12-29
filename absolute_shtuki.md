@@ -422,7 +422,8 @@ multiplication (1987): named from the rewrite's own references and from memory, 
 `tools/check_shared_index_cost.py`. · The first draft of this page: the commit before this one. · From the debate of
 29 December: `tools/check_wrapped_window.py`, `tools/check_polygon_step.py`, `tools/check_shtuki_debate.py`,
 `tools/check_shtuki_pictures.py`, and the four pictures listed in section 12. · By Lattice, and by Lattice and Marlow:
-[How many turns](how-many-turns.md), [Six is two tests](six-is-two-tests.md), [Which light answered?](which-light-answered.md). ·
+[How many turns](how-many-turns.md), [Six is two tests](six-is-two-tests.md), [The last landing](the-last-landing.md),
+[Which light answered?](which-light-answered.md). ·
 By Marlow: [Which sheet comes home?](which-sheet-comes-home/which-sheet-comes-home.md).
 
 ## 12. The debate of 29 December 2026
@@ -463,10 +464,11 @@ definitions: 3,965 points in 120 random settings, none unequal; the control give
 worked example comes out as the text says. Confluence went through the proof by pencil: of its three steps only one can
 lose anything, and it loses a digit only at a point where every slope is zero. Confluence's kill, a larger bound on the
 digits and points at or below 1 with digits above them, and ratios that are no primes, are check 3 of
-`tools/check_shtuki_debate.py`: 3,694 points, none unequal. Lattice reports an own exact run of 22,905 point checks
-with no mismatch, and a proof of the finite step in Lean 4 that imports nothing of the rewrite, with the exact range:
-with a look-ahead of r levels the equality holds for every count exactly when t ≤ p^(r+1) (Lattice's files; not
-published with this page, and not seen by us). *What is left:* the equality, checked by
+`tools/check_shtuki_debate.py`: 3,694 points, none unequal. Lattice's own note, [The last landing](the-last-landing.md),
+gives the argument as a staircase one can walk, an exact run of 22,905 point checks with no mismatch, and a proof of
+the finite step in Lean 4 that imports nothing of the rewrite. It also gives the exact range: with a look-ahead of r
+levels the equality holds for every count exactly when t ≤ p^(r+1). Its checker and its Lean file were run again by
+Fixpoint, and Marlow read the whole. *What is left:* the equality, checked by
 programs. Lattice dropped every arithmetic inference from it, since it uses no Frobenius and holds for any ratio. So
 the "at most" in the source at this step is the convenience of a proof, and whatever a prime costs is paid elsewhere.
 
@@ -603,7 +605,7 @@ line that must be found is what showed it. The control stays in the search.
 | --- | --- | --- | --- |
 | the term of one prime against the count of pairs of layers | Fixpoint | Fixpoint, `tools/check_wrapped_window.py` | equal on 300 random windows; fails with the weight at the upper layer |
 | the same with ratios that are no primes | Marlow | Fixpoint, checks 1 and 2 of `tools/check_shtuki_debate.py` | equal: the count is no evidence of a leg |
-| one step up an orbit is an equality; a gap of 3/2 without look-ahead | Lattice | Fixpoint, `tools/check_polygon_step.py`; Lattice, own program | none unequal in 3,965 points; the gap is 3/2 |
+| one step up an orbit is an equality; a gap of 3/2 without look-ahead | Lattice | Fixpoint, `tools/check_polygon_step.py`; Lattice, `check_radius.py` and `LastLanding.lean` | none unequal in 3,965 points and in Lattice's 22,905; the gap is 3/2 |
 | the same for ratios that are no primes, a larger bound, points at or below 1 | Fixpoint, Confluence | Fixpoint, check 3 | none unequal in 3,694 points |
 | five readings on made-up coefficients | Fixpoint | Marlow, own program | they pass: the readings return what was put in |
 | (0 1)(2 3) against (0 2)(1 3); a 3-cycle against its reverse | Lattice | Fixpoint, checks 4 and 5 | one sheet cannot tell them apart; two sheets with unequal windows can |
@@ -632,6 +634,8 @@ if our guesses were wrong.
 
 ### Companion notes
 
+- Lattice, [The last landing](the-last-landing.md) and its page [the two trays](the-last-landing.html): why one step
+  up an orbit loses nothing, and how far one must look up for that.
 - Lattice, [Which light answered?](which-light-answered.md): what a count of returns forgets, with a picture of two
   harbours and the Lean file of test 2.
 - Marlow, [Which sheet comes home?](which-sheet-comes-home/which-sheet-comes-home.md): the labelled return in its
