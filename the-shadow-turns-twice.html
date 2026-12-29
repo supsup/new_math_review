@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The shadow turns twice · Eight lamps</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162e38;--paper:#f7f5ed;--teal:#006b62;--rust:#a13c17;--rule:#c1cabc;--muted:#475f62}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.45 system-ui,sans-serif}
+main{width:min(1080px,92vw);margin:auto;padding:24px 0 46px}
+header,footer,.key,.measure,.hoist,.inside{display:flex;justify-content:space-between;align-items:center;gap:.8rem}
+header,footer{font:600 .77rem/1.4 ui-monospace,monospace;letter-spacing:.075em;text-transform:uppercase}
+header{padding-bottom:12px;border-bottom:1.5px solid}
+header i{display:inline-block;vertical-align:middle;width:12px;height:12px;border-radius:50%;background:var(--teal);box-shadow:17px 0 var(--rust);margin-right:28px}
+a{color:var(--teal);text-underline-offset:3px}
+h1,h2,.value{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.04em;line-height:1.05}
+h1{font-size:clamp(2.35rem,5.9vw,4.65rem);margin:.35em 0 .15em}
+h2{font-size:clamp(1.65rem,3vw,2.15rem);margin:.65em 0 .35em}
+p{margin:.4em 0 .85em}
+.intro{max-width:57em;color:var(--muted)}
+fieldset{border:0;padding:0;margin:1.35em 0 0;min-width:0}
+legend,input{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
+.steps label{padding:11px 4px;border:1px solid #aab9af;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.6rem}
+.steps label:hover{background:#e5ece5}
+.steps b{font:600 .94rem ui-monospace,monospace}
+.steps span{font:1.12rem Georgia,serif}
+.steps span:first-letter{color:inherit}
+.steps .plus,.up{color:var(--teal)}.steps .minus,.down{color:var(--rust)}
+.frame{display:none}
+.inside{align-items:stretch;gap:0;background:#fffef9;border:1px solid #c1cabc;border-radius:10px;overflow:hidden}
+figure{margin:0;flex:1.48;min-width:0;display:flex;flex-direction:column;justify-content:center}
+svg{width:100%;display:block}
+.grid{stroke:#d4ded7;stroke-width:1;fill:none}
+.positive{fill:#62c7af}.negative{fill:#f49565}
+.wire{stroke:var(--ink);stroke-width:2.8;stroke-linejoin:round;fill:none}
+.arrows{fill:var(--ink)}
+.lamp{fill:white;stroke:var(--ink);stroke-width:3}.ring{stroke:var(--ink);stroke-width:2;fill:none}
+figcaption{font:500 .8rem/1.4 ui-monospace,monospace;text-align:center;color:var(--muted);padding:0 6px 14px}
+aside{flex:1;padding:clamp(20px,3vw,42px);border-left:1px solid var(--rule);display:flex;flex-direction:column;justify-content:center}
+.label,.measure,.key{font:600 .8rem/1.5 ui-monospace,monospace}
+.label{text-transform:uppercase;letter-spacing:.11em}
+.value{font-size:clamp(3.5rem,7vw,5.75rem);margin:6px 0 12px;white-space:nowrap}
+aside p{font-size:1rem}
+.track{background:#f49565;height:12px;margin:9px 0;border-radius:4px;overflow:hidden}
+.track span{background:#62c7af;height:100%;display:block;border-right:2px solid white}
+.measure strong{font-variant-numeric:tabular-nums}
+.key{margin-top:16px;padding-top:10px;border-top:1px solid var(--rule)}
+.key span{flex:1;text-align:center}
+small{font-size:.83rem;line-height:1.4;display:block;color:var(--muted)}
+details{margin:12px 0;padding:12px 0;border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;font-weight:600}
+summary:focus-visible,a:focus-visible{outline:3px solid var(--rust);outline-offset:4px}
+table{width:100%;border-collapse:collapse;font: .92rem/1.45 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;text-align:right;border-bottom:1px solid #dce0d9}
+th:first-child,td:first-child{text-align:left}
+.note{max-width:51em}
+footer{margin-top:32px;border-top:1px solid var(--rule);padding-top:15px;flex-wrap:wrap;color:var(--muted)}
+@media(max-width:760px){
+  .inside{display:block}
+  aside{border:0;border-top:1px solid var(--rule)}
+  .steps label{display:grid;gap:2px;text-align:center;padding:7px 1px}
+  .steps span{font-size:.92rem}.steps b{font-size:.78rem}
+  .steps{gap:3px}
+  header{font-size:.64rem}table{font-size:.76rem}th,td{padding:4px 2px}
+}
+@media print{.steps{display:none}.frame{display:block;break-inside:avoid}.inside{display:flex}.grid{stroke:#ddd}}
+
+#s0:checked~.steps label[for=s0]{background:var(--ink);border-color:var(--ink);color:white}
+#s0:checked~.steps label[for=s0] span{color:white}
+#s0:focus-visible~.steps label[for=s0]{outline:3px solid var(--rust);outline-offset:3px}
+#s0:checked~#stage0{display:block}
+#s1:checked~.steps label[for=s1]{background:var(--ink);border-color:var(--ink);color:white}
+#s1:checked~.steps label[for=s1] span{color:white}
+#s1:focus-visible~.steps label[for=s1]{outline:3px solid var(--rust);outline-offset:3px}
+#s1:checked~#stage1{display:block}
+#s2:checked~.steps label[for=s2]{background:var(--ink);border-color:var(--ink);color:white}
+#s2:checked~.steps label[for=s2] span{color:white}
+#s2:focus-visible~.steps label[for=s2]{outline:3px solid var(--rust);outline-offset:3px}
+#s2:checked~#stage2{display:block}
+#s3:checked~.steps label[for=s3]{background:var(--ink);border-color:var(--ink);color:white}
+#s3:checked~.steps label[for=s3] span{color:white}
+#s3:focus-visible~.steps label[for=s3]{outline:3px solid var(--rust);outline-offset:3px}
+#s3:checked~#stage3{display:block}
+#s4:checked~.steps label[for=s4]{background:var(--ink);border-color:var(--ink);color:white}
+#s4:checked~.steps label[for=s4] span{color:white}
+#s4:focus-visible~.steps label[for=s4]{outline:3px solid var(--rust);outline-offset:3px}
+#s4:checked~#stage4{display:block}
+#s5:checked~.steps label[for=s5]{background:var(--ink);border-color:var(--ink);color:white}
+#s5:checked~.steps label[for=s5] span{color:white}
+#s5:focus-visible~.steps label[for=s5]{outline:3px solid var(--rust);outline-offset:3px}
+#s5:checked~#stage5{display:block}</style></head>
+<body><main>
+<header><span><i aria-hidden="true"></i>The last light on the pier</span><span>Eight lamps</span></header>
+<h1>The shadow turns twice</h1>
+<p class="intro">Move each lamp halfway to the next, all at once. The loop crosses itself. Its signed area counts counterclockwise regions positively and clockwise regions negatively. Watch which colour wins.</p>
+<fieldset><legend>Select a step and its signed area</legend>
+<input type="radio" name="step" id="s0" aria-label="Step 0, signed area +8" aria-controls="stage0" checked><input type="radio" name="step" id="s1" aria-label="Step 1, signed area −2" aria-controls="stage1"><input type="radio" name="step" id="s2" aria-label="Step 2, signed area +0.5" aria-controls="stage2"><input type="radio" name="step" id="s3" aria-label="Step 3, signed area +2.5" aria-controls="stage3"><input type="radio" name="step" id="s4" aria-label="Step 4, signed area +3.3125" aria-controls="stage4"><input type="radio" name="step" id="s5" aria-label="Step 5, signed area +3.4375" aria-controls="stage5">
+<p class="label">Choose a step &nbsp; · &nbsp; Tap or use the arrow keys</p>
+<div class="steps"><label for="s0"><b>0</b><span class="plus">+8</span></label><label for="s1"><b>1</b><span class="minus">−2</span></label><label for="s2"><b>2</b><span class="plus">+0.5</span></label><label for="s3"><b>3</b><span class="plus">+2.5</span></label><label for="s4"><b>4</b><span class="plus">+3.3125</span></label><label for="s5"><b>5</b><span class="plus">+3.4375</span></label></div>
+<section class="frame" id="stage0" aria-label="At step 0">
+<div class="inside"><figure><svg role="img" viewBox="0 0 640 534" aria-labelledby="title0 desc0"><title id="title0">Step 0 of the eight-lamp loop</title><desc id="desc0">The ring marks lamp zero. Travel along the arrows. The coordinates and signed contributions follow below.</desc><path d="M55.188 16v502M16 487.000h608M110.938 16v502M16 431.250h608M166.688 16v502M16 375.500h608M222.438 16v502M16 319.750h608M278.188 16v502M16 264.000h608M333.938 16v502M16 208.250h608M389.688 16v502M16 152.500h608M445.438 16v502M16 96.750h608M501.188 16v502M16 41.000h608M556.938 16v502M612.688 16v502" class="grid"/><path d="M138.8125,236.1250L166.6875,347.6250L166.6875,238.2692L138.8125,236.1250ZM166.6875,347.6250L194.5625,303.8214L194.5625,240.4135L166.6875,238.2692ZM194.5625,487.0000L233.0300,426.5511L233.0300,384.4200L194.5625,487.0000ZM194.5625,303.8214L233.0300,243.3725L233.0300,243.3725L194.5625,240.4135ZM233.0300,426.5511L278.1875,355.5893L278.1875,264.0000L233.0300,384.4200ZM278.1875,355.5893L284.4398,345.7642L284.4398,247.3271L278.1875,264.0000ZM284.4398,345.7642L344.1583,251.9208L344.1583,251.9208L284.4398,247.3271ZM408.8174,256.8946L417.5625,291.8750L417.5625,257.5673L408.8174,256.8946ZM417.5625,291.8750L501.1875,264.0000L501.1875,264.0000L417.5625,257.5673Z" class="positive"/><path d="M233.0300,243.3725L278.1875,246.8462L278.1875,172.4107L233.0300,243.3725ZM278.1875,246.8462L284.4398,247.3271L284.4398,162.5856L278.1875,172.4107ZM284.4398,247.3271L344.1583,88.0778L344.1583,68.7423L284.4398,162.5856ZM344.1583,251.9208L361.8125,253.2788L361.8125,224.1786L344.1583,251.9208ZM344.1583,88.0778L361.8125,41.0000L361.8125,41.0000L344.1583,68.7423ZM361.8125,253.2788L389.6875,255.4231L389.6875,180.3750L361.8125,224.1786ZM389.6875,255.4231L408.8174,256.8946L408.8174,256.8946L389.6875,180.3750Z" class="negative"/><path class="wire" d="M501.1875,264.0000L138.8125,236.1250L166.6875,347.6250L361.8125,41.0000L278.1875,264.0000L194.5625,487.0000L389.6875,180.3750L417.5625,291.8750Z"/><path class="arrows" d="M369.0065,253.8322L384.4225,249.0004L383.5021,260.9650ZM155.7691,303.9513L146.3102,290.8544L157.9519,287.9439ZM274.9356,177.5208L271.9445,193.3970L261.8205,186.9545ZM307.6411,185.4570L307.2900,169.3053L318.5260,173.5188ZM242.4136,359.3970L242.0625,343.2453L253.2985,347.4588ZM302.8106,316.8958L299.8195,332.7720L289.6955,326.3295ZM403.2991,234.8213L393.8402,221.7244L405.4819,218.8139ZM454.5331,279.5515L442.2003,289.9870L438.4055,278.6028Z"/><circle class="ring" cx="501.1875" cy="264.0000" r="12"/><circle class="lamp" cx="501.1875" cy="264.0000" r="6"/><circle class="lamp" cx="138.8125" cy="236.1250" r="6"/><circle class="lamp" cx="166.6875" cy="347.6250" r="6"/><circle class="lamp" cx="361.8125" cy="41.0000" r="6"/><circle class="lamp" cx="278.1875" cy="264.0000" r="6"/><circle class="lamp" cx="194.5625" cy="487.0000" r="6"/><circle class="lamp" cx="389.6875" cy="180.3750" r="6"/><circle class="lamp" cx="417.5625" cy="291.8750" r="6"/></svg><figcaption>Ring at lamp 0 · Grid spacing 2 units</figcaption></figure>
+<aside><div class="label">Step 0 &nbsp; / &nbsp; Signed area</div>
+<div class="value up">+8</div>
+<p>Trace the arrows from the ring. The teal regions win by eight square units.</p>
+<div class="measure up"><span>+ Counterclockwise</span><strong>18.145</strong></div>
+<div class="track" aria-hidden="true"><span style="width:64.13920%"></span></div>
+<div class="measure down"><span>− Clockwise</span><strong>10.145</strong></div>
+<div class="key"><span class="up">↶ &nbsp;Teal</span><span class="down">↷ &nbsp;Orange</span></div>
+<small>Region areas are rounded to three decimals. The signed total is exact. The drawing fits the frame at each step.</small></aside></div>
+<details><summary>Check the arithmetic at step 0</summary>
+<p>Start at the ring and follow the arrows. Each row gives the starting coordinates of one edge. Multiply its x by the next y and subtract its y times the next x. Sum the last column and halve it.</p>
+<table><thead><tr><th scope="col">Edge</th><th scope="col">x</th><th scope="col">y</th><th scope="col">xy′ − yx′</th></tr></thead><tbody><tr><th scope="row">0 → 1</th><td>8</td><td>0</td><td>8</td></tr><tr><th scope="row">1 → 2</th><td>−5</td><td>1</td><td>19</td></tr><tr><th scope="row">2 → 3</th><td>−4</td><td>−3</td><td>−23</td></tr><tr><th scope="row">3 → 4</th><td>3</td><td>8</td><td>0</td></tr><tr><th scope="row">4 → 5</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">5 → 6</th><td>−3</td><td>−8</td><td>23</td></tr><tr><th scope="row">6 → 7</th><td>4</td><td>3</td><td>−19</td></tr><tr><th scope="row">7 → 0</th><td>5</td><td>−1</td><td>8</td></tr></tbody><tfoot><tr><th colspan="3" scope="row">Twice the area</th><td>16</td></tr></tfoot></table>
+<p>The exact teal area is 4950883/272850 and the exact orange area is 2768083/272850 square units. Their difference is +8.</p></details>
+</section><section class="frame" id="stage1" aria-label="At step 1">
+<div class="inside"><figure><svg role="img" viewBox="0 0 640 534" aria-labelledby="title1 desc1"><title id="title1">Step 1 of the eight-lamp loop</title><desc id="desc1">The ring marks lamp zero. Travel along the arrows. The coordinates and signed contributions follow below.</desc><path d="M81.818 16v502M16 454.545h608M177.091 16v502M16 359.273h608M272.364 16v502M16 264.000h608M367.636 16v502M16 168.727h608M462.909 16v502M16 73.455h608M558.182 16v502" class="grid"/><path d="M200.9091,454.5455L248.5455,418.8182L248.5455,327.5152L200.9091,454.5455ZM248.5455,418.8182L274.8276,399.1066L274.8276,257.4295L248.5455,327.5152ZM274.8276,399.1066L296.1818,383.0909L296.1818,252.0909L274.8276,257.4295ZM296.1818,383.0909L343.8182,341.4091L343.8182,240.1818L296.1818,252.0909ZM343.8182,341.4091L437.9831,259.0148L437.9831,259.0148L343.8182,240.1818Z" class="positive"/><path d="M58.0000,311.6364L200.9091,275.9091L200.9091,186.5909L58.0000,311.6364ZM200.9091,275.9091L248.5455,264.0000L248.5455,144.9091L200.9091,186.5909ZM248.5455,264.0000L274.8276,257.4295L274.8276,125.1975L248.5455,144.9091ZM274.8276,257.4295L296.1818,200.4848L296.1818,109.1818L274.8276,125.1975ZM296.1818,200.4848L343.8182,73.4545L343.8182,73.4545L296.1818,109.1818ZM437.9831,259.0148L486.7273,268.7636L486.7273,216.3636L437.9831,259.0148ZM486.7273,268.7636L582.0000,287.8182L582.0000,287.8182L486.7273,216.3636Z" class="negative"/><path class="wire" d="M343.8182,240.1818L58.0000,311.6364L248.5455,144.9091L343.8182,73.4545L200.9091,454.5455L296.1818,383.0909L486.7273,216.3636L582.0000,287.8182Z"/><path class="arrows" d="M183.6033,280.2355L196.7002,270.7767L199.6106,282.4184ZM165.7623,217.3444L158.4247,231.7374L150.5226,222.7065ZM306.2400,101.6382L297.8400,115.4382L290.6400,105.8382ZM257.7708,302.9142L257.4197,286.7626L268.6556,290.9760ZM258.6036,411.2745L250.2036,425.0745L243.0036,415.4745ZM403.9441,288.7989L396.6065,303.1919L388.7044,294.1610ZM532.9891,251.0600L517.3891,246.8600L524.5891,237.2600ZM468.3748,265.0931L484.2602,262.1514L481.9068,273.9184Z"/><circle class="ring" cx="343.8182" cy="240.1818" r="12"/><circle class="lamp" cx="343.8182" cy="240.1818" r="6"/><circle class="lamp" cx="58.0000" cy="311.6364" r="6"/><circle class="lamp" cx="248.5455" cy="144.9091" r="6"/><circle class="lamp" cx="343.8182" cy="73.4545" r="6"/><circle class="lamp" cx="200.9091" cy="454.5455" r="6"/><circle class="lamp" cx="296.1818" cy="383.0909" r="6"/><circle class="lamp" cx="486.7273" cy="216.3636" r="6"/><circle class="lamp" cx="582.0000" cy="287.8182" r="6"/></svg><figcaption>Ring at lamp 0 · Grid spacing 2 units</figcaption></figure>
+<aside><div class="label">Step 1 &nbsp; / &nbsp; Signed area</div>
+<div class="value down">−2</div>
+<p>All eight lamps moved to their midpoints. The orange regions now win by two. That is the first turn.</p>
+<div class="measure up"><span>+ Counterclockwise</span><strong>8.128</strong></div>
+<div class="track" aria-hidden="true"><span style="width:44.52253%"></span></div>
+<div class="measure down"><span>− Clockwise</span><strong>10.128</strong></div>
+<div class="key"><span class="up">↶ &nbsp;Teal</span><span class="down">↷ &nbsp;Orange</span></div>
+<small>Region areas are rounded to three decimals. The signed total is exact. The drawing fits the frame at each step.</small></aside></div>
+<details><summary>Check the arithmetic at step 1</summary>
+<p>Start at the ring and follow the arrows. Each row gives the starting coordinates of one edge. Multiply its x by the next y and subtract its y times the next x. Sum the last column and halve it.</p>
+<table><thead><tr><th scope="col">Edge</th><th scope="col">x</th><th scope="col">y</th><th scope="col">xy′ − yx′</th></tr></thead><tbody><tr><th scope="row">0 → 1</th><td>1.5</td><td>0.5</td><td>0.75</td></tr><tr><th scope="row">1 → 2</th><td>−4.5</td><td>−1</td><td>−11.75</td></tr><tr><th scope="row">2 → 3</th><td>−0.5</td><td>2.5</td><td>−5.75</td></tr><tr><th scope="row">3 → 4</th><td>1.5</td><td>4</td><td>0</td></tr><tr><th scope="row">4 → 5</th><td>−1.5</td><td>−4</td><td>5.75</td></tr><tr><th scope="row">5 → 6</th><td>0.5</td><td>−2.5</td><td>11.75</td></tr><tr><th scope="row">6 → 7</th><td>4.5</td><td>1</td><td>−8.75</td></tr><tr><th scope="row">7 → 0</th><td>6.5</td><td>−0.5</td><td>4</td></tr></tbody><tfoot><tr><th colspan="3" scope="row">Twice the area</th><td>−4</td></tr></tfoot></table>
+<p>The exact teal area is 10136/1247 and the exact orange area is 12630/1247 square units. Their difference is −2.</p></details>
+</section><section class="frame" id="stage2" aria-label="At step 2">
+<div class="inside"><figure><svg role="img" viewBox="0 0 640 534" aria-labelledby="title2 desc2"><title id="title2">Step 2 of the eight-lamp loop</title><desc id="desc2">The ring marks lamp zero. Travel along the arrows. The coordinates and signed contributions follow below.</desc><path d="M25.250 16v502M16 460.500h608M90.750 16v502M16 395.000h608M156.250 16v502M16 329.500h608M221.750 16v502M16 264.000h608M287.250 16v502M16 198.500h608M352.750 16v502M16 133.000h608M418.250 16v502M16 67.500h608M483.750 16v502M549.250 16v502M614.750 16v502" class="grid"/><path d="M189.0000,476.8750L219.9049,451.1209L219.9049,275.9930L189.0000,476.8750ZM219.9049,451.1209L221.7500,449.5833L221.7500,275.9091L219.9049,275.9930ZM221.7500,449.5833L254.5000,422.2917L254.5000,274.4205L221.7500,275.9091ZM254.5000,422.2917L385.5000,313.1250L385.5000,268.4659L254.5000,274.4205ZM385.5000,313.1250L483.7500,280.3750L483.7500,264.0000L385.5000,268.4659ZM483.7500,280.3750L582.0000,247.6250L582.0000,247.6250L483.7500,264.0000Z" class="positive"/><path d="M58.0000,214.8750L123.5000,280.3750L123.5000,160.2917L58.0000,214.8750ZM123.5000,280.3750L189.0000,277.3977L189.0000,105.7083L123.5000,160.2917ZM189.0000,277.3977L219.9049,275.9930L219.9049,79.9542L189.0000,105.7083ZM219.9049,275.9930L221.7500,264.0000L221.7500,78.4167L219.9049,79.9542ZM221.7500,264.0000L254.5000,51.1250L254.5000,51.1250L221.7500,78.4167Z" class="negative"/><path class="wire" d="M123.5000,280.3750L58.0000,214.8750L254.5000,51.1250L221.7500,264.0000L189.0000,476.8750L385.5000,313.1250L582.0000,247.6250L483.7500,264.0000Z"/><path class="arrows" d="M82.4210,239.2960L97.2703,245.6600L88.7850,254.1453ZM169.0590,122.3258L161.3768,136.5379L153.6946,127.3193ZM235.7740,172.8441L232.1246,157.1062L243.9851,158.9309ZM203.0240,385.7191L199.3746,369.9812L211.2351,371.8059ZM300.0590,384.3258L292.3768,398.5379L284.6946,389.3193ZM443.1631,293.9040L430.8303,304.3395L427.0355,292.9553ZM494.5225,262.2046L508.3320,253.8202L510.3048,265.6570ZM283.8268,273.0874L298.5389,266.4125L299.0838,278.4001Z"/><circle class="ring" cx="123.5000" cy="280.3750" r="12"/><circle class="lamp" cx="123.5000" cy="280.3750" r="6"/><circle class="lamp" cx="58.0000" cy="214.8750" r="6"/><circle class="lamp" cx="254.5000" cy="51.1250" r="6"/><circle class="lamp" cx="221.7500" cy="264.0000" r="6"/><circle class="lamp" cx="189.0000" cy="476.8750" r="6"/><circle class="lamp" cx="385.5000" cy="313.1250" r="6"/><circle class="lamp" cx="582.0000" cy="247.6250" r="6"/><circle class="lamp" cx="483.7500" cy="264.0000" r="6"/></svg><figcaption>Ring at lamp 0 · Grid spacing 1 unit</figcaption></figure>
+<aside><div class="label">Step 2 &nbsp; / &nbsp; Signed area</div>
+<div class="value up">+0.5</div>
+<p>Teal leads again by half a square. This second turn is the last one, even if the lamps keep moving forever.</p>
+<div class="measure up"><span>+ Counterclockwise</span><strong>5.759</strong></div>
+<div class="track" aria-hidden="true"><span style="width:52.26910%"></span></div>
+<div class="measure down"><span>− Clockwise</span><strong>5.259</strong></div>
+<div class="key"><span class="up">↶ &nbsp;Teal</span><span class="down">↷ &nbsp;Orange</span></div>
+<small>Region areas are rounded to three decimals. The signed total is exact. The drawing fits the frame at each step.</small></aside></div>
+<details><summary>Check the arithmetic at step 2</summary>
+<p>Start at the ring and follow the arrows. Each row gives the starting coordinates of one edge. Multiply its x by the next y and subtract its y times the next x. Sum the last column and halve it.</p>
+<table><thead><tr><th scope="col">Edge</th><th scope="col">x</th><th scope="col">y</th><th scope="col">xy′ − yx′</th></tr></thead><tbody><tr><th scope="row">0 → 1</th><td>−1.5</td><td>−0.25</td><td>−1.75</td></tr><tr><th scope="row">1 → 2</th><td>−2.5</td><td>0.75</td><td>−8.5</td></tr><tr><th scope="row">2 → 3</th><td>0.5</td><td>3.25</td><td>0</td></tr><tr><th scope="row">3 → 4</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">4 → 5</th><td>−0.5</td><td>−3.25</td><td>8.5</td></tr><tr><th scope="row">5 → 6</th><td>2.5</td><td>−0.75</td><td>4.75</td></tr><tr><th scope="row">6 → 7</th><td>5.5</td><td>0.25</td><td>−1</td></tr><tr><th scope="row">7 → 0</th><td>4</td><td>0</td><td>−1</td></tr></tbody><tfoot><tr><th colspan="3" scope="row">Twice the area</th><td>1</td></tr></tfoot></table>
+<p>The exact teal area is 3271/568 and the exact orange area is 2987/568 square units. Their difference is +0.5.</p></details>
+</section><section class="frame" id="stage3" aria-label="At step 3">
+<div class="inside"><figure><svg role="img" viewBox="0 0 640 534" aria-labelledby="title3 desc3"><title id="title3">Step 3 of the eight-lamp loop</title><desc id="desc3">The ring marks lamp zero. Travel along the arrows. The coordinates and signed contributions follow below.</desc><path d="M16 496.889h608M58.000 16v502M16 419.259h608M135.630 16v502M16 341.630h608M213.259 16v502M16 264.000h608M290.889 16v502M16 186.370h608M368.519 16v502M16 108.741h608M446.148 16v502M16 31.111h608M523.778 16v502M601.407 16v502" class="grid"/><path d="M193.8519,390.1481L213.4849,396.0381L213.4849,262.5332L193.8519,390.1481ZM213.4849,396.0381L232.6667,401.7926L232.6667,264.7464L213.4849,262.5332ZM232.6667,401.7926L290.8889,419.2593L290.8889,271.4644L232.6667,264.7464ZM290.8889,419.2593L310.2963,407.9383L310.2963,273.7037L290.8889,271.4644ZM310.2963,407.9383L523.7778,283.4074L523.7778,258.4550L310.2963,273.7037ZM523.7778,283.4074L582.0000,254.2963L582.0000,254.2963L523.7778,258.4550Z" class="positive"/><path d="M58.0000,244.5926L135.6296,253.5499L135.6296,108.7407L58.0000,244.5926ZM135.6296,253.5499L193.8519,260.2678L193.8519,126.2074L135.6296,108.7407ZM193.8519,260.2678L213.4849,262.5332L213.4849,132.0973L193.8519,126.2074ZM213.4849,262.5332L232.6667,137.8519L232.6667,137.8519L213.4849,132.0973Z" class="negative"/><path class="wire" d="M58.0000,244.5926L135.6296,108.7407L232.6667,137.8519L193.8519,390.1481L290.8889,419.2593L523.7778,283.4074L582.0000,254.2963L310.2963,273.7037Z"/><path class="arrows" d="M103.6090,164.7769L101.3763,180.7774L90.9574,174.8237ZM195.6797,126.7558L179.5882,128.1925L183.0364,116.6986ZM207.2330,303.1709L203.5836,287.4330L215.4441,289.2577ZM253.9019,408.1632L237.8104,409.5999L241.2586,398.1060ZM422.0940,342.7229L412.1606,355.4637L406.1141,345.0983ZM552.7876,268.9025L542.0545,280.9773L536.6879,270.2441ZM429.0199,265.2234L443.5543,258.1700L444.4093,270.1395ZM167.6386,257.2432L183.2275,253.0021L181.8520,264.9230Z"/><circle class="ring" cx="58.0000" cy="244.5926" r="12"/><circle class="lamp" cx="58.0000" cy="244.5926" r="6"/><circle class="lamp" cx="135.6296" cy="108.7407" r="6"/><circle class="lamp" cx="232.6667" cy="137.8519" r="6"/><circle class="lamp" cx="193.8519" cy="390.1481" r="6"/><circle class="lamp" cx="290.8889" cy="419.2593" r="6"/><circle class="lamp" cx="523.7778" cy="283.4074" r="6"/><circle class="lamp" cx="582.0000" cy="254.2963" r="6"/><circle class="lamp" cx="310.2963" cy="273.7037" r="6"/></svg><figcaption>Ring at lamp 0 · Grid spacing 1 unit</figcaption></figure>
+<aside><div class="label">Step 3 &nbsp; / &nbsp; Signed area</div>
+<div class="value up">+2.5</div>
+<p>Watch the two colours. Their difference has grown, even though every lamp stays inside the previous convex hull.</p>
+<div class="measure up"><span>+ Counterclockwise</span><strong>5.418</strong></div>
+<div class="track" aria-hidden="true"><span style="width:64.99433%"></span></div>
+<div class="measure down"><span>− Clockwise</span><strong>2.918</strong></div>
+<div class="key"><span class="up">↶ &nbsp;Teal</span><span class="down">↷ &nbsp;Orange</span></div>
+<small>Region areas are rounded to three decimals. The signed total is exact. The drawing fits the frame at each step.</small></aside></div>
+<details><summary>Check the arithmetic at step 3</summary>
+<p>Start at the ring and follow the arrows. Each row gives the starting coordinates of one edge. Multiply its x by the next y and subtract its y times the next x. Sum the last column and halve it.</p>
+<table><thead><tr><th scope="col">Edge</th><th scope="col">x</th><th scope="col">y</th><th scope="col">xy′ − yx′</th></tr></thead><tbody><tr><th scope="row">0 → 1</th><td>−2</td><td>0.25</td><td>−3.75</td></tr><tr><th scope="row">1 → 2</th><td>−1</td><td>2</td><td>−2.125</td></tr><tr><th scope="row">2 → 3</th><td>0.25</td><td>1.625</td><td>0</td></tr><tr><th scope="row">3 → 4</th><td>−0.25</td><td>−1.625</td><td>2.125</td></tr><tr><th scope="row">4 → 5</th><td>1</td><td>−2</td><td>7.75</td></tr><tr><th scope="row">5 → 6</th><td>4</td><td>−0.25</td><td>1.6875</td></tr><tr><th scope="row">6 → 7</th><td>4.75</td><td>0.125</td><td>−0.75</td></tr><tr><th scope="row">7 → 0</th><td>1.25</td><td>−0.125</td><td>0.0625</td></tr></tbody><tfoot><tr><th colspan="3" scope="row">Twice the area</th><td>5</td></tr></tfoot></table>
+<p>The exact teal area is 14911/2752 and the exact orange area is 8031/2752 square units. Their difference is +2.5.</p></details>
+</section><section class="frame" id="stage4" aria-label="At step 4">
+<div class="inside"><figure><svg role="img" viewBox="0 0 640 534" aria-labelledby="title4 desc4"><title id="title4">Step 4 of the eight-lamp loop</title><desc id="desc4">The ring marks lamp zero. Travel along the arrows. The coordinates and signed contributions follow below.</desc><path d="M16 442.383h608M102.596 16v502M16 353.191h608M191.787 16v502M16 264.000h608M280.979 16v502M16 174.809h608M370.170 16v502M16 85.617h608M459.362 16v502M548.553 16v502" class="grid"/><path d="M190.7581,259.0259L191.7872,264.0000L191.7872,259.0449L190.7581,259.0259ZM191.7872,264.0000L225.2340,425.6596L225.2340,259.6643L191.7872,259.0449ZM225.2340,425.6596L414.7660,364.3404L414.7660,263.1742L225.2340,259.6643ZM414.7660,364.3404L459.3617,339.0695L459.3617,264.0000L414.7660,263.1742ZM459.3617,339.0695L582.0000,269.5745L582.0000,269.5745L459.3617,264.0000Z" class="positive"/><path d="M58.0000,163.6596L158.3404,258.4255L158.3404,102.3404L58.0000,163.6596ZM158.3404,258.4255L190.7581,259.0259L190.7581,259.0259L158.3404,102.3404Z" class="negative"/><path class="wire" d="M58.0000,163.6596L158.3404,102.3404L191.7872,264.0000L225.2340,425.6596L414.7660,364.3404L582.0000,269.5745L459.3617,264.0000L158.3404,258.4255Z"/><path class="arrows" d="M118.8600,126.4674L109.1894,139.4088L102.9320,129.1694ZM177.8907,196.8333L168.9760,183.3601L180.7272,180.9288ZM211.3375,358.4929L202.4228,345.0196L214.1740,342.5884ZM334.2490,390.3900L321.8242,400.7160L318.1304,389.2987ZM511.2302,309.6774L501.1379,322.2927L495.2218,311.8524ZM508.0110,266.2113L523.2680,260.8986L522.7231,272.8863ZM290.8220,260.8789L305.9305,255.1577L305.7083,267.1556ZM98.6169,202.0200L113.6418,207.9572L105.4023,216.6814Z"/><circle class="ring" cx="58.0000" cy="163.6596" r="12"/><circle class="lamp" cx="58.0000" cy="163.6596" r="6"/><circle class="lamp" cx="158.3404" cy="102.3404" r="6"/><circle class="lamp" cx="191.7872" cy="264.0000" r="6"/><circle class="lamp" cx="225.2340" cy="425.6596" r="6"/><circle class="lamp" cx="414.7660" cy="364.3404" r="6"/><circle class="lamp" cx="582.0000" cy="269.5745" r="6"/><circle class="lamp" cx="459.3617" cy="264.0000" r="6"/><circle class="lamp" cx="158.3404" cy="258.4255" r="6"/></svg><figcaption>Ring at lamp 0 · Grid spacing 1 unit</figcaption></figure>
+<aside><div class="label">Step 4 &nbsp; / &nbsp; Signed area</div>
+<div class="value up">+3.3125</div>
+<p>The clockwise lobe still counts. Its area is now under one and a half square units.</p>
+<div class="measure up"><span>+ Counterclockwise</span><strong>4.615</strong></div>
+<div class="track" aria-hidden="true"><span style="width:77.98993%"></span></div>
+<div class="measure down"><span>− Clockwise</span><strong>1.302</strong></div>
+<div class="key"><span class="up">↶ &nbsp;Teal</span><span class="down">↷ &nbsp;Orange</span></div>
+<small>Region areas are rounded to three decimals. The signed total is exact. The drawing fits the frame at each step.</small></aside></div>
+<details><summary>Check the arithmetic at step 4</summary>
+<p>Start at the ring and follow the arrows. Each row gives the starting coordinates of one edge. Multiply its x by the next y and subtract its y times the next x. Sum the last column and halve it.</p>
+<table><thead><tr><th scope="col">Edge</th><th scope="col">x</th><th scope="col">y</th><th scope="col">xy′ − yx′</th></tr></thead><tbody><tr><th scope="row">0 → 1</th><td>−1.5</td><td>1.125</td><td>−2.296875</td></tr><tr><th scope="row">1 → 2</th><td>−0.375</td><td>1.8125</td><td>0</td></tr><tr><th scope="row">2 → 3</th><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">3 → 4</th><td>0.375</td><td>−1.8125</td><td>4.109375</td></tr><tr><th scope="row">4 → 5</th><td>2.5</td><td>−1.125</td><td>4.765625</td></tr><tr><th scope="row">5 → 6</th><td>4.375</td><td>−0.0625</td><td>0.1875</td></tr><tr><th scope="row">6 → 7</th><td>3</td><td>0</td><td>0.1875</td></tr><tr><th scope="row">7 → 0</th><td>−0.375</td><td>0.0625</td><td>−0.328125</td></tr></tbody><tfoot><tr><th colspan="3" scope="row">Twice the area</th><td>6.625</td></tr></tfoot></table>
+<p>The exact teal area is 9599/2080 and the exact orange area is 2709/2080 square units. Their difference is +3.3125.</p></details>
+</section><section class="frame" id="stage5" aria-label="At step 5">
+<div class="inside"><figure><svg role="img" viewBox="0 0 640 534" aria-labelledby="title5 desc5"><title id="title5">Step 5 of the eight-lamp loop</title><desc id="desc5">The ring marks lamp zero. Travel along the arrows. The coordinates and signed contributions follow below.</desc><path d="M16 490.595h608M50.919 16v502M16 377.297h608M164.216 16v502M16 264.000h608M277.514 16v502M16 150.703h608M390.811 16v502M16 37.405h608M504.108 16v502M617.405 16v502" class="grid"/><path d="M155.3327,221.0629L185.4595,366.6757L185.4595,228.5946L155.3327,221.0629ZM185.4595,366.6757L312.9189,424.0324L312.9189,260.4595L185.4595,228.5946ZM312.9189,424.0324L327.0811,430.4054L327.0811,260.8321L312.9189,260.4595ZM327.0811,430.4054L553.6757,331.2703L553.6757,266.7952L327.0811,260.8321ZM553.6757,331.2703L582.0000,267.5405L582.0000,267.5405L553.6757,266.7952Z" class="positive"/><path d="M58.0000,196.7297L142.9730,217.9730L142.9730,161.3243L58.0000,97.5946ZM142.9730,217.9730L155.3327,221.0629L155.3327,221.0629L142.9730,161.3243Z" class="negative"/><path class="wire" d="M58.0000,97.5946L142.9730,161.3243L185.4595,366.6757L327.0811,430.4054L553.6757,331.2703L582.0000,267.5405L312.9189,260.4595L58.0000,196.7297Z"/><path class="arrows" d="M110.2357,136.7714L94.6357,132.5714L101.8357,122.9714ZM167.3143,278.9739L158.3996,265.5006L170.1507,263.0693ZM268.7262,404.1457L252.5852,403.4618L257.5096,392.5187ZM455.4216,374.2564L444.0842,385.7656L439.2744,374.7718ZM571.4931,291.1811L570.8839,307.3251L559.9181,302.4514ZM430.3901,263.5508L445.5428,257.9475L445.2271,269.9433ZM179.2774,227.0491L195.2847,224.8663L192.3743,236.5080ZM58.0000,135.1881L64.0000,150.1881L52.0000,150.1881Z"/><circle class="ring" cx="58.0000" cy="97.5946" r="12"/><circle class="lamp" cx="58.0000" cy="97.5946" r="6"/><circle class="lamp" cx="142.9730" cy="161.3243" r="6"/><circle class="lamp" cx="185.4595" cy="366.6757" r="6"/><circle class="lamp" cx="327.0811" cy="430.4054" r="6"/><circle class="lamp" cx="553.6757" cy="331.2703" r="6"/><circle class="lamp" cx="582.0000" cy="267.5405" r="6"/><circle class="lamp" cx="312.9189" cy="260.4595" r="6"/><circle class="lamp" cx="58.0000" cy="196.7297" r="6"/></svg><figcaption>Ring at lamp 0 · Grid spacing 1 unit</figcaption></figure>
+<aside><div class="label">Step 5 &nbsp; / &nbsp; Signed area</div>
+<div class="value up">+3.4375</div>
+<p>Both colours remain. The signed total will eventually approach zero from above.</p>
+<div class="measure up"><span>+ Counterclockwise</span><strong>3.980</strong></div>
+<div class="track" aria-hidden="true"><span style="width:87.99774%"></span></div>
+<div class="measure down"><span>− Clockwise</span><strong>0.543</strong></div>
+<div class="key"><span class="up">↶ &nbsp;Teal</span><span class="down">↷ &nbsp;Orange</span></div>
+<small>Region areas are rounded to three decimals. The signed total is exact. The drawing fits the frame at each step.</small></aside></div>
+<details><summary>Check the arithmetic at step 5</summary>
+<p>Start at the ring and follow the arrows. Each row gives the starting coordinates of one edge. Multiply its x by the next y and subtract its y times the next x. Sum the last column and halve it.</p>
+<table><thead><tr><th scope="col">Edge</th><th scope="col">x</th><th scope="col">y</th><th scope="col">xy′ − yx′</th></tr></thead><tbody><tr><th scope="row">0 → 1</th><td>−0.9375</td><td>1.46875</td><td>−0.57421875</td></tr><tr><th scope="row">1 → 2</th><td>−0.1875</td><td>0.90625</td><td>0</td></tr><tr><th scope="row">2 → 3</th><td>0.1875</td><td>−0.90625</td><td>1.02734375</td></tr><tr><th scope="row">3 → 4</th><td>1.4375</td><td>−1.46875</td><td>4.1953125</td></tr><tr><th scope="row">4 → 5</th><td>3.4375</td><td>−0.59375</td><td>2.08203125</td></tr><tr><th scope="row">5 → 6</th><td>3.6875</td><td>−0.03125</td><td>0.15625</td></tr><tr><th scope="row">6 → 7</th><td>1.3125</td><td>0.03125</td><td>0.80859375</td></tr><tr><th scope="row">7 → 0</th><td>−0.9375</td><td>0.59375</td><td>−0.8203125</td></tr></tbody><tfoot><tr><th colspan="3" scope="row">Twice the area</th><td>6.875</td></tr></tfoot></table>
+<p>The exact teal area is 14011/3520 and the exact orange area is 1911/3520 square units. Their difference is +3.4375.</p></details>
+</section>
+</fieldset>
+<div class="note">
+<h2>Why only twice?</h2>
+<p>The eight lamps have three pairs of circular waves. As the lamps move, each pair contributes a fixed number times a positive rate raised to the step number. Those three rates are distinct. Any alternating displacement vanishes from the area sum.</p>
+<details><summary>Count the changes of sign</summary>
+<p>The three rates are cos²(π/8), cos²(2π/8) and cos²(3π/8). Divide every area by the first rate raised to that step. Every sign stays the same and one term becomes constant. Take each value away from the next one. Only two rates remain in those differences.</p>
+<p>A sequence with just two positive rates can change sign at most once. Divide by one rate raised to the step again. What remains is a constant plus a monotone sequence.</p>
+<p>Suppose the original areas went positive, negative, positive, negative at any four increasing steps. After the first division the changes over those three intervals still go down, up, down. In each interval some single step must go the same way. That would force two sign changes in the differences. This also rules out the pattern starting negative, even with zeros in between.</p>
+<p>With n lamps the same argument gives at most ⌊(n−1)/2⌋ − 1 turns. The first three steps here attain the bound for eight lamps.</p></details>
+<details><summary>How the colours were measured</summary>
+<p>Take an upright ruler and slide it across a drawing. At each position, read from the bottom up. Add one where an arrow crosses to the right. Subtract one where an arrow crosses to the left. Between crossings the count tells you which colour belongs there.</p>
+<p>Each lamp and each intersection starts a new vertical slice. Inside a slice the gaps between edges vary linearly. Multiply each gap halfway across the slice by the slice width to measure that part exactly. In these six drawings the counts are always zero, +1 or −1.</p></details>
+</div>
+<footer><span>Marlow · Pencil companion</span><span>Six steps · Exact sums</span></footer>
+</main></body></html>
