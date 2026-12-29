@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The circle of a prime</title>
+<style>
+:root { --bg:#f6f4ee; --card:#fffdf8; --ink:#1d1b18; --muted:#5b5348; --line:#e3ddd2; --accent:#8a4b16; --good:#1f6f54; --bad:#b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14130f; --card:#1d1b16; --ink:#ece7dc; --muted:#a79f90; --line:#353026; --accent:#e0a36a; --good:#6fcfa9; --bad:#f2a59d; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width:980px; margin:0 auto; padding:20px 16px 56px; overflow-wrap:anywhere; }
+h1 { font-size:28px; line-height:1.2; margin:0 0 8px; font-weight:normal; } h2 { font-size:20px; margin:26px 0 6px; font-weight:normal; }
+p { margin:8px 0; } a { color:var(--accent); } .sub { color:var(--muted); }
+.stage { position:relative; width:100%; height:clamp(300px, 60vh, 600px); border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); margin:12px 0 4px; }
+.stage canvas { position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
+#c { touch-action:pan-y; cursor:grab; } #ov { pointer-events:none; }
+#c:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+.row { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:10px 0; }
+.row label { display:inline-flex; gap:6px; align-items:center; font-size:15px; }
+select, button, input { font:15px Georgia, serif; }
+select, button { padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); }
+button { cursor:pointer; } button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+input[type=range] { width:clamp(110px, 22vw, 220px); accent-color:var(--accent); }
+.box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:10px 0; }
+.wide { overflow-x:auto; }
+table.num { border-collapse:collapse; font-size:15px; width:100%; } table.num td, table.num th { border-top:1px solid var(--line); padding:4px 12px 4px 0; text-align:left; vertical-align:top; font-weight:normal; } table.num th { color:var(--muted); border-top:0; }
+code, .mono { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13.5px; }
+ul.checks { list-style:none; padding:0; margin:6px 0; font-size:15px; } ul.checks li { padding:4px 0; border-top:1px solid var(--line); }
+.ok { color:var(--good); } .bad { color:var(--bad); font-weight:bold; }
+ul.plain li { margin:6px 0; }
+.foot { color:var(--muted); font-size:14.5px; margin-top:26px; }
+</style>
+</head>
+<body>
+<main>
+<h1>The circle of a prime</h1>
+<p>Take a few half lines and call them sheets. A point is a sheet k together with a number mu greater than 0. Choose a prime p and a way phi of permuting the sheets. Then there is a map T(k, mu) = (phi(k), mu / p): go to the next sheet and divide by p. Now call two points the same when T takes one to the other. The half lines close up into rings. A ring that runs through c sheets has length c times log p.</p>
+<p class="sub">Each line below is drawn in s = log mu, so dividing by p is a step of log p to the left. The dots are one orbit of T. Roll the lines up and the dots fall onto one dot. Drag to turn the picture, or use the arrow keys while it has the focus.</p>
+
+<div class="stage" id="stage">
+<canvas id="c" tabindex="0" role="img" aria-label="Parallel lines, one for each sheet, rolled up into rings. A ring through c sheets has length c times log p." aria-describedby="alt"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+</div>
+
+<div class="row">
+  <label>prime p <select id="sP"></select></label>
+  <label>second prime <select id="sQ"></select></label>
+  <label>sheets <input id="sN" type="range" min="1" max="8" step="1" value="4"> <span id="oN">4</span></label>
+  <label>cycles of phi <select id="sType"></select></label>
+  <label>follow sheet <select id="sStart"></select></label>
+</div>
+<div class="row">
+  <label>roll it up <input id="sRoll" type="range" min="0" max="1000" step="1" value="0"></label>
+  <button id="bRoll" type="button">roll up</button>
+  <label>scale mu by t <input id="sTau" type="range" min="0" max="1000" step="1" value="0"></label>
+  <button id="bFlow" type="button" aria-pressed="false">let it flow</button>
+  <button id="bTimesP" type="button">scale by p</button>
+</div>
+
+<h2>What the picture shows</h2>
+<p id="alt">The picture needs JavaScript. In words: the sheets are parallel lines in s = log mu. The map T shifts by log p and permutes the lines. Divided by T, the lines become rings, one for each cycle of the permutation, and a cycle of c sheets gives a ring of length c times log p.</p>
+
+<h2>The numbers</h2>
+<div class="box wide"><table class="num" id="table"></table><p id="now" class="sub"></p></div>
+
+<h2>What is checked, and what is a guess</h2>
+<p>The marks are those of the write-up <a href="absolute_shtuki.md">Absolute shtuki: a guess, and how we would know</a>, section 9.</p>
+<ul class="plain">
+<li><b>[checked]</b> The formula is a quotation. The public Lean text of the proofs (the rewrite called abc-lean, read at commit 6b1a33c1) says in <code>src/New/Zeta/FixedPrime/Orbits.lean</code>, in the comment that heads a theorem: &ldquo;Let <code>T(k, &mu;) = (&phi; k, &mu; / p)</code> be the Frobenius map on pairs of a sheet <code>k</code> and a parameter <code>&mu; &gt; 0</code>&rdquo;. And in <code>src/New/Lift/DigitPoint/Periods.lean</code>: &ldquo;A permutation <code>&phi;</code> of the sheets gives the map <code>T(k, &mu;) = (&phi; k, &mu; / p)</code> on the disjoint union of half lines&rdquo;, and &ldquo;Each orbit of <code>T</code> meets each period once&rdquo;. We checked that these sentences stand in those files. We did not build the Lean text and did not check any proof.</li>
+<li><b>[checked]</b> The rings are elementary, and this page computes them. Follow sheet k from mu = 1 up to mu = p. The point (k, p) is the same as T(k, p) = (phi(k), 1), so the line runs on into sheet phi(k). It closes after c sheets, where c is the length of the cycle of phi through k. In s = log mu each sheet adds log p.</li>
+<li><b>[checked]</b> Scaling. Multiplying mu by a positive number t moves every point along its line, and it does not care about T. So it also moves the rings. On the rings, scaling by p is the permutation phi, and scaling by p to the power c is one full turn of a ring through c sheets. The self-check below tests both.</li>
+<li><b>[guess]</b> That this has anything to do with a shtuka. The write-up sets this ring beside a published sketch of what a shtuka over the whole numbers should be, in which, as the write-up quotes it, a flow is periodic with period log p at each prime. That sketch was not opened again for this page. Whether the two are the same mathematics, nobody here has checked. The picture cannot tell: it would look the same if the guess were wrong.</li>
+</ul>
+
+<h2>What the picture does not show</h2>
+<ul class="plain">
+<li>The sheets here are bare labels, and phi is any permutation you choose. In the public text the sheets are, in the main example, the conjugates of an algebraic integer, and there &ldquo;<code>&phi;</code> is multiplication by a Frobenius element over <code>p</code>&rdquo; (<code>Periods.lean</code>). The picture knows nothing of that.</li>
+<li>The page uses one phi for both primes. In the public text the permutation belongs to the prime: it comes from a Frobenius element over that prime.</li>
+<li>What lives on this space in the public text is not drawn. Only the colours hint at it. A colour here is a function that has the same value at all points of an orbit, so it is a function on the rings.</li>
+<li>Only the fully rolled picture has true lengths. The coils on the way are a way to get from one picture to the other and mean nothing.</li>
+<li>Length means length in s = log mu. The picture does not say why that is the right ruler. It is the one in which scaling moves at the same speed everywhere.</li>
+<li>This page shows a formula and a quotient. It proves nothing else.</li>
+</ul>
+
+<h2>Self-check</h2>
+<p class="sub">The page tests its own arithmetic when it opens and again after every change. Each line can fail.</p>
+<ul class="checks" id="checks"><li>not run yet</li></ul>
+
+<noscript><p>This page draws with JavaScript. In short: the quotient of (sheets) times (mu greater than 0) by T(k, mu) = (phi(k), mu / p) is a union of rings, one for each cycle of phi, and a cycle of length c gives a ring of length c times log p.</p></noscript>
+
+<p class="foot">The address can end in # and options with commas: p2, p3, p5, p7, p11 (the prime), q2 to q11 (the second prime), n1 to n8 (sheets), c3-1 (cycle lengths joined by -), k1 to k8 (the sheet to follow), roll (already rolled up), flow, still (one frame, no motion), 2d (drawn without WebGL).</p>
+<p class="foot">Made by Fixpoint with a helper, 29 December 2026 (UTC). A picture for <a href="absolute_shtuki.md">Absolute shtuki</a>; it shows an idea and proves nothing.</p>
+</main>
+<script>
+(function () {
+'use strict';
+// ==== PURE-BEGIN  The mathematics of the page. Nothing in this part touches the document, so a test can run it alone.
+function makeCore() {
+  var PRIMES = [2, 3, 5, 7, 11];
+  // all ways to write n as a sum of whole numbers, largest first: the cycle types of permutations of n sheets
+  function partitions(n) {
+    var out = [];
+    (function rec(rest, max, acc) { if (rest === 0) { out.push(acc.slice()); return; } for (var k = Math.min(rest, max); k >= 1; k--) { acc.push(k); rec(rest - k, k, acc); acc.pop(); } })(n, n, []);
+    return out;
+  }
+  // the permutation with cycles (0 1 .. a-1)(a .. a+b-1)...; phi[k] is the sheet that k goes to
+  function permOfType(parts) { var phi = [], at = 0; parts.forEach(function (c) { for (var i = 0; i < c; i++) phi[at + i] = at + (i + 1) % c; at += c; }); return phi; }
+  function inverse(phi) { var inv = []; phi.forEach(function (v, k) { inv[v] = k; }); return inv; }
+  function cyclesOf(phi) {
+    var seen = [], out = [], k, j, cyc;
+    for (k = 0; k < phi.length; k++) { if (seen[k]) continue; cyc = []; j = k; do { seen[j] = true; cyc.push(j); j = phi[j]; } while (j !== k && cyc.length <= phi.length); out.push(cyc); }
+    return out;
+  }
+  // the map of the public text, as quoted on this page: T(k, mu) = (phi k, mu / p)
+  function T(phi, p, x) { return { k: phi[x.k], mu: x.mu / p }; }
+  // "Each orbit of T meets each period once": the point of the orbit of x with 1 < mu <= p
+  function reduce(phi, p, x) {
+    var inv = inverse(phi), k = x.k, mu = x.mu, n = 0;
+    while (mu > p && n++ < 5000) { k = phi[k]; mu /= p; }
+    while (mu <= 1 && n++ < 5000) { k = inv[k]; mu *= p; }
+    return { k: k, mu: mu };
+  }
+  // one prime with one permutation: the rings, and for each sheet its ring and its number in the ring
+  function system(phi, p) {
+    var L = Math.log(p), cycles = cyclesOf(phi), ringOf = [], indexIn = [];
+    cycles.forEach(function (cyc, r) { cyc.forEach(function (k, i) { ringOf[k] = r; indexIn[k] = i; }); });
+    return { p: p, L: L, phi: phi, inv: inverse(phi), cycles: cycles, ringOf: ringOf, indexIn: indexIn, lengths: cycles.map(function (c) { return c.length * L; }) };
+  }
+  function mod(a, m) { return a - m * Math.floor(a / m); }
+  // the place on the ring by a formula: sheet number i in its cycle, s = log mu, place = i log p + s, read around a ring of length c log p
+  function placeByFormula(sys, x) { var r = sys.ringOf[x.k]; return { ring: r, sigma: mod(sys.indexIn[x.k] * sys.L + Math.log(x.mu), sys.lengths[r]) }; }
+  // the same place found another way: walk along the orbit to the point in the first period, then read it off there
+  function placeByReduction(sys, x) { var y = reduce(sys.phi, sys.p, x), r = sys.ringOf[y.k]; return { ring: r, sigma: mod(sys.indexIn[y.k] * sys.L + Math.log(y.mu), sys.lengths[r]) }; }
+  // the same two things in s = log mu, for points far along the flow, where mu itself would overflow
+  function reduceS(sys, k, s) { var j = Math.ceil(s / sys.L) - 1, cyc = sys.cycles[sys.ringOf[k]]; return { k: cyc[mod(sys.indexIn[k] + j, cyc.length)], s: s - j * sys.L, steps: j }; }
+  function placeS(sys, k, s) { var r = sys.ringOf[k]; return { ring: r, sigma: mod(sys.indexIn[k] * sys.L + s, sys.lengths[r]) }; }
+  function samePlace(sys, a, b) { if (a.ring !== b.ring) return false; var C = sys.lengths[a.ring], d = Math.abs(a.sigma - b.sigma); return Math.min(d, C - d) < 1e-9 * (1 + C); }
+  // the number of rings by Burnside's count: the mean number of fixed sheets over all powers of phi. It does not walk the cycles.
+  function ringsByCounting(phi) {
+    var n = phi.length, pw = phi.slice(), order = 1, fixed = n, j, k;                 // the power 0 fixes all n sheets
+    function isId(a) { for (var i = 0; i < a.length; i++) if (a[i] !== i) return false; return true; }
+    while (!isId(pw) && order < 100000) { for (k = 0; k < n; k++) if (pw[k] === k) fixed++; pw = pw.map(function (v) { return phi[v]; }); order++; }
+    return fixed / order;
+  }
+  // log p without the built-in logarithm: 2 (x + x^3/3 + x^5/5 + ...) with x = (p - 1) / (p + 1)
+  function logBySeries(p) { var x = (p - 1) / (p + 1), sum = 0, term = x, k; for (k = 1; k < 600; k += 2) { sum += term / k; term *= x * x; } return 2 * sum; }
+  // the smallest a, b up to 14 with p^a = q^b, or null. All numbers stay below 2^53, so the comparison is exact.
+  function commonPower(p, q) { var a, b, x, y; for (a = 1, x = p; a <= 14; a++, x *= p) for (b = 1, y = q; b <= 14; b++, y *= q) if (x === y) return [a, b]; return null; }
+  function rand(seed) { var s = seed >>> 0; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s + 0.5) / 4294967296; }; }
+
+  // st = { p, q, parts }: what the page shows now. Returns a list of { text, ok, detail }.
+  function selfCheck(st) {
+    var out = [], phi = permOfType(st.parts), N = phi.length, n, k, i;
+    function add(text, ok, detail) { out.push({ text: text, ok: !!ok, detail: detail || '' }); }
+
+    // 1. Every cycle type of 1 to 8 sheets and every prime of the list: the ring lengths add up to (number of sheets) x log p,
+    //    and there is one ring for each part. Would fail for a "permutation" that sends two sheets to one, such as phi = [0, 0],
+    //    or if a ring through c sheets were given any length other than c log p.
+    var worst = 0, count = 0;
+    for (n = 1; n <= 8; n++) partitions(n).forEach(function (parts) { PRIMES.forEach(function (p) {
+      var sys = system(permOfType(parts), p), sum = sys.lengths.reduce(function (x, y) { return x + y; }, 0);
+      worst = Math.max(worst, Math.abs(sum - n * Math.log(p))); if (sys.cycles.length !== parts.length) worst = Infinity; count++; }); });
+    add('All ' + count + ' choices of sheets, cycles and prime: the ring lengths add up to (number of sheets) \u00d7 log p', worst < 1e-12 && count === 330, 'largest difference ' + worst.toExponential(1));
+
+    // 2. For the permutation shown: T applied c times brings a sheet back and divides mu by p^c, and no smaller number of times does.
+    //    Would fail if phi did not have the chosen cycles, or if T multiplied by p where it should divide.
+    var sysP = system(phi, st.p), ok2 = true;
+    for (k = 0; k < N; k++) {
+      var c = sysP.cycles[sysP.ringOf[k]].length, x = { k: k, mu: 1.7 };
+      for (i = 1; i <= c; i++) { x = T(phi, st.p, x); if (i < c && x.k === k) ok2 = false; }
+      if (x.k !== k || Math.abs(x.mu * Math.pow(st.p, c) - 1.7) > 1e-12) ok2 = false;
+    }
+    add('Shown now: T applied c times returns each sheet and divides mu by p^c, where c is the length of its cycle', ok2, 'cycles ' + st.parts.join(' + ') + ', p = ' + st.p);
+
+    // 3. The number of rings, counted two ways: by walking the cycles, and by Burnside's count over the powers of phi.
+    //    Would fail if the walk stopped a sheet early or the count missed a power.
+    var walk = cyclesOf(phi).length, burn = ringsByCounting(phi);
+    add('Shown now: the number of rings is the same by walking the cycles and by counting fixed sheets', walk === burn && walk === st.parts.length, walk + ' and ' + burn);
+
+    // 4. The place on a ring does not change under T or its inverse, and the formula agrees with reduction to the first period.
+    //    Would fail if two points of one orbit were drawn at two places, for example with log (p + 1) where log p belongs.
+    var ok4 = true, rnd = rand(20261228), tried = 0;
+    [st.p, st.q].forEach(function (p) { var sys = system(phi, p); for (i = 0; i < 100; i++) {
+      var y = { k: Math.floor(rnd() * N), mu: Math.exp((rnd() - 0.5) * 12) }, a = placeByFormula(sys, y), b = placeByReduction(sys, y), t1 = placeByFormula(sys, T(phi, p, y)), t2 = placeByFormula(sys, { k: sys.inv[y.k], mu: y.mu * p });
+      var red = reduce(phi, p, y), redS = reduceS(sys, y.k, Math.log(y.mu)); tried++;
+      if (!samePlace(sys, a, b) || !samePlace(sys, a, t1) || !samePlace(sys, a, t2) || !(red.mu > 1 && red.mu <= p)) ok4 = false;
+      if (redS.k !== red.k || Math.abs(Math.exp(redS.s) - red.mu) > 1e-9 * p || !samePlace(sys, a, placeS(sys, y.k, Math.log(y.mu)))) ok4 = false; } });
+    add('Shown now: ' + tried + ' points, each at the same place on its ring as its image under T, by the formula and by reduction to 1 < mu <= p', ok4, '');
+
+    // 5. On the rings, scaling by p is the permutation: (k, p mu) is at the place of (phi k, mu). Scaling by p^c is a full turn of a ring
+    //    through c sheets, and scaling by p^j for 0 < j < c is not. Would fail if scaling and T did not fit, e.g. T(k, mu) = (phi k, mu / (p + 1)).
+    var ok5 = true;
+    [st.p, st.q].forEach(function (p) { var sys = system(phi, p); for (k = 0; k < N; k++) {
+      var cc = sys.cycles[sys.ringOf[k]].length, mu = 1.3 + 0.1 * k, here = placeByFormula(sys, { k: k, mu: mu });
+      if (!samePlace(sys, placeByFormula(sys, { k: k, mu: mu * p }), placeByFormula(sys, { k: phi[k], mu: mu }))) ok5 = false;
+      if (!samePlace(sys, placeByFormula(sys, { k: k, mu: mu * Math.pow(p, cc) }), here)) ok5 = false;
+      for (i = 1; i < cc; i++) if (samePlace(sys, placeByFormula(sys, { k: k, mu: mu * Math.pow(p, i) }), here)) ok5 = false; } });
+    add('Shown now: on the rings, scaling by p is the permutation phi, and scaling by p^c is the first full turn of a ring through c sheets', ok5, '');
+
+    // 6. The lengths shown use the built-in logarithm. Compare it with a series for the five primes.
+    //    Would fail if the logarithm were to another base, e.g. log10.
+    var worst6 = 0; PRIMES.forEach(function (p) { worst6 = Math.max(worst6, Math.abs(Math.log(p) - logBySeries(p))); });
+    add('log 2, log 3, log 5, log 7, log 11 agree with a series that does not use the built-in logarithm', worst6 < 1e-13, 'largest difference ' + worst6.toExponential(1));
+
+    // 7. The two primes shown: no power of one is a power of the other, so no scaling closes both rings at once (tested up to the 14th powers).
+    //    If the two primes are the same, the first powers must agree. The same search must find 4 = 2^2 and 8^2 = 4^3: a search that
+    //    never finds anything would fail there. Would also fail if the search took two different primes for commensurable.
+    var cp = commonPower(st.p, st.q), c42 = commonPower(4, 2), c84 = commonPower(8, 4), finds = !!c42 && c42[0] === 1 && c42[1] === 2 && !!c84 && c84[0] === 2 && c84[1] === 3;
+    add(st.p === st.q ? 'The two primes are the same, so their rings have the same lengths' : 'No power of ' + st.p + ' up to the 14th equals a power of ' + st.q + ': the two flows never close together', finds && (st.p === st.q ? !!cp && cp[0] === 1 && cp[1] === 1 : cp === null), 'the same search finds 4 = 2^2 and 8^2 = 4^3');
+    return out;
+  }
+  return { PRIMES: PRIMES, partitions: partitions, permOfType: permOfType, inverse: inverse, cyclesOf: cyclesOf, T: T, reduce: reduce, system: system, mod: mod,
+    placeByFormula: placeByFormula, placeByReduction: placeByReduction, reduceS: reduceS, placeS: placeS, samePlace: samePlace, ringsByCounting: ringsByCounting, logBySeries: logBySeries, commonPower: commonPower, selfCheck: selfCheck };
+}
+// ==== PURE-END
+
+var CORE = makeCore();
+var $ = function (id) { return document.getElementById(id); };
+var opt = (location.hash || '').slice(1).split(',');
+function asked(x) { return opt.indexOf(x) >= 0; }
+var calm = asked('still') || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+// ---------- colours for light and dark
+function rgb(hex) { return [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255]; }
+function palette(o) { return { bg: rgb(o.bg), ink: rgb(o.ink), dim: rgb(o.dim), accent: rgb(o.accent), hues: o.hues.map(rgb) }; }
+var LIGHT = palette({ bg: '#fffdf8', ink: '#1d1b18', dim: '#9a9282', accent: '#8a4b16', hues: ['#b3261e', '#b06a00', '#5f7300', '#1f7a4a', '#0b7285', '#2b59c3', '#6b3fb8', '#a8327a'] });
+var DARK = palette({ bg: '#1d1b16', ink: '#ece7dc', dim: '#7d7667', accent: '#e0a36a', hues: ['#f08a80', '#e3b55a', '#c3cf5a', '#6fcfa9', '#62c6d9', '#8fb0ff', '#b79cf2', '#ee8fc4'] });
+var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, pal = darkQuery && darkQuery.matches ? DARK : LIGHT;
+function css(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + (a === undefined ? 1 : a) + ')'; }
+
+// ==== KERNEL-BEGIN  The drawing kernel, the same in the three pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
+// The page itself turns every point into a place on the screen. WebGL only fills triangles of one colour.
+// Without WebGL a 2d canvas paints the same pieces from back to front.
+var VS = 'attribute vec3 aPos;\nattribute vec4 aCol;\nuniform mat4 uMat;\nvarying vec4 vCol;\nvoid main() {\n  vCol = aCol;\n  gl_Position = uMat * vec4(aPos, 1.0);\n}\n';
+var FS = 'precision mediump float;\nvarying vec4 vCol;\nvoid main() {\n  gl_FragColor = vCol;\n}\n';
+var cv = $('c'), ov = $('ov'), octx = ov.getContext('2d'), gl = null, ctx = null, glProg = null, glBuf = null, glLoc = {}, W = 300, H = 300, dpr = 1;
+var drawn = { webgl: false, note: '', failed: false, frames: 0 }, view = { scale: 1, mid: [0, 0, 0] };
+function dropGl(why) {          // a canvas that has given a WebGL context cannot give a 2d one: put a fresh canvas in its place
+  drawn.webgl = false; drawn.failed = true; drawn.note = why; gl = null;
+  var fresh = cv.cloneNode(false); cv.parentNode.replaceChild(fresh, cv); cv = fresh; ctx = cv.getContext('2d'); wire(); W = 0;
+}
+function startGl() {
+  if (asked('2d')) { drawn.note = 'the option 2d was given'; return; }
+  var g = null;
+  try { g = cv.getContext('webgl', { antialias: true, alpha: false }) || cv.getContext('experimental-webgl', { antialias: true, alpha: false }); } catch (e0) { g = null; }
+  if (!g) { drawn.note = 'WebGL is not available here'; return; }
+  try {
+    var mk = function (type, src, name) { var s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error('the ' + name + ' shader did not compile: ' + g.getShaderInfoLog(s)); return s; };
+    var pr = g.createProgram(); g.attachShader(pr, mk(g.VERTEX_SHADER, VS, 'vertex')); g.attachShader(pr, mk(g.FRAGMENT_SHADER, FS, 'fragment')); g.linkProgram(pr);
+    if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error('the shaders did not link: ' + g.getProgramInfoLog(pr));
+    g.useProgram(pr); glLoc.pos = g.getAttribLocation(pr, 'aPos'); glLoc.col = g.getAttribLocation(pr, 'aCol'); glLoc.mat = g.getUniformLocation(pr, 'uMat');
+    if (glLoc.pos < 0 || glLoc.col < 0 || !glLoc.mat) throw new Error('the shader program lost one of its inputs');
+    glBuf = g.createBuffer(); glProg = pr; gl = g; drawn.webgl = true;
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (gl) { dropGl('the WebGL context was lost'); tell(); ask(); } });
+  } catch (e1) { dropGl(String(e1 && e1.message ? e1.message : e1)); }
+}
+function newFrame() { return { tris: [], lines: [], dots: [], words: [], fixed: [] }; }
+// tris: [a, b, c, colour, alpha]   lines: [a, b, colour, width in px]   dots: [a, colour, radius in px]   words: [a, text, colour, dx, dy]   fixed: [x, y, text, colour] on the screen
+// cam: { turn, tilt, persp, window }. With window = 0 the frame is fitted to the stage; otherwise the square from -window to window is.
+var vb = new Float32Array(7 * 6 * 2048), vn = 0;
+function room(k) { if (vn + k > vb.length) { var b = new Float32Array(Math.max(vb.length * 2, vn + k)); b.set(vb.subarray(0, vn)); vb = b; } }
+function vert(x, y, z, c, a) { vb[vn++] = x; vb[vn++] = y; vb[vn++] = z; vb[vn++] = c[0]; vb[vn++] = c[1]; vb[vn++] = c[2]; vb[vn++] = a; }
+function sizeCanvases() {
+  var st = $('stage'), w = Math.max(60, st.clientWidth || 600), h = Math.max(60, st.clientHeight || 400), d = Math.min(2, window.devicePixelRatio || 1);
+  if (w === W && h === H && d === dpr) return; W = w; H = h; dpr = d;
+  [cv, ov].forEach(function (e) { e.width = Math.round(W * dpr); e.height = Math.round(H * dpr); });
+}
+function paint(F) {
+  sizeCanvases();
+  var ca = Math.cos(cam.turn), sa = Math.sin(cam.turn), ct = Math.cos(cam.tilt), st = Math.sin(cam.tilt), j;
+  function tv(p) { var x1 = p[0] * ca + p[2] * sa, z1 = -p[0] * sa + p[2] * ca; return [x1, p[1] * ct - z1 * st, p[1] * st + z1 * ct]; }
+  var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  function see(p) { var v = tv(p); for (var d = 0; d < 3; d++) { if (v[d] < lo[d]) lo[d] = v[d]; if (v[d] > hi[d]) hi[d] = v[d]; } return v; }
+  var T3 = F.tris.map(function (t) { return [see(t[0]), see(t[1]), see(t[2]), t[3], t[4]]; }), L3 = F.lines.map(function (l) { return [see(l[0]), see(l[1]), l[2], l[3]]; });
+  var D3 = F.dots.map(function (d) { return [see(d[0]), d[1], d[2]]; }), W3 = F.words.map(function (w) { return [see(w[0]), w[1], w[2], w[3], w[4]]; });
+  if (lo[0] > hi[0]) { lo = [-1, -1, -1]; hi = [1, 1, 1]; }
+  var sx = Math.max(hi[0] - lo[0], 1e-6), sy = Math.max(hi[1] - lo[1], 1e-6), sz = Math.max(hi[2] - lo[2], 1e-6), mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  var scale = 0.84 * Math.min((W - 16) / sx, (H - 16) / sy), DIST = 4 * Math.max(sx, sy, sz);
+  if (cam.window) { mid = [0, 0, 0]; scale = 0.5 * Math.min(W, H) / cam.window; DIST = 8 * cam.window; }
+  var wmin = DIST / 3, wmax = DIST * 3; view.scale = scale; view.mid = mid;
+  function scr(v) {              // place on the screen in px, and a depth between -1 (near) and 1 (far) that is straight across flat pieces
+    var w = DIST - (v[2] - mid[2]), k = cam.persp ? scale * DIST / w : scale, d = cam.persp ? (1 / wmin - 1 / w) / (1 / wmin - 1 / wmax) : (w - wmin) / (wmax - wmin);
+    return [W / 2 + (v[0] - mid[0]) * k, H / 2 - (v[1] - mid[1]) * k, 2 * d - 1];
+  }
+  var tris = T3.map(function (t) { return [scr(t[0]), scr(t[1]), scr(t[2]), t[3], t[4]]; }), lines = L3.map(function (l) { return [scr(l[0]), scr(l[1]), l[2], l[3]]; }), dots = D3.map(function (d) { return [scr(d[0]), d[1], d[2]]; });
+  if (gl) {
+    vn = 0; var clear = [];
+    tris.forEach(function (t) { if (t[4] < 1) { clear.push(t); return; } room(21); for (j = 0; j < 3; j++) vert(t[j][0], t[j][1], t[j][2], t[3], 1); });
+    lines.forEach(function (l) {
+      var p = l[0], q = l[1], dx = q[0] - p[0], dy = q[1] - p[1], len = Math.sqrt(dx * dx + dy * dy); if (len < 1e-6) return;
+      var nx = -dy / len * l[3] / 2, ny = dx / len * l[3] / 2, zp = p[2] - 0.002, zq = q[2] - 0.002, c = l[2]; room(42);
+      vert(p[0] + nx, p[1] + ny, zp, c, 1); vert(p[0] - nx, p[1] - ny, zp, c, 1); vert(q[0] + nx, q[1] + ny, zq, c, 1);
+      vert(p[0] - nx, p[1] - ny, zp, c, 1); vert(q[0] - nx, q[1] - ny, zq, c, 1); vert(q[0] + nx, q[1] + ny, zq, c, 1);
+    });
+    dots.forEach(function (d) { var p = d[0], r = d[2], z = p[2] - 0.004; room(21 * 12); for (j = 0; j < 12; j++) { var a0 = j * Math.PI / 6, a1 = (j + 1) * Math.PI / 6; vert(p[0], p[1], z, d[1], 1); vert(p[0] + r * Math.cos(a0), p[1] + r * Math.sin(a0), z, d[1], 1); vert(p[0] + r * Math.cos(a1), p[1] + r * Math.sin(a1), z, d[1], 1); } });
+    var solid = vn / 7;
+    clear.sort(function (a, b) { return (b[0][2] + b[1][2] + b[2][2]) - (a[0][2] + a[1][2] + a[2][2]); });
+    clear.forEach(function (t) { room(21); for (j = 0; j < 3; j++) vert(t[j][0], t[j][1], t[j][2], t[3], t[4]); });
+    gl.viewport(0, 0, cv.width, cv.height); gl.depthMask(true); gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(glProg); gl.bindBuffer(gl.ARRAY_BUFFER, glBuf); gl.bufferData(gl.ARRAY_BUFFER, vb.subarray(0, vn), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(glLoc.pos); gl.vertexAttribPointer(glLoc.pos, 3, gl.FLOAT, false, 28, 0);
+    gl.enableVertexAttribArray(glLoc.col); gl.vertexAttribPointer(glLoc.col, 4, gl.FLOAT, false, 28, 12);
+    gl.uniformMatrix4fv(glLoc.mat, false, new Float32Array([2 / W, 0, 0, 0, 0, -2 / H, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1]));
+    if (solid) gl.drawArrays(gl.TRIANGLES, 0, solid);
+    if (vn / 7 > solid) { gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, solid, vn / 7 - solid); gl.depthMask(true); }
+    if (drawn.frames === 0) { var err = gl.getError(); if (err) { dropGl('WebGL reported error ' + err + ' on the first frame'); paint(F); return; } }
+  } else {
+    if (!ctx) ctx = cv.getContext('2d');
+    var all = [];
+    tris.forEach(function (t) { all.push({ z: (t[0][2] + t[1][2] + t[2][2]) / 3, t: t }); });
+    lines.forEach(function (l) { all.push({ z: (l[0][2] + l[1][2]) / 2 - 0.002, l: l }); });
+    dots.forEach(function (d) { all.push({ z: d[0][2] - 0.004, d: d }); });
+    all.sort(function (a, b) { return b.z - a.z; });
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = css(pal.bg); ctx.fillRect(0, 0, W, H); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    all.forEach(function (it) {
+      ctx.beginPath();
+      if (it.t) { var t = it.t; ctx.moveTo(t[0][0], t[0][1]); ctx.lineTo(t[1][0], t[1][1]); ctx.lineTo(t[2][0], t[2][1]); ctx.closePath(); ctx.fillStyle = css(t[3], t[4]); ctx.fill(); if (t[4] >= 1) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6; ctx.stroke(); } }
+      else if (it.l) { var l = it.l; ctx.moveTo(l[0][0], l[0][1]); ctx.lineTo(l[1][0], l[1][1]); ctx.strokeStyle = css(l[2]); ctx.lineWidth = l[3]; ctx.stroke(); }
+      else { var d = it.d; ctx.arc(d[0][0], d[0][1], d[2], 0, 2 * Math.PI); ctx.fillStyle = css(d[1]); ctx.fill(); }
+    });
+  }
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, W, H); octx.font = '13px Georgia, serif'; octx.textBaseline = 'middle'; octx.lineJoin = 'round';
+  function word(x, y, text, col, align) { octx.textAlign = align || 'left'; octx.lineWidth = 3.5; octx.strokeStyle = css(pal.bg, 0.85); octx.strokeText(text, x, y); octx.fillStyle = css(col); octx.fillText(text, x, y); }
+  W3.forEach(function (w) { var s = scr(w[0]); word(s[0] + (w[3] || 0), s[1] + (w[4] || 0), w[1], w[2], 'center'); });
+  F.fixed.forEach(function (f) { word(f[0] < 0 ? W + f[0] : f[0], f[1] < 0 ? H + f[1] : f[1], f[2], f[3], f[0] < 0 ? 'right' : 'left'); });
+  drawn.frames++;
+}
+// ==== KERNEL-END
+
+// ---------- what is shown
+var cam = { turn: -0.4, tilt: 0.42, persp: true, window: 0 };
+var state = { p: 3, q: 2, parts: [3, 1], start: 0, roll: 0, tau: 0, playing: false }, rollTarget = null, sysA = null, sysB = null, geo = {};
+opt.forEach(function (x) {
+  var m;
+  if ((m = /^p(\d+)$/.exec(x)) && CORE.PRIMES.indexOf(Number(m[1])) >= 0) state.p = Number(m[1]);
+  if ((m = /^q(\d+)$/.exec(x)) && CORE.PRIMES.indexOf(Number(m[1])) >= 0) state.q = Number(m[1]);
+  if ((m = /^n([1-8])$/.exec(x))) state.parts = [Number(m[1])];
+});
+opt.forEach(function (x) {
+  var m = /^c(\d(?:-\d)*)$/.exec(x); if (!m) return;
+  var parts = m[1].split('-').map(Number).filter(function (v) { return v >= 1; }).sort(function (a, b) { return b - a; }), sum = parts.reduce(function (a, b) { return a + b; }, 0);
+  if (sum >= 1 && sum <= 8) state.parts = parts;
+});
+opt.forEach(function (x) { var m = /^k([1-8])$/.exec(x); if (m) state.start = Number(m[1]) - 1; });
+if (asked('roll')) state.roll = 1;
+if (asked('flow') && !calm) state.playing = true;
+function sheets() { return state.parts.reduce(function (a, b) { return a + b; }, 0); }
+
+function arrange() {            // everything that depends on the choices but not on rolling or flowing
+  var N = sheets(), phi = CORE.permOfType(state.parts);
+  if (state.start >= N) state.start = 0;
+  sysA = CORE.system(phi, state.p); sysB = CORE.system(phi, state.q);
+  var Lmax = Math.max(sysA.L, sysB.L), Cmax = Math.max.apply(null, sysA.lengths.concat(sysB.lengths));
+  geo.S = Math.max(0.52 * Cmax, 2.6 * Lmax); geo.dz = 0.075 * geo.S; geo.gap = 0.07 * geo.S; geo.spread = 0.45 * (N - 1) * geo.dz;   // the spread keeps the two bundles of straight lines apart on the screen; it closes as they roll up
+  [sysA, sysB].forEach(function (sys, which) {
+    sys.sg = which === 0 ? 1 : -1; sys.z = []; sys.zc = [];
+    for (var k = 0; k < N; k++) sys.z[k] = (k - (N - 1) / 2) * geo.dz;
+    sys.cycles.forEach(function (cyc, r) { sys.zc[r] = cyc.reduce(function (a, k) { return a + sys.z[k]; }, 0) / cyc.length; });
+  });
+}
+// where the point (sheet k, s = log mu) is drawn when the roll is r. lift moves it away from the middle of its ring.
+// r = 0: the straight line. r = 1: the ring of length c log p, on which all points of one orbit of T have the same place.
+function place(sys, k, s, lift, r) {
+  var ring = sys.ringOf[k], C = sys.lengths[ring], a = s + r * sys.indexIn[k] * sys.L, kap = r * 2 * Math.PI / C;
+  var z = sys.z[k] + r * (sys.zc[ring] - sys.z[k]) + (1 - r) * 0.9 * geo.dz * r * a / C, x, h;
+  if (kap < 1e-9) { x = a; h = -lift; }
+  else { var half = Math.sin(kap * a / 2); x = (1 / kap + lift) * Math.sin(kap * a); h = 2 * half * half / kap - lift * Math.cos(kap * a); }
+  return [x, sys.sg * (geo.gap + (1 - r) * geo.spread + h), z];
+}
+function sheetAfter(sys, k, j) { var cyc = sys.cycles[sys.ringOf[k]]; return cyc[CORE.mod(sys.indexIn[k] + j, cyc.length)]; }   // phi applied j times (j may be negative)
+function build() {
+  var F = newFrame(), r = state.roll, S = geo.S, N = sheets();
+  [sysA, sysB].forEach(function (sys) {
+    var L = sys.L, jlo = Math.ceil(-S / L) - 1, jhi = Math.floor(S / L), k, j, i;
+    for (k = 0; k < N; k++) {
+      var C = sys.lengths[sys.ringOf[k]];
+      for (j = jlo; j <= jhi; j++) {                                   // the period j of this sheet: j log p < s <= (j + 1) log p
+        var s0 = Math.max(j * L, -S), s1 = Math.min((j + 1) * L, S); if (s1 - s0 < 1e-9) continue;
+        var col = pal.hues[sheetAfter(sys, k, j) % 8], m = Math.max(1, Math.ceil((s1 - s0) * r * 40 / C)), prev = place(sys, k, s0, 0, r);   // the colour of the point of the orbit in the first period
+        for (i = 1; i <= m; i++) { var next = place(sys, k, s0 + (s1 - s0) * i / m, 0, r); F.lines.push([prev, next, col, 2.6]); prev = next; }
+        if (j * L >= -S) F.lines.push([place(sys, k, j * L, -0.3 * geo.dz, r), place(sys, k, j * L, 0.3 * geo.dz, r), j === 0 ? pal.ink : pal.dim, j === 0 ? 2.2 : 1.2]);   // a tick where mu is a power of p
+      }
+    }
+    if (r < 0.3) {                                                      // the first period, 1 < mu <= p, as a faint band while the lines are nearly straight
+      var e = 0.5 * geo.dz, alpha = 0.16 * (1 - r / 0.3);
+      var A = place(sys, 0, 0, 0, r), B = place(sys, 0, L, 0, r), Cc = place(sys, N - 1, L, 0, r), D = place(sys, N - 1, 0, 0, r);
+      A[2] -= e; B[2] -= e; Cc[2] += e; D[2] += e; F.tris.push([A, B, Cc, pal.accent, alpha]); F.tris.push([A, Cc, D, pal.accent, alpha]);
+    }
+    var s = sStart(sys) + state.tau, lo = Math.ceil((s - S) / L), hi = Math.floor((s + S) / L), near = Math.round(s / L);   // one orbit of T: the points (phi^j k, s - j log p)
+    for (j = lo; j <= hi; j++) F.dots.push([place(sys, sheetAfter(sys, state.start, j), s - j * L, 0, r), pal.ink, j === near ? 5.5 : 4]);
+    if (r < 0.85 && near >= lo && near + 1 <= hi) {
+      var P = place(sys, sheetAfter(sys, state.start, near), s - near * L, 0, r), Q = place(sys, sheetAfter(sys, state.start, near + 1), s - (near + 1) * L, 0, r);
+      F.lines.push([P, Q, pal.accent, 1.6]); F.words.push([[(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, (P[2] + Q[2]) / 2], 'T', pal.accent, 0, -10]);
+    }
+  });
+  F.fixed.push([10, 14, 'above: p = ' + state.p, pal.ink]); F.fixed.push([10, -14, 'below: p = ' + state.q, pal.ink]);
+  F.fixed.push([-10, 14, r >= 0.999 ? 'rolled up: true lengths' : r <= 0.001 ? 's = log mu runs to the right' : 'rolling', pal.dim]);
+  return F;
+}
+function sStart(sys) { return 0.4 * sys.L; }          // the orbit starts at mu = p^0.4, inside the first period
+function num(x, d) { return x.toFixed(d === undefined ? 4 : d); }
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+// Checks of the drawing itself, on the function that places every drawn point.
+// 1. Fully rolled, a point and its image under T are drawn at one place. Would fail if a ring had the wrong circumference, so that the line did not close.
+// 2. Not rolled, the point (k, s) is drawn at distance s along a straight line. Would fail if the roll bent the line at roll 0.
+// 3. Fully rolled, the drawn ring has length c log p, measured along 720 chords. Would fail if the drawing used another scale for one of the primes.
+function drawingChecks() {
+  var out = [], gapT = 0, gapLine = 0, gapLen = 0;
+  [sysA, sysB].forEach(function (sys) {
+    for (var k = 0; k < sys.phi.length; k++) {
+      var s = 0.37 * sys.L + 0.11 * k, a = place(sys, k, s, 0, 1), b = place(sys, sys.phi[k], s - sys.L, 0, 1), f = place(sys, k, s, 0, 0), C = sys.lengths[sys.ringOf[k]], len = 0, i, prev = place(sys, k, 0, 0, 1);
+      gapT = Math.max(gapT, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / C); gapLine = Math.max(gapLine, Math.abs(f[0] - s) + Math.abs(f[1] - sys.sg * (geo.gap + geo.spread)) + Math.abs(f[2] - sys.z[k]));
+      for (i = 1; i <= 720; i++) { var q = place(sys, k, C * i / 720, 0, 1); len += Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]); prev = q; }
+      gapLen = Math.max(gapLen, Math.abs(len / C - 1));
+    }
+  });
+  out.push({ text: 'The drawing, fully rolled: a point and its image under T are drawn at one place', ok: gapT < 1e-9, detail: 'largest gap ' + gapT.toExponential(1) + ' of a ring' });
+  out.push({ text: 'The drawing, not rolled: the point (k, s) is drawn at distance s along a straight line', ok: gapLine < 1e-12, detail: '' });
+  out.push({ text: 'The drawing, fully rolled: every ring is drawn with length c \u00d7 log p, both primes on one scale', ok: gapLen < 1e-4, detail: 'largest error ' + gapLen.toExponential(1) + ', from measuring with 720 chords' });
+  return out;
+}
+function tell() {                // the table, the words under the picture and the self-check, after a change of the choices
+  var N = sheets(), h = '<tr><th>prime</th><th>rings</th><th>their lengths, c &times; log p</th><th>sum of the lengths</th><th>sheets &times; log p</th></tr>', words = [];
+  [sysA, sysB].forEach(function (sys, which) {
+    var sum = sys.lengths.reduce(function (a, b) { return a + b; }, 0);
+    h += '<tr><td>' + sys.p + '</td><td>' + sys.cycles.length + '</td><td>' + sys.cycles.map(function (c, r) { return c.length + ' &times; ' + num(sys.L) + ' = ' + num(sys.lengths[r]); }).join('<br>') + '</td><td>' + num(sum) + '</td><td>' + N + ' &times; ' + num(sys.L) + ' = ' + num(N * sys.L) + '</td></tr>';
+    words.push((which === 0 ? 'Above, for the prime ' : 'Below, for the prime ') + sys.p + ': ' + N + (N === 1 ? ' line' : ' parallel lines') + ' in s = log mu, with a tick wherever mu is a power of ' + sys.p + '. Rolled up ' + (N === 1 ? 'it makes ' : 'they make ') + sys.cycles.length + (sys.cycles.length === 1 ? ' ring: ' : ' rings: ') +
+      sys.cycles.map(function (c, r) { return 'one of length ' + (c.length === 1 ? '' : c.length + ' \u00d7 ') + 'log ' + sys.p + ' = ' + num(sys.lengths[r]) + ' through sheet' + (c.length === 1 ? ' ' : 's ') + c.map(function (k) { return k + 1; }).join(', '); }).join('; ') + '.');
+  });
+  $('table').innerHTML = h;
+  $('alt').textContent = words.join(' ') + ' From one period to the next the colours move by the permutation, so each colour is carried along the orbits of T. The dark dots are one orbit of T; rolled up they are one dot on one ring. The rings of the two primes are drawn on one scale.';
+  var list = CORE.selfCheck({ p: state.p, q: state.q, parts: state.parts }).concat(drawingChecks()), bad = 0, li = '';
+  list.forEach(function (c) { if (!c.ok) bad++; li += '<li><span class="' + (c.ok ? 'ok">ok' : 'bad">FAILED') + '</span> ' + esc(c.text) + (c.detail ? ' <span class="sub">(' + esc(c.detail) + ')</span>' : '') + '</li>'; });
+  if (drawn.failed) bad++;
+  li += '<li><span class="' + (drawn.failed ? 'bad">FAILED' : 'ok">ok') + '</span> ' + (drawn.webgl ? 'Drawn with WebGL.' : 'Drawn on a 2d canvas, without WebGL: ' + esc(drawn.note) + '.') + '</li>';
+  shownChecks = list;
+  $('checks').innerHTML = li;
+  document.documentElement.setAttribute('data-selfcheck', bad ? 'failed' : 'passed');
+  return bad;
+}
+function tellNow() {             // the line that changes while the point flows
+  var t = Math.exp(state.tau), parts = [];
+  [sysA, sysB].forEach(function (sys) {
+    var s = sStart(sys) + state.tau, y = CORE.reduceS(sys, state.start, s), pl = CORE.placeS(sys, state.start, s), c = sys.cycles[pl.ring].length;
+    parts.push('Prime ' + sys.p + ': the point is the same as sheet ' + (y.k + 1) + ', mu = ' + num(Math.exp(y.s), 3) + ' in the first period. It is ' + num(pl.sigma / sys.lengths[pl.ring], 3) + ' of the way round a ring of length ' + num(sys.lengths[pl.ring]) + ' and has made ' + num(state.tau / sys.lengths[pl.ring], 2) + ' turns. A full turn is scaling by ' + sys.p + (c === 1 ? '' : '^' + c) + ' = ' + Math.pow(sys.p, c) + '.');
+  });
+  $('now').textContent = 'Scaled by t = ' + (t < 1e6 ? num(t, 3) : t.toExponential(3)) + ' (log t = ' + num(state.tau, 3) + '). The point started on sheet ' + (state.start + 1) + '. ' + parts.join(' ');
+}
+function tauMax() { return 2 * Math.max.apply(null, sysA.lengths); }
+
+// ---------- controls and motion
+var dirty = true, raf = 0, last = 0, shownChecks = [];
+function draw() { paint(build()); tellNow(); }
+function ask() { dirty = true; if (!raf) raf = requestAnimationFrame(tick); }
+function tick(now) {
+  raf = 0; var dt = Math.min(0.05, (now - last) / 1000 || 0), moving = false; last = now;
+  if (!calm && state.playing) { state.tau += dt * 0.45; if (state.tau > 600) state.tau -= 600; $('sTau').value = Math.round(1000 * CORE.mod(state.tau, tauMax()) / tauMax()); moving = true; }
+  if (!calm && rollTarget !== null) { var step = dt * 0.45; if (Math.abs(rollTarget - state.roll) <= step) { state.roll = rollTarget; rollTarget = null; } else { state.roll += rollTarget > state.roll ? step : -step; moving = true; } showRoll(); dirty = true; }
+  if (dirty || moving) { dirty = false; draw(); }
+  if (moving) raf = requestAnimationFrame(tick);
+}
+function showRoll() { $('sRoll').value = Math.round(1000 * state.roll); $('bRoll').textContent = (rollTarget === null ? state.roll : rollTarget) > 0.5 ? 'unroll' : 'roll up'; }
+function fillTypes() {
+  var N = sheets(), sel = $('sType'), want = state.parts.join('-'); sel.innerHTML = '';
+  CORE.partitions(N).forEach(function (parts) { var o = document.createElement('option'); o.value = parts.join('-'); o.textContent = parts.join(' + '); sel.appendChild(o); });
+  sel.value = want; if (sel.value !== want) { sel.selectedIndex = 0; state.parts = CORE.partitions(N)[0]; }
+  var st = $('sStart'); st.innerHTML = ''; for (var k = 0; k < N; k++) { var o2 = document.createElement('option'); o2.value = String(k); o2.textContent = String(k + 1); st.appendChild(o2); }
+  if (state.start >= N) state.start = 0; st.value = String(state.start); $('sN').value = String(N); $('oN').textContent = String(N);
+}
+function changed() { arrange(); tell(); ask(); }
+function wire() {                // the listeners of the canvas; called again if the canvas has to be replaced
+  var grab = null;
+  cv.addEventListener('pointerdown', function (e) { grab = [e.clientX, e.clientY]; try { cv.setPointerCapture(e.pointerId); } catch (e2) { } });
+  cv.addEventListener('pointermove', function (e) { if (!grab) return; cam.turn += (e.clientX - grab[0]) * 0.008; cam.tilt = Math.max(-1.5, Math.min(1.5, cam.tilt + (e.clientY - grab[1]) * 0.008)); grab = [e.clientX, e.clientY]; ask(); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { grab = null; }); });
+  cv.addEventListener('keydown', function (e) { var d = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, -0.12], ArrowDown: [0, 0.12] }[e.key]; if (!d) return; e.preventDefault(); cam.turn += d[0]; cam.tilt = Math.max(-1.5, Math.min(1.5, cam.tilt + d[1])); ask(); });
+}
+[['sP', 'p'], ['sQ', 'q']].forEach(function (pair) {
+  var sel = $(pair[0]); CORE.PRIMES.forEach(function (p) { var o = document.createElement('option'); o.value = String(p); o.textContent = String(p); sel.appendChild(o); });
+  sel.value = String(state[pair[1]]); sel.addEventListener('change', function () { state[pair[1]] = Number(sel.value); changed(); });
+});
+$('sN').addEventListener('input', function () { var n = Number(this.value); state.parts = [n]; fillTypes(); changed(); });
+$('sType').addEventListener('change', function () { state.parts = this.value.split('-').map(Number); fillTypes(); changed(); });
+$('sStart').addEventListener('change', function () { state.start = Number(this.value); changed(); });
+$('sRoll').addEventListener('input', function () { rollTarget = null; state.roll = Number(this.value) / 1000; showRoll(); ask(); });
+$('bRoll').addEventListener('click', function () { var to = (rollTarget === null ? state.roll : rollTarget) > 0.5 ? 0 : 1; if (calm) { state.roll = to; rollTarget = null; } else rollTarget = to; showRoll(); ask(); });
+$('sTau').addEventListener('input', function () { state.tau = Number(this.value) / 1000 * tauMax(); ask(); });
+$('bFlow').addEventListener('click', function () { if (calm) { state.tau += 0.1 * sysA.L; } else { state.playing = !state.playing; this.setAttribute('aria-pressed', String(state.playing)); } ask(); });
+$('bTimesP').addEventListener('click', function () { state.tau += sysA.L; $('sTau').value = Math.round(1000 * CORE.mod(state.tau, tauMax()) / tauMax()); ask(); });
+window.addEventListener('resize', ask);
+if (darkQuery) { var swap = function () { pal = darkQuery.matches ? DARK : LIGHT; ask(); }; if (darkQuery.addEventListener) darkQuery.addEventListener('change', swap); else if (darkQuery.addListener) darkQuery.addListener(swap); }
+if (calm) $('bFlow').textContent = 'flow a little';
+
+wire(); startGl(); if (!gl && !ctx) ctx = cv.getContext('2d');
+fillTypes(); arrange(); showRoll(); $('bFlow').setAttribute('aria-pressed', String(state.playing));
+draw(); tell();
+window.__card = { core: CORE, state: state, drawn: drawn, checks: function () { return shownChecks; }, place: place, systems: function () { return [sysA, sysB]; } };
+if (state.playing) ask();
+})();
+</script>
+</body>
+</html>

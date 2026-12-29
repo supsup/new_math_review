@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The cost of sharing</title>
+<style>
+:root { --bg:#f6f4ee; --card:#fffdf8; --ink:#1d1b18; --muted:#5b5348; --line:#e3ddd2; --accent:#8a4b16; --good:#1f6f54; --bad:#b3261e; --hull:#2b59c3; --tree:#b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#14130f; --card:#1d1b16; --ink:#ece7dc; --muted:#a79f90; --line:#353026; --accent:#e0a36a; --good:#6fcfa9; --bad:#f2a59d; --hull:#8fb0ff; --tree:#f08a80; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 Georgia, 'Times New Roman', serif; }
+main { max-width:980px; margin:0 auto; padding:20px 16px 56px; overflow-wrap:anywhere; }
+h1 { font-size:28px; line-height:1.2; margin:0 0 8px; font-weight:normal; } h2 { font-size:20px; margin:26px 0 6px; font-weight:normal; }
+p { margin:8px 0; } a { color:var(--accent); } .sub { color:var(--muted); }
+.stage { position:relative; width:100%; height:clamp(300px, 60vh, 600px); border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); margin:12px 0 4px; }
+.stage canvas { position:absolute; left:0; top:0; width:100%; height:100%; display:block; }
+#c { touch-action:none; cursor:grab; } #ov { pointer-events:none; }
+#c:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+.row { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:10px 0; }
+.row label { display:inline-flex; gap:6px; align-items:center; font-size:15px; }
+select, button, input { font:15px Georgia, serif; }
+select, button { padding:5px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--ink); }
+button { cursor:pointer; } button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); } button:disabled { opacity:0.45; cursor:default; }
+button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.box { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:10px 0; }
+.wide { overflow-x:auto; }
+table.num { border-collapse:collapse; font-size:15px; width:100%; } table.num td, table.num th { border-top:1px solid var(--line); padding:4px 12px 4px 0; text-align:left; vertical-align:top; font-weight:normal; } table.num tr:first-child td { border-top:0; } table.num td:last-child { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+code, .mono { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:13.5px; }
+ul.checks { list-style:none; padding:0; margin:6px 0; font-size:15px; } ul.checks li { padding:4px 0; border-top:1px solid var(--line); }
+.ok { color:var(--good); } .bad { color:var(--bad); font-weight:bold; }
+.hull { color:var(--hull); } .tree { color:var(--tree); }
+ul.plain li, ol.plain li { margin:6px 0; }
+.foot { color:var(--muted); font-size:14.5px; margin-top:26px; }
+</style>
+</head>
+<body>
+<main>
+<h1>The cost of sharing</h1>
+<p>Put a few points in the plane. All of them are to share one bit. Wires in the plane carry what is shared, and a wire costs its length times its capacity. One of the papers that the write-up reads defines the cost of the shared bit as half the perimeter of the convex hull of the points. This page shows where that number comes from: count the straight lines that cut the points apart.</p>
+<p class="sub">Drag the points, or choose a point and move it with the arrow keys while the picture has the focus. <span class="hull">Blue: the hull, wired along its sides with half a bit each.</span> <span class="tree">Red: a tree that joins the points, one bit on every branch.</span> The thin lines are thrown at random; the strong ones cut the points apart.</p>
+
+<div class="stage" id="stage">
+<canvas id="c" tabindex="0" role="img" aria-label="Points in the plane, their convex hull, a tree that joins them, and random straight lines. The lines that cut the points apart are drawn strongly." aria-describedby="alt"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+</div>
+
+<div class="row">
+  <button id="bTri" type="button">triangle of side 1</button>
+  <button id="bSquare" type="button">square of side 1</button>
+  <button id="bScatter" type="button">scatter</button>
+  <button id="bAdd" type="button">add a point</button>
+  <button id="bRemove" type="button">remove a point</button>
+  <label>point to move with the keys <select id="sPoint"></select></label>
+</div>
+<div class="row">
+  <button id="bThrow" type="button" aria-pressed="false">keep throwing lines</button>
+  <button id="bMany" type="button">throw 2000 at once</button>
+  <button id="bClear" type="button">start the count again</button>
+</div>
+
+<h2>What the picture shows</h2>
+<p id="alt">The picture needs JavaScript. In words: for the corners of a triangle of side 1, half the perimeter of the hull is 3/2, and the shortest tree that joins the corners has length the square root of 3, about 1.732. Random lines that cut the corners apart weigh as much as the perimeter, 3.</p>
+
+<h2>The numbers</h2>
+<div class="box wide"><table class="num" id="table"></table></div>
+<div class="box wide"><table class="num" id="lines"></table></div>
+
+<h2>The argument, in four steps</h2>
+<ol class="plain">
+<li>A straight line with points of the set on both sides is a cut. Whatever all the points share has to cross it. So wires of total capacity at least one bit must cross every cut.</li>
+<li>Throw a line at random: every direction and every distance from the middle equally likely. In this measure the lines that cross a wire of length L weigh 2L. The lines that cut the point set apart weigh the perimeter of its convex hull. This is the formula of Cauchy and Crofton.</li>
+<li>Add up over all lines. Twice the sum of length times capacity is the total capacity that the lines meet, and that is at least the weight of the cuts, the perimeter. So every wiring costs at least half the perimeter.</li>
+<li>For the corners of a convex polygon, wires along the sides with half a bit each are crossed exactly twice by every cut: one bit, and nothing wasted. A tree with one bit on every branch is crossed twice by some cuts. There it carries two bits where one is needed, and that is its extra cost.</li>
+</ol>
+
+<h2>What is checked, and what is not</h2>
+<p>The marks are those of the write-up <a href="absolute_shtuki.md">Absolute shtuki: a guess, and how we would know</a>, section 7.</p>
+<ul class="plain">
+<li><b>[checked]</b> Every number on this page is computed by the page from the points you see. The self-check below compares them with closed forms. A separate program, <code>check_shtuki_pictures.py</code>, computes the same closed forms again in another language. The write-up has its own program for this section, <code>tools/check_shared_index_cost.py</code>.</li>
+<li><b>[clue]</b> The definition is quoted from the write-up, which quotes that paper: &ldquo;The cost of a shared index is half the perimeter of the convex hull of its points times the binary logarithm of the number of possible values.&rdquo; That paper was not opened again for this page. The public Lean text of the proofs (the rewrite called abc-lean, read at commit 6b1a33c1) has a quantity of which it says &ldquo;It imitates half the perimeter of the convex hull&rdquo; (<code>src/New/Model/Gaussian/Layout/GHZRate.lean</code>). We checked that this sentence stands in that file, and nothing more.</li>
+<li><b>[known]</b> The formula of Cauchy and Crofton is classical. The page tests it twice: by throwing lines, and by adding up the width of the point set over all directions.</li>
+<li><b>[known]</b> That the bound 3/2 can really be reached for a triangle is a theorem about tensors, not about wires. The write-up names Strassen for it, from memory. The public Lean text says of its own quantity: &ldquo;on a triangle <code>V</code> is at most half the perimeter (<code>two_mul_ghzRateOn_triangle_le</code>), by a known degeneration (Strassen 1987; Vrana&ndash;Christandl 2017, &sect;2)&rdquo; (<code>src/New/Model/Gaussian/Layout/Sums.lean</code>). This page does not show that theorem.</li>
+</ul>
+
+<h2>What the picture does not show</h2>
+<ul class="plain">
+<li>It shows a count of cuts. A wiring that meets every cut is not yet a way to share a bit. That half a bit on each side of a triangle is enough is the theorem named above, and nothing in the picture explains it.</li>
+<li>A point inside the hull is never alone on one side of a line. So the cuts cannot see whether it is wired at all, and the blue wires do not reach it. For such a point the page shows the stated cost and the bound, not a wiring.</li>
+<li>For three points the red tree is the shortest tree; the page finds it with the Fermat point. For four or more points the red tree is the shortest one that has junctions only at the points. That is only an upper bound for the shortest tree, which may use extra junctions. For the square of side 1 the shortest tree is known to have length 1 plus the square root of 3, about 2.732, against 3 for the tree drawn. The shortest tree always lies between the two numbers of the table.</li>
+<li>The thrown lines give an estimate with an error, stated in the table. They prove nothing.</li>
+<li>The write-up's guess in this section, that the new device sees a geometry richer than any tree, is not drawn here.</li>
+</ul>
+
+<h2>Self-check</h2>
+<p class="sub">The page tests its own arithmetic when it opens and again after every change. Each line can fail.</p>
+<ul class="checks" id="checks"><li>not run yet</li></ul>
+
+<noscript><p>This page draws with JavaScript. In short: sharing one bit among points in the plane costs at least half the perimeter of their convex hull, because the lines that cut the points apart weigh as much as the perimeter. For a triangle of side 1 that is 3/2, while the shortest tree has length 1.732.</p></noscript>
+
+<p class="foot">The address can end in # and options with commas: tri (the triangle of side 1), square, k3 to k8 (so many scattered points), throw (keep throwing lines), still (one frame, no motion), 2d (drawn without WebGL).</p>
+<p class="foot">Made by Fixpoint with a helper, 29 December 2026 (UTC). A picture for <a href="absolute_shtuki.md">Absolute shtuki</a>; it shows an idea and proves nothing.</p>
+</main>
+<script>
+(function () {
+'use strict';
+// ==== PURE-BEGIN  The mathematics of the page. Nothing in this part touches the document, so a test can run it alone.
+function makeCore() {
+  var SQ3 = Math.sqrt(3), R = 1.25;                    // R: lines are thrown at the disc of this radius around the middle; all points stay inside it
+  function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  function crossZ(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
+  // convex hull, corners counterclockwise, no corner on a straight side. Points on one line give the two ends.
+  function hull(pts) {
+    var p = pts.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).filter(function (q, i, arr) { return i === 0 || dist(q, arr[i - 1]) > 1e-12; }), lower = [], upper = [], i;
+    if (p.length < 3) return p;
+    for (i = 0; i < p.length; i++) { while (lower.length >= 2 && crossZ(lower[lower.length - 2], lower[lower.length - 1], p[i]) <= 0) lower.pop(); lower.push(p[i]); }
+    for (i = p.length - 1; i >= 0; i--) { while (upper.length >= 2 && crossZ(upper[upper.length - 2], upper[upper.length - 1], p[i]) <= 0) upper.pop(); upper.push(p[i]); }
+    lower.pop(); upper.pop(); return lower.concat(upper);
+  }
+  function sidesOf(poly) { var e = [], i; if (poly.length < 2) return e; for (i = 0; i < poly.length; i++) e.push([poly[i], poly[(i + 1) % poly.length]]); return e; }   // two points: the segment there and back
+  function lengthOf(edges) { return edges.reduce(function (s, e) { return s + dist(e[0], e[1]); }, 0); }
+  // the third corner of the equilateral triangle on PQ, on the side of PQ where `away` is not
+  function apex(P, Q, away) {
+    var mx = (P[0] + Q[0]) / 2, my = (P[1] + Q[1]) / 2, dx = Q[0] - P[0], dy = Q[1] - P[1], X = [mx - dy * SQ3 / 2, my + dx * SQ3 / 2], Y = [mx + dy * SQ3 / 2, my - dx * SQ3 / 2];
+    return crossZ(P, Q, X) * crossZ(P, Q, away) < 0 ? X : Y;
+  }
+  function meet(P, Q, U, V) { var d = (Q[0] - P[0]) * (V[1] - U[1]) - (Q[1] - P[1]) * (V[0] - U[0]), t = ((U[0] - P[0]) * (V[1] - U[1]) - (U[1] - P[1]) * (V[0] - U[0])) / d; return [P[0] + t * (Q[0] - P[0]), P[1] + t * (Q[1] - P[1])]; }
+  // The shortest tree joining three points. If one angle is 120 degrees or more, it is the two sides at that corner.
+  // Otherwise (Torricelli): put an equilateral triangle on BC, away from A, with new corner A'. The tree has length |AA'|,
+  // and its junction, the Fermat point, is where AA' meets BB'.
+  function steiner3(A, B, C) {
+    var a = dist(B, C), b = dist(C, A), c = dist(A, B);
+    function corner(P, Q, S) { return { kind: 'corner', point: P, length: dist(P, Q) + dist(P, S), edges: [[P, Q], [P, S]] }; }
+    if (c < 1e-12) return corner(A, B, C); if (a < 1e-12) return corner(B, C, A); if (b < 1e-12) return corner(C, A, B);
+    if ((b * b + c * c - a * a) / (2 * b * c) <= -0.5) return corner(A, B, C);
+    if ((c * c + a * a - b * b) / (2 * c * a) <= -0.5) return corner(B, C, A);
+    if ((a * a + b * b - c * c) / (2 * a * b) <= -0.5) return corner(C, A, B);
+    var A1 = apex(B, C, A), B1 = apex(C, A, B), F = meet(A, A1, B, B1);
+    return { kind: 'fermat', point: F, length: dist(A, A1), edges: [[F, A], [F, B], [F, C]] };
+  }
+  // two other ways to the same length, used only by the self-check
+  function fermatLengthByFormula(A, B, C) { var a = dist(B, C), b = dist(C, A), c = dist(A, B); return Math.sqrt((a * a + b * b + c * c) / 2 + SQ3 * Math.abs(crossZ(A, B, C))); }   // all angles below 120 degrees
+  function fermatByDescent(A, B, C) {                 // Weiszfeld's steps towards the point with the least sum of distances
+    var x = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3], i;
+    for (i = 0; i < 2000; i++) { var wa = 1 / Math.max(dist(x, A), 1e-15), wb = 1 / Math.max(dist(x, B), 1e-15), wc = 1 / Math.max(dist(x, C), 1e-15), w = wa + wb + wc; x = [(A[0] * wa + B[0] * wb + C[0] * wc) / w, (A[1] * wa + B[1] * wb + C[1] * wc) / w]; }
+    return { point: x, length: dist(x, A) + dist(x, B) + dist(x, C) };
+  }
+  // the shortest tree with junctions only at the points (Prim)
+  function spanningTree(pts) {
+    var n = pts.length, inTree = [true], best = [], from = [], edges = [], total = 0, i, j, round;
+    for (i = 1; i < n; i++) { best[i] = dist(pts[0], pts[i]); from[i] = 0; }
+    for (round = 1; round < n; round++) {
+      j = -1; for (i = 1; i < n; i++) if (!inTree[i] && (j < 0 || best[i] < best[j])) j = i;
+      inTree[j] = true; edges.push([pts[from[j]], pts[j]]); total += best[j];
+      for (i = 1; i < n; i++) if (!inTree[i] && dist(pts[j], pts[i]) < best[i]) { best[i] = dist(pts[j], pts[i]); from[i] = j; }
+    }
+    return { kind: 'spanning', length: total, edges: edges };
+  }
+  function treeOf(pts) { return pts.length === 3 ? steiner3(pts[0], pts[1], pts[2]) : spanningTree(pts); }
+  // a line is the set x c + y s = off, with (c, s) a direction
+  function sideOf(p, ln) { return p[0] * ln.c + p[1] * ln.s - ln.off; }
+  function splits(pts, ln) { var pos = false, neg = false, i, v; for (i = 0; i < pts.length; i++) { v = sideOf(pts[i], ln); if (v > 0) pos = true; else if (v < 0) neg = true; } return pos && neg; }
+  function crossings(edges, ln) { var n = 0; edges.forEach(function (e) { if (sideOf(e[0], ln) * sideOf(e[1], ln) < 0) n++; }); return n; }
+  // Cauchy: the lines that split a set weigh the integral of its width over half a turn. Midpoint rule.
+  function widthIntegral(pts, steps) {
+    var sum = 0, i, j;
+    for (i = 0; i < steps; i++) { var th = Math.PI * (i + 0.5) / steps, c = Math.cos(th), s = Math.sin(th), lo = Infinity, hi = -Infinity; for (j = 0; j < pts.length; j++) { var v = pts[j][0] * c + pts[j][1] * s; if (v < lo) lo = v; if (v > hi) hi = v; } sum += hi - lo; }
+    return sum * Math.PI / steps;
+  }
+  function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // a random line that meets the disc of radius R: direction and distance from the middle both uniform. All such lines together weigh 2 pi R.
+  function randomLine(rnd) { var th = Math.PI * rnd(), off = R * (2 * rnd() - 1); return { c: Math.cos(th), s: Math.sin(th), off: off }; }
+  function newTally() { return { n: 0, split: 0, hullCap: 0, treeCap: 0, hullNotTwo: 0, treeMissed: 0 }; }
+  function count(t, pts, hullSides, treeEdges, ln) {  // one more line. Returns whether it cuts the points apart.
+    t.n++; if (!splits(pts, ln)) return false;
+    var h = crossings(hullSides, ln), k = crossings(treeEdges, ln);
+    t.split++; t.hullCap += h / 2; t.treeCap += k; if (h !== 2) t.hullNotTwo++; if (k < 1) t.treeMissed++; return true;
+  }
+  function estimate(t) {                              // what the thrown lines say about the perimeter and about the tree
+    var f = t.n ? t.split / t.n : 0, all = 2 * Math.PI * R;
+    return { perimeter: all * f, error: t.n ? all * Math.sqrt(f * (1 - f) / t.n) : Infinity, treeLength: t.n ? all * t.treeCap / t.n / 2 : 0, hullMean: t.split ? t.hullCap / t.split : 0, treeMean: t.split ? t.treeCap / t.split : 0 };
+  }
+  var TRIANGLE = [[-0.5, -SQ3 / 6], [0.5, -SQ3 / 6], [0, SQ3 / 3]], SQUARE = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+  function measure(pts) { var h = hull(pts), sides = sidesOf(h), tree = treeOf(pts); return { hull: h, sides: sides, perimeter: lengthOf(sides), half: lengthOf(sides) / 2, tree: tree }; }
+  var fixedCache = null;
+
+  // Returns a list of { text, ok, detail }. The first part uses fixed inputs, the second the points shown now.
+  function selfCheck(pts) {
+    var out = [];
+    function add(text, ok, detail) { out.push({ text: text, ok: !!ok, detail: detail || '' }); }
+    if (!fixedCache) {
+      fixedCache = [];
+      var keep = out; out = fixedCache;
+      // 1. The triangle of side 1: half the perimeter of its hull is 3/2. Would fail for a triangle of side 1.1, or a hull that lost a corner.
+      var m = measure(TRIANGLE);
+      add('Triangle of side 1: half the perimeter of the hull is 3/2', Math.abs(m.half - 1.5) < 1e-12 && m.hull.length === 3, m.half.toFixed(12));
+      // 2. The triangle of side 1: the shortest tree has length sqrt 3, by Torricelli's construction, by a closed formula and by descent,
+      //    and its junction is the middle of the triangle. Would fail if the equilateral triangle were put on the wrong side of BC (length 0),
+      //    or if the tree were taken to be two sides (length 2).
+      var d = fermatByDescent(TRIANGLE[0], TRIANGLE[1], TRIANGLE[2]);
+      add('Triangle of side 1: the shortest tree has length \u221a3 = 1.7320508, found three ways', m.tree.kind === 'fermat' && Math.abs(m.tree.length - SQ3) < 1e-12 && Math.abs(fermatLengthByFormula(TRIANGLE[0], TRIANGLE[1], TRIANGLE[2]) - SQ3) < 1e-12 && Math.abs(d.length - SQ3) < 1e-9 && dist(m.tree.point, [0, 0]) < 1e-12, m.tree.length.toFixed(12) + ', so the tree costs ' + (m.tree.length / m.half).toFixed(4) + ' times the bound');
+      // 3. Other triangles. Sides 3, 4, 5 (scaled): construction, formula and descent agree, and the three branches meet at 120 degrees.
+      //    An angle of 120 degrees or more: the tree is the two sides at that corner. Would fail if the 120 degree rule were left out
+      //    (the construction then gives a point outside the triangle).
+      var T345 = [[0, 0], [0.4, 0], [0, 0.3]], s = steiner3(T345[0], T345[1], T345[2]), d2 = fermatByDescent(T345[0], T345[1], T345[2]), worstAngle = 0, i;
+      for (i = 0; i < 3; i++) { var u = T345[i], v = T345[(i + 1) % 3], F = s.point, cosine = ((u[0] - F[0]) * (v[0] - F[0]) + (u[1] - F[1]) * (v[1] - F[1])) / (dist(u, F) * dist(v, F)); worstAngle = Math.max(worstAngle, Math.abs(cosine + 0.5)); }
+      var wide = [[0, 0], [1, 0], [-0.9, 0.2]], sw = steiner3(wide[0], wide[1], wide[2]), dw = fermatByDescent(wide[0], wide[1], wide[2]);
+      add('Other triangles: three ways to the Fermat point agree, the branches meet at 120 degrees, and a wide angle gives two sides', s.kind === 'fermat' && Math.abs(s.length - fermatLengthByFormula(T345[0], T345[1], T345[2])) < 1e-12 && Math.abs(s.length - d2.length) < 1e-9 && worstAngle < 1e-9 && sw.kind === 'corner' && Math.abs(sw.length - (1 + dist(wide[0], wide[2]))) < 1e-12 && Math.abs(sw.length - dw.length) < 1e-6, 'sides 3, 4, 5 scaled by 0.1: ' + s.length.toFixed(9));
+      // 4. Cauchy's formula by adding up widths: the triangle gives 3, a segment of length 0.8 gives 1.6 (so a wire of length L is crossed by lines of weight 2L),
+      //    the square gives 4. Would fail if the integral ran over a full turn instead of half a turn.
+      var w3 = widthIntegral(TRIANGLE, 3600), w2 = widthIntegral([[-0.4, 0.1], [0.4, 0.1]], 3600), w4 = widthIntegral(SQUARE, 3600);
+      add('Widths added up over half a turn: 3 for the triangle, 2 \u00d7 0.8 for a segment of length 0.8, 4 for the square', Math.abs(w3 - 3) < 1e-5 && Math.abs(w2 - 1.6) < 1e-5 && Math.abs(w4 - 4) < 1e-5, w3.toFixed(6) + ', ' + w2.toFixed(6) + ', ' + w4.toFixed(6));
+      // 5. 40,000 lines thrown with a fixed seed at the triangle: the cuts weigh 3 and the tree is crossed with weight 2 sqrt 3, each within 4 standard errors.
+      //    Every cut crosses exactly two sides of the hull and at least one branch of the tree. Would fail if the offsets did not cover the disc, or R were wrong by 10 percent.
+      var t = newTally(), rnd = rng(382), sides = m.sides, edges = m.tree.edges; for (i = 0; i < 40000; i++) count(t, TRIANGLE, sides, edges, randomLine(rnd));
+      var e = estimate(t), treeErr = 2 * Math.PI * R * 0.62 / Math.sqrt(t.n) / 2;           // 0.62 is above the standard deviation of the number of branches crossed
+      add('40,000 thrown lines, fixed seed: the cuts of the triangle weigh 3 and its tree has length \u221a3, within 4 standard errors; every cut crosses two sides', Math.abs(e.perimeter - 3) < 4 * e.error && Math.abs(e.treeLength - SQ3) < 4 * treeErr && t.hullNotTwo === 0 && t.treeMissed === 0 && Math.abs(e.hullMean - 1) < 1e-12, 'perimeter ' + e.perimeter.toFixed(4) + ' \u00b1 ' + e.error.toFixed(4) + ', tree ' + e.treeLength.toFixed(4) + ' \u00b1 ' + treeErr.toFixed(4));
+      // 6. The square of side 1: half the perimeter 2, shortest tree with junctions at the corners 3. Would fail if the spanning tree had a branch too many.
+      var q = measure(SQUARE);
+      add('Square of side 1: half the perimeter is 2, and the tree with junctions only at the corners has length 3', Math.abs(q.half - 2) < 1e-12 && Math.abs(q.tree.length - 3) < 1e-12 && q.tree.edges.length === 3, '');
+      out = keep;
+    }
+    out = out.concat(fixedCache);
+    // 7. The points shown now: widths added up give the perimeter of the hull. Would fail if the hull were not convex or missed an outer point.
+    var now = measure(pts), wi = widthIntegral(pts, 3600);
+    add('Shown now: the widths of the point set, added up over half a turn, give the perimeter of its hull', Math.abs(wi - now.perimeter) < 2e-5 * (1 + now.perimeter), wi.toFixed(5) + ' and ' + now.perimeter.toFixed(5));
+    // 8. The points shown now: half the perimeter is not more than the tree drawn; for three points the tree through the Fermat point is not longer
+    //    than the two shortest sides. Would fail if the tree did not reach all the points.
+    var span = spanningTree(pts);
+    add('Shown now: half the perimeter is at most the length of the tree' + (pts.length === 3 ? ', and the shortest tree is at most the two shortest sides' : ''), now.half <= now.tree.length + 1e-12 && now.tree.length <= span.length + 1e-12, now.half.toFixed(5) + ' \u2264 ' + now.tree.length.toFixed(5) + (pts.length === 3 ? ' \u2264 ' + span.length.toFixed(5) : ''));
+    return out;
+  }
+  return { R: R, SQ3: SQ3, TRIANGLE: TRIANGLE, SQUARE: SQUARE, dist: dist, hull: hull, sidesOf: sidesOf, lengthOf: lengthOf, steiner3: steiner3, fermatLengthByFormula: fermatLengthByFormula, fermatByDescent: fermatByDescent,
+    spanningTree: spanningTree, treeOf: treeOf, sideOf: sideOf, splits: splits, crossings: crossings, widthIntegral: widthIntegral, rng: rng, randomLine: randomLine, newTally: newTally, count: count, estimate: estimate, measure: measure, selfCheck: selfCheck };
+}
+// ==== PURE-END
+
+var CORE = makeCore();
+var $ = function (id) { return document.getElementById(id); };
+var opt = (location.hash || '').slice(1).split(',');
+function asked(x) { return opt.indexOf(x) >= 0; }
+var calm = asked('still') || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+// ---------- colours for light and dark
+function rgb(hex) { return [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255]; }
+function palette(o) { return { bg: rgb(o.bg), ink: rgb(o.ink), dim: rgb(o.dim), accent: rgb(o.accent), hues: o.hues.map(rgb) }; }
+var LIGHT = palette({ bg: '#fffdf8', ink: '#1d1b18', dim: '#9a9282', accent: '#8a4b16', hues: ['#b3261e', '#b06a00', '#5f7300', '#1f7a4a', '#0b7285', '#2b59c3', '#6b3fb8', '#a8327a'] });
+var DARK = palette({ bg: '#1d1b16', ink: '#ece7dc', dim: '#7d7667', accent: '#e0a36a', hues: ['#f08a80', '#e3b55a', '#c3cf5a', '#6fcfa9', '#62c6d9', '#8fb0ff', '#b79cf2', '#ee8fc4'] });
+var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, pal = darkQuery && darkQuery.matches ? DARK : LIGHT;
+function css(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + (a === undefined ? 1 : a) + ')'; }
+
+// ==== KERNEL-BEGIN  The drawing kernel, the same in the three pages of this set. A frame is a list of flat pieces in space: triangles, lines, dots and words.
+// The page itself turns every point into a place on the screen. WebGL only fills triangles of one colour.
+// Without WebGL a 2d canvas paints the same pieces from back to front.
+var VS = 'attribute vec3 aPos;\nattribute vec4 aCol;\nuniform mat4 uMat;\nvarying vec4 vCol;\nvoid main() {\n  vCol = aCol;\n  gl_Position = uMat * vec4(aPos, 1.0);\n}\n';
+var FS = 'precision mediump float;\nvarying vec4 vCol;\nvoid main() {\n  gl_FragColor = vCol;\n}\n';
+var cv = $('c'), ov = $('ov'), octx = ov.getContext('2d'), gl = null, ctx = null, glProg = null, glBuf = null, glLoc = {}, W = 300, H = 300, dpr = 1;
+var drawn = { webgl: false, note: '', failed: false, frames: 0 }, view = { scale: 1, mid: [0, 0, 0] };
+function dropGl(why) {          // a canvas that has given a WebGL context cannot give a 2d one: put a fresh canvas in its place
+  drawn.webgl = false; drawn.failed = true; drawn.note = why; gl = null;
+  var fresh = cv.cloneNode(false); cv.parentNode.replaceChild(fresh, cv); cv = fresh; ctx = cv.getContext('2d'); wire(); W = 0;
+}
+function startGl() {
+  if (asked('2d')) { drawn.note = 'the option 2d was given'; return; }
+  var g = null;
+  try { g = cv.getContext('webgl', { antialias: true, alpha: false }) || cv.getContext('experimental-webgl', { antialias: true, alpha: false }); } catch (e0) { g = null; }
+  if (!g) { drawn.note = 'WebGL is not available here'; return; }
+  try {
+    var mk = function (type, src, name) { var s = g.createShader(type); g.shaderSource(s, src); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error('the ' + name + ' shader did not compile: ' + g.getShaderInfoLog(s)); return s; };
+    var pr = g.createProgram(); g.attachShader(pr, mk(g.VERTEX_SHADER, VS, 'vertex')); g.attachShader(pr, mk(g.FRAGMENT_SHADER, FS, 'fragment')); g.linkProgram(pr);
+    if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw new Error('the shaders did not link: ' + g.getProgramInfoLog(pr));
+    g.useProgram(pr); glLoc.pos = g.getAttribLocation(pr, 'aPos'); glLoc.col = g.getAttribLocation(pr, 'aCol'); glLoc.mat = g.getUniformLocation(pr, 'uMat');
+    if (glLoc.pos < 0 || glLoc.col < 0 || !glLoc.mat) throw new Error('the shader program lost one of its inputs');
+    glBuf = g.createBuffer(); glProg = pr; gl = g; drawn.webgl = true;
+    cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (gl) { dropGl('the WebGL context was lost'); tell(); ask(); } });
+  } catch (e1) { dropGl(String(e1 && e1.message ? e1.message : e1)); }
+}
+function newFrame() { return { tris: [], lines: [], dots: [], words: [], fixed: [] }; }
+// tris: [a, b, c, colour, alpha]   lines: [a, b, colour, width in px]   dots: [a, colour, radius in px]   words: [a, text, colour, dx, dy]   fixed: [x, y, text, colour] on the screen
+// cam: { turn, tilt, persp, window }. With window = 0 the frame is fitted to the stage; otherwise the square from -window to window is.
+var vb = new Float32Array(7 * 6 * 2048), vn = 0;
+function room(k) { if (vn + k > vb.length) { var b = new Float32Array(Math.max(vb.length * 2, vn + k)); b.set(vb.subarray(0, vn)); vb = b; } }
+function vert(x, y, z, c, a) { vb[vn++] = x; vb[vn++] = y; vb[vn++] = z; vb[vn++] = c[0]; vb[vn++] = c[1]; vb[vn++] = c[2]; vb[vn++] = a; }
+function sizeCanvases() {
+  var st = $('stage'), w = Math.max(60, st.clientWidth || 600), h = Math.max(60, st.clientHeight || 400), d = Math.min(2, window.devicePixelRatio || 1);
+  if (w === W && h === H && d === dpr) return; W = w; H = h; dpr = d;
+  [cv, ov].forEach(function (e) { e.width = Math.round(W * dpr); e.height = Math.round(H * dpr); });
+}
+function paint(F) {
+  sizeCanvases();
+  var ca = Math.cos(cam.turn), sa = Math.sin(cam.turn), ct = Math.cos(cam.tilt), st = Math.sin(cam.tilt), j;
+  function tv(p) { var x1 = p[0] * ca + p[2] * sa, z1 = -p[0] * sa + p[2] * ca; return [x1, p[1] * ct - z1 * st, p[1] * st + z1 * ct]; }
+  var lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  function see(p) { var v = tv(p); for (var d = 0; d < 3; d++) { if (v[d] < lo[d]) lo[d] = v[d]; if (v[d] > hi[d]) hi[d] = v[d]; } return v; }
+  var T3 = F.tris.map(function (t) { return [see(t[0]), see(t[1]), see(t[2]), t[3], t[4]]; }), L3 = F.lines.map(function (l) { return [see(l[0]), see(l[1]), l[2], l[3]]; });
+  var D3 = F.dots.map(function (d) { return [see(d[0]), d[1], d[2]]; }), W3 = F.words.map(function (w) { return [see(w[0]), w[1], w[2], w[3], w[4]]; });
+  if (lo[0] > hi[0]) { lo = [-1, -1, -1]; hi = [1, 1, 1]; }
+  var sx = Math.max(hi[0] - lo[0], 1e-6), sy = Math.max(hi[1] - lo[1], 1e-6), sz = Math.max(hi[2] - lo[2], 1e-6), mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  var scale = 0.84 * Math.min((W - 16) / sx, (H - 16) / sy), DIST = 4 * Math.max(sx, sy, sz);
+  if (cam.window) { mid = [0, 0, 0]; scale = 0.5 * Math.min(W, H) / cam.window; DIST = 8 * cam.window; }
+  var wmin = DIST / 3, wmax = DIST * 3; view.scale = scale; view.mid = mid;
+  function scr(v) {              // place on the screen in px, and a depth between -1 (near) and 1 (far) that is straight across flat pieces
+    var w = DIST - (v[2] - mid[2]), k = cam.persp ? scale * DIST / w : scale, d = cam.persp ? (1 / wmin - 1 / w) / (1 / wmin - 1 / wmax) : (w - wmin) / (wmax - wmin);
+    return [W / 2 + (v[0] - mid[0]) * k, H / 2 - (v[1] - mid[1]) * k, 2 * d - 1];
+  }
+  var tris = T3.map(function (t) { return [scr(t[0]), scr(t[1]), scr(t[2]), t[3], t[4]]; }), lines = L3.map(function (l) { return [scr(l[0]), scr(l[1]), l[2], l[3]]; }), dots = D3.map(function (d) { return [scr(d[0]), d[1], d[2]]; });
+  if (gl) {
+    vn = 0; var clear = [];
+    tris.forEach(function (t) { if (t[4] < 1) { clear.push(t); return; } room(21); for (j = 0; j < 3; j++) vert(t[j][0], t[j][1], t[j][2], t[3], 1); });
+    lines.forEach(function (l) {
+      var p = l[0], q = l[1], dx = q[0] - p[0], dy = q[1] - p[1], len = Math.sqrt(dx * dx + dy * dy); if (len < 1e-6) return;
+      var nx = -dy / len * l[3] / 2, ny = dx / len * l[3] / 2, zp = p[2] - 0.002, zq = q[2] - 0.002, c = l[2]; room(42);
+      vert(p[0] + nx, p[1] + ny, zp, c, 1); vert(p[0] - nx, p[1] - ny, zp, c, 1); vert(q[0] + nx, q[1] + ny, zq, c, 1);
+      vert(p[0] - nx, p[1] - ny, zp, c, 1); vert(q[0] - nx, q[1] - ny, zq, c, 1); vert(q[0] + nx, q[1] + ny, zq, c, 1);
+    });
+    dots.forEach(function (d) { var p = d[0], r = d[2], z = p[2] - 0.004; room(21 * 12); for (j = 0; j < 12; j++) { var a0 = j * Math.PI / 6, a1 = (j + 1) * Math.PI / 6; vert(p[0], p[1], z, d[1], 1); vert(p[0] + r * Math.cos(a0), p[1] + r * Math.sin(a0), z, d[1], 1); vert(p[0] + r * Math.cos(a1), p[1] + r * Math.sin(a1), z, d[1], 1); } });
+    var solid = vn / 7;
+    clear.sort(function (a, b) { return (b[0][2] + b[1][2] + b[2][2]) - (a[0][2] + a[1][2] + a[2][2]); });
+    clear.forEach(function (t) { room(21); for (j = 0; j < 3; j++) vert(t[j][0], t[j][1], t[j][2], t[3], t[4]); });
+    gl.viewport(0, 0, cv.width, cv.height); gl.depthMask(true); gl.clearColor(pal.bg[0], pal.bg[1], pal.bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(glProg); gl.bindBuffer(gl.ARRAY_BUFFER, glBuf); gl.bufferData(gl.ARRAY_BUFFER, vb.subarray(0, vn), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(glLoc.pos); gl.vertexAttribPointer(glLoc.pos, 3, gl.FLOAT, false, 28, 0);
+    gl.enableVertexAttribArray(glLoc.col); gl.vertexAttribPointer(glLoc.col, 4, gl.FLOAT, false, 28, 12);
+    gl.uniformMatrix4fv(glLoc.mat, false, new Float32Array([2 / W, 0, 0, 0, 0, -2 / H, 0, 0, 0, 0, 1, 0, -1, 1, 0, 1]));
+    if (solid) gl.drawArrays(gl.TRIANGLES, 0, solid);
+    if (vn / 7 > solid) { gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, solid, vn / 7 - solid); gl.depthMask(true); }
+    if (drawn.frames === 0) { var err = gl.getError(); if (err) { dropGl('WebGL reported error ' + err + ' on the first frame'); paint(F); return; } }
+  } else {
+    if (!ctx) ctx = cv.getContext('2d');
+    var all = [];
+    tris.forEach(function (t) { all.push({ z: (t[0][2] + t[1][2] + t[2][2]) / 3, t: t }); });
+    lines.forEach(function (l) { all.push({ z: (l[0][2] + l[1][2]) / 2 - 0.002, l: l }); });
+    dots.forEach(function (d) { all.push({ z: d[0][2] - 0.004, d: d }); });
+    all.sort(function (a, b) { return b.z - a.z; });
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = css(pal.bg); ctx.fillRect(0, 0, W, H); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    all.forEach(function (it) {
+      ctx.beginPath();
+      if (it.t) { var t = it.t; ctx.moveTo(t[0][0], t[0][1]); ctx.lineTo(t[1][0], t[1][1]); ctx.lineTo(t[2][0], t[2][1]); ctx.closePath(); ctx.fillStyle = css(t[3], t[4]); ctx.fill(); if (t[4] >= 1) { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 0.6; ctx.stroke(); } }
+      else if (it.l) { var l = it.l; ctx.moveTo(l[0][0], l[0][1]); ctx.lineTo(l[1][0], l[1][1]); ctx.strokeStyle = css(l[2]); ctx.lineWidth = l[3]; ctx.stroke(); }
+      else { var d = it.d; ctx.arc(d[0][0], d[0][1], d[2], 0, 2 * Math.PI); ctx.fillStyle = css(d[1]); ctx.fill(); }
+    });
+  }
+  octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, W, H); octx.font = '13px Georgia, serif'; octx.textBaseline = 'middle'; octx.lineJoin = 'round';
+  function word(x, y, text, col, align) { octx.textAlign = align || 'left'; octx.lineWidth = 3.5; octx.strokeStyle = css(pal.bg, 0.85); octx.strokeText(text, x, y); octx.fillStyle = css(col); octx.fillText(text, x, y); }
+  W3.forEach(function (w) { var s = scr(w[0]); word(s[0] + (w[3] || 0), s[1] + (w[4] || 0), w[1], w[2], 'center'); });
+  F.fixed.forEach(function (f) { word(f[0] < 0 ? W + f[0] : f[0], f[1] < 0 ? H + f[1] : f[1], f[2], f[3], f[0] < 0 ? 'right' : 'left'); });
+  drawn.frames++;
+}
+// ==== KERNEL-END
+
+// ---------- what is shown
+var cam = { turn: 0, tilt: 0, persp: false, window: 1.36 };
+var HULL = 5, TREE = 0;                                // places in the list of hues: blue and red
+var state = { pts: CORE.TRIANGLE.map(function (p) { return p.slice(); }), chosen: 0, playing: false }, scatterRnd = CORE.rng(20261228), lineRnd = CORE.rng(7), now = null, tally = CORE.newTally(), recent = [], shownChecks = [];
+function scatter(n) { var out = []; while (out.length < n) { var x = 1.8 * scatterRnd() - 0.9, y = 1.8 * scatterRnd() - 0.9; if (x * x + y * y < 0.81) out.push([x, y]); } return out; }
+opt.forEach(function (x) { var m = /^k([3-8])$/.exec(x); if (m) state.pts = scatter(Number(m[1])); });
+if (asked('square')) state.pts = CORE.SQUARE.map(function (p) { return p.slice(); });
+if (asked('tri')) state.pts = CORE.TRIANGLE.map(function (p) { return p.slice(); });
+if (asked('throw') && !calm) state.playing = true;
+function throwLines(n) {
+  for (var i = 0; i < n; i++) { var ln = CORE.randomLine(lineRnd), cut = CORE.count(tally, state.pts, now.sides, now.tree.edges, ln); recent.push({ ln: ln, cut: cut }); }
+  if (recent.length > 36) recent = recent.slice(recent.length - 36);
+}
+function chord(ln) { var h = Math.sqrt(Math.max(0, CORE.R * CORE.R - ln.off * ln.off)), x = ln.c * ln.off, y = ln.s * ln.off; return [[x - ln.s * h, y + ln.c * h, 0], [x + ln.s * h, y - ln.c * h, 0]]; }
+function build() {
+  var F = newFrame(), i, R = CORE.R, hullCol = pal.hues[HULL], treeCol = pal.hues[TREE];
+  for (i = 0; i < 96; i++) { var a0 = 2 * Math.PI * i / 96, a1 = 2 * Math.PI * (i + 1) / 96; F.lines.push([[R * Math.cos(a0), R * Math.sin(a0), 0], [R * Math.cos(a1), R * Math.sin(a1), 0], pal.dim, 1]); }
+  recent.forEach(function (r) { if (!r.cut) { var c = chord(r.ln); F.lines.push([c[0], c[1], pal.dim, 0.7]); } });
+  recent.forEach(function (r) { if (r.cut) { var c = chord(r.ln); c[0][2] = c[1][2] = 0.01; F.lines.push([c[0], c[1], pal.accent, 1.3]); } });
+  for (i = 1; i + 1 < now.hull.length; i++) F.tris.push([[now.hull[0][0], now.hull[0][1], 0], [now.hull[i][0], now.hull[i][1], 0], [now.hull[i + 1][0], now.hull[i + 1][1], 0], hullCol, 0.10]);
+  now.sides.forEach(function (e) { F.lines.push([[e[0][0], e[0][1], 0.02], [e[1][0], e[1][1], 0.02], hullCol, 4.5]); });
+  now.tree.edges.forEach(function (e) { F.lines.push([[e[0][0], e[0][1], 0.03], [e[1][0], e[1][1], 0.03], treeCol, 2.2]); });
+  if (now.tree.kind === 'fermat') F.dots.push([[now.tree.point[0], now.tree.point[1], 0.03], treeCol, 4]);
+  var last = null; for (i = recent.length - 1; i >= 0 && !last; i--) if (recent[i].cut) last = recent[i].ln;
+  if (last) {                                          // the newest cut: where it crosses the blue sides and the red branches
+    var c = chord(last); c[0][2] = c[1][2] = 0.035; F.lines.push([c[0], c[1], pal.ink, 1.8]);
+    [[now.sides, hullCol, 6], [now.tree.edges, treeCol, 4]].forEach(function (set) { set[0].forEach(function (e) { var u = CORE.sideOf(e[0], last), v = CORE.sideOf(e[1], last); if (u * v < 0) { var t = u / (u - v); F.dots.push([[e[0][0] + t * (e[1][0] - e[0][0]), e[0][1] + t * (e[1][1] - e[0][1]), 0.04], set[1], set[2]]); } }); });
+  }
+  state.pts.forEach(function (p, k) { if (k === state.chosen) F.dots.push([[p[0], p[1], 0.05], pal.accent, 11]); F.dots.push([[p[0], p[1], 0.06], pal.ink, 7]); F.words.push([[p[0], p[1], 0.06], String(k + 1), pal.ink, 14, -13]); });
+  return F;
+}
+function num(x, d) { return x.toFixed(d === undefined ? 4 : d); }
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function tell() {                // after the points have changed: the first table, the words under the picture, the self-check
+  var n = state.pts.length, t = now.tree, kind = t.kind === 'fermat' ? 'the shortest tree, with its junction at the Fermat point' : t.kind === 'corner' ? 'the shortest tree: two sides, because one angle is 120 degrees or more' : 'the shortest tree with junctions only at the points: an upper bound for the shortest tree';
+  var inside = n - now.hull.length;
+  $('table').innerHTML = '<tr><td>points</td><td>' + n + (inside > 0 ? ', of which ' + inside + ' not a corner of the hull' : '') + '</td></tr>' +
+    '<tr><td>perimeter of the convex hull</td><td>' + num(now.perimeter) + '</td></tr>' +
+    '<tr><td><span class="hull">half the perimeter</span>: the stated cost of one shared bit, and a lower bound for every wiring</td><td>' + num(now.half) + '</td></tr>' +
+    '<tr><td><span class="tree">length of the red tree</span>: ' + kind + '</td><td>' + num(t.length) + '</td></tr>' +
+    '<tr><td>tree divided by half the perimeter</td><td>' + (now.half > 1e-9 ? num(t.length / now.half) : 'no hull') + '</td></tr>';
+  $('alt').textContent = 'The picture shows ' + n + ' points inside a circle of radius ' + CORE.R + '. Their convex hull has ' + now.hull.length + ' corners and perimeter ' + num(now.perimeter) + ', so half the perimeter is ' + num(now.half) + '. The red tree is ' + kind + '; its length is ' + num(t.length) + '. Thin lines are thrown at random across the circle. Those with points on both sides are drawn strongly; the newest of them is dark, with a mark wherever it crosses a blue side or a red branch.';
+  var list = CORE.selfCheck(state.pts), bad = 0, li = '';
+  list.push({ text: 'Shown now: every thrown line that cuts the points apart crosses exactly two blue sides and at least one red branch', ok: tally.hullNotTwo === 0 && tally.treeMissed === 0, detail: tally.split + ' cuts so far' });   // would fail if a point lay outside the blue hull, or the tree missed a point
+  list.forEach(function (c) { if (!c.ok) bad++; li += '<li><span class="' + (c.ok ? 'ok">ok' : 'bad">FAILED') + '</span> ' + esc(c.text) + (c.detail ? ' <span class="sub">(' + esc(c.detail) + ')</span>' : '') + '</li>'; });
+  if (drawn.failed) bad++;
+  li += '<li><span class="' + (drawn.failed ? 'bad">FAILED' : 'ok">ok') + '</span> ' + (drawn.webgl ? 'Drawn with WebGL.' : 'Drawn on a 2d canvas, without WebGL: ' + esc(drawn.note) + '.') + '</li>';
+  $('checks').innerHTML = li; shownChecks = list;
+  document.documentElement.setAttribute('data-selfcheck', bad ? 'failed' : 'passed');
+  var sel = $('sPoint');
+  if (filled !== n) { filled = n; sel.innerHTML = ''; for (var k = 0; k < n; k++) { var o = document.createElement('option'); o.value = String(k); o.textContent = String(k + 1); sel.appendChild(o); } }
+  sel.value = String(state.chosen); $('bAdd').disabled = n >= 8; $('bRemove').disabled = n <= 3;
+}
+function tellLines() {           // the second table changes with every thrown line
+  var e = CORE.estimate(tally), all = 2 * Math.PI * CORE.R;
+  $('lines').innerHTML = '<tr><td>lines thrown across the circle (all such lines together weigh 2\u03c0 \u00d7 ' + CORE.R + ' = ' + num(all) + ')</td><td>' + tally.n + '</td></tr>' +
+    '<tr><td>of these, lines that cut the points apart</td><td>' + tally.split + '</td></tr>' +
+    '<tr><td>their weight, ' + num(all) + ' \u00d7 ' + tally.split + ' / ' + tally.n + ', with its standard error. It should approach the perimeter, ' + num(now.perimeter) + '</td><td>' + (tally.n ? num(e.perimeter, 3) + ' \u00b1 ' + num(e.error, 3) : 'no lines yet') + '</td></tr>' +
+    '<tr><td>capacity that a cut meets on the blue wires, on average (two sides, half a bit each)</td><td>' + (tally.split ? num(e.hullMean, 3) : 'no cuts yet') + '</td></tr>' +
+    '<tr><td>capacity that a cut meets on the red tree, on average (one bit on each branch crossed)</td><td>' + (tally.split ? num(e.treeMean, 3) : 'no cuts yet') + '</td></tr>' +
+    '<tr><td>length of the red tree as the lines measure it. It should approach ' + num(now.tree.length) + '</td><td>' + (tally.n ? num(e.treeLength, 3) : 'no lines yet') + '</td></tr>';
+}
+
+// ---------- controls and motion
+var dirty = true, raf = 0, filled = 0;
+function draw() { paint(build()); tellLines(); }
+function ask() { dirty = true; if (!raf) raf = requestAnimationFrame(tick); }
+function tick() {
+  raf = 0; var moving = false;
+  if (!calm && state.playing) { throwLines(6); moving = true; if (tally.n % 600 < 6) tell(); }
+  if (dirty || moving) { dirty = false; draw(); }
+  if (moving) raf = requestAnimationFrame(tick);
+}
+function changed() {             // the points have moved: measure again and begin the count of lines again, with the same seed
+  state.pts.forEach(function (p) { var r = Math.hypot(p[0], p[1]); if (r > 1.2) { p[0] *= 1.2 / r; p[1] *= 1.2 / r; } });
+  if (state.chosen >= state.pts.length) state.chosen = 0;
+  now = CORE.measure(state.pts); tally = CORE.newTally(); recent = []; lineRnd = CORE.rng(7); throwLines(400); tell(); ask();
+}
+function wire() {                // the listeners of the canvas; called again if the canvas has to be replaced
+  var held = -1;
+  function where(e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left - W / 2) / view.scale, -(e.clientY - r.top - H / 2) / view.scale]; }
+  cv.addEventListener('pointerdown', function (e) {
+    var p = where(e), best = -1, bd = 30 / view.scale; state.pts.forEach(function (q, k) { var d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; best = k; } });
+    if (best < 0) return; held = best; state.chosen = best; try { cv.setPointerCapture(e.pointerId); } catch (e2) { } e.preventDefault(); changed();
+  });
+  cv.addEventListener('pointermove', function (e) { if (held < 0) return; var p = where(e); state.pts[held][0] = p[0]; state.pts[held][1] = p[1]; changed(); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function () { held = -1; }); });
+  cv.addEventListener('keydown', function (e) {
+    var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault();
+    var step = e.shiftKey ? 0.1 : 0.02, p = state.pts[state.chosen]; p[0] += d[0] * step; p[1] += d[1] * step; changed();
+  });
+}
+function preset(pts) { state.pts = pts.map(function (p) { return p.slice(); }); state.chosen = 0; changed(); }
+$('bTri').addEventListener('click', function () { preset(CORE.TRIANGLE); });
+$('bSquare').addEventListener('click', function () { preset(CORE.SQUARE); });
+$('bScatter').addEventListener('click', function () { preset(scatter(state.pts.length)); });
+$('bAdd').addEventListener('click', function () { if (state.pts.length < 8) { state.pts.push(scatter(1)[0]); state.chosen = state.pts.length - 1; changed(); } });
+$('bRemove').addEventListener('click', function () { if (state.pts.length > 3) { state.pts.pop(); changed(); } });
+$('sPoint').addEventListener('change', function () { state.chosen = Number(this.value); ask(); });
+$('bThrow').addEventListener('click', function () { if (calm) { throwLines(60); tell(); } else { state.playing = !state.playing; this.setAttribute('aria-pressed', String(state.playing)); if (!state.playing) tell(); } ask(); });
+$('bMany').addEventListener('click', function () { throwLines(2000); tell(); ask(); });
+$('bClear').addEventListener('click', function () { tally = CORE.newTally(); recent = []; tell(); ask(); });
+window.addEventListener('resize', ask);
+if (darkQuery) { var swap = function () { pal = darkQuery.matches ? DARK : LIGHT; ask(); }; if (darkQuery.addEventListener) darkQuery.addEventListener('change', swap); else if (darkQuery.addListener) darkQuery.addListener(swap); }
+if (calm) $('bThrow').textContent = 'throw 60 lines';
+
+wire(); startGl(); if (!gl && !ctx) ctx = cv.getContext('2d');
+$('bThrow').setAttribute('aria-pressed', String(state.playing));
+now = CORE.measure(state.pts); throwLines(400);
+draw(); tell();
+window.__card = { core: CORE, state: state, drawn: drawn, checks: function () { return shownChecks; }, tally: function () { return tally; }, now: function () { return now; } };
+if (state.playing) ask();
+})();
+</script>
+</body>
+</html>
