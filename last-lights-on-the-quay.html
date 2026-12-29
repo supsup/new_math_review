@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Last lights on the quay · Lattice</title>
+<style>
+*{box-sizing:border-box}
+:root{--night:#071725;--harbour:#0b2534;--cream:#fff2ce;--fog:#b0c9cd;--rule:#41616b;--gold:#ffca75;--sea:#8ce7df;--rust:#f78e67}
+body{margin:0;background:var(--night);color:var(--cream);font:17px/1.5 Georgia,"Iowan Old Style",serif}
+main{margin:auto;max-width:1100px;padding:1.3rem clamp(12px,4vw,44px) 3rem}
+header,footer,.tools,.stamp,.gateLine,.spread{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem 1rem}
+header,footer,.stamp,.tag,.numbers,button,label,output,.gates{font:600 13px/1.4 ui-monospace,"SFMono-Regular",monospace;font-variant-numeric:tabular-nums}
+header,footer,.stamp,.tag{letter-spacing:.09em;text-transform:uppercase}
+header{padding:.15rem 0 .8rem;color:var(--fog);border-bottom:1px solid var(--rule)}
+header b,.tag,.stamp{color:var(--gold)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(40px,6.65vw,79px);font-weight:400;letter-spacing:-.045em;line-height:.97}
+h1 em{color:var(--gold);white-space:nowrap}
+h2{font-size:clamp(24px,3.3vw,36px);font-weight:400;line-height:1.15;letter-spacing:-.03em}
+.title{padding:clamp(20px,3vw,35px) 0 19px;align-items:flex-end}
+.title p{color:var(--fog);max-width:48em;font-size:clamp(16px,1.9vw,20px);margin-top:12px}
+.tag{font-size:12px}
+button,summary,input{touch-action:manipulation}
+button{background:transparent;border:1px solid var(--rule);color:var(--cream);padding:.65rem .95rem;min-height:44px;border-radius:4px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--cream);background-color:#ffffff0c}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-offset:4px}
+button[aria-pressed=true],.hint{color:var(--night);background:var(--gold);border-color:var(--gold)}
+button[aria-pressed=true]:hover:not(:disabled),.hint:hover:not(:disabled){background:#ffdf9a}
+.frame{border:1px solid var(--rule);background:var(--harbour);overflow:hidden}
+.panorama{height:clamp(185px,24vw,267px);width:100%;display:block;background:#132c46}
+.scorebar{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.6rem;margin:0;padding:1.05rem 1.25rem .3rem}
+.scorebar .balance{display:flex;gap:.55rem;align-items:baseline}
+#score{font:400 clamp(44px,5.5vw,68px)/.96 Georgia,serif;font-variant-numeric:tabular-nums}
+#goal{font-size:16px;color:var(--fog)}
+#status{flex:1 1 260px;font-size:clamp(16px,1.8vw,19px)}
+fieldset{padding:0;border:0;margin:0}
+.lamps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;padding:15px clamp(8px,1.6vw,18px) 8px}
+.lamps.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.visit{border:1px solid transparent;position:relative;padding:7px 1px 6px;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;color:var(--gold);background:#0618286b}
+.visit.b{color:var(--sea)}
+.visit .stamp{font-size:12px;color:var(--fog);letter-spacing:0;font-weight:400}
+.visit .fare{font-size:16px;color:var(--cream)}
+.visit .glass{height:53px;width:46px;position:relative;font:700 22px/53px Georgia,serif;text-align:center;isolation:isolate;color:#122331}
+.glass:before{content:"";position:absolute;inset:5px 4px 6px;background:var(--gold);border-radius:17px 17px 6px 6px;box-shadow:0 0 21px #e8b75155;z-index:-1}
+.b .glass:before{background:var(--sea);border-radius:7px 7px 20px 20px;box-shadow:0 0 20px #74f5ee3d}
+.glass:after{content:"";position:absolute;inset:1px 7px;border-block:3px solid #b09265}
+.visit.b .glass:after{border-color:#6db6bd}
+.visit .effect{height:1.45em;font-size:12px;color:var(--fog)}
+.visit[aria-pressed=true]{background:#234557;color:var(--cream);border:2px solid var(--cream);padding-block:6px 5px}
+.visit[aria-pressed=true]:hover:not(:disabled){background:#2d5264}
+.visit[aria-pressed=true] .effect,.visit.tip .effect{color:var(--cream)}
+.visit.tip{border:2px dashed currentColor;padding-block:6px 5px}
+.visit.past .glass{opacity:.47}
+.visit.past{background:transparent}
+.visit.cut{box-shadow:inset 3px 0 var(--cream)}
+.visit[aria-disabled=true] .glass{opacity:.52}
+.visit .gain{color:#9ff4c6}.visit .loss{color:#ffad95}
+.tools{padding:.85rem 1.2rem 1.2rem}
+.group{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+label{display:inline-flex;align-items:center;gap:.6rem;min-height:44px;color:var(--fog)}
+input{accent-color:var(--gold)}
+input[type=checkbox]{width:19px;height:19px;margin:0;flex-shrink:0}
+input[type=range]{width:100%;display:block;min-height:38px;margin:7px 0 0;cursor:ew-resize}
+.boardFoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.85rem 1.2rem;border-top:1px solid var(--rule);color:var(--fog)}
+.boardFoot b{color:var(--cream)}
+#word{font-size:16px;letter-spacing:.15em}
+#word b{color:var(--gold)}#word b.b{color:var(--sea)}
+.lesson{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem 2.8rem;padding:2.2rem .2rem}
+.lesson p,details p{color:var(--fog);margin-top:.6rem;max-width:64ch}
+.lesson .tag{margin-bottom:9px}
+.gateLine span{color:var(--fog)}
+.gateLine output{font-size:16px}
+.gates{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:8px 0 9px}
+.gates.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.gates{list-style:none;padding:0}
+.gates li{display:block;text-align:center;background:#193a49;color:var(--cream);padding:.5rem 0;border-radius:3px;font-size:clamp(11px,1.6vw,15px)}
+.gates .now{background:var(--gold);color:var(--night)}
+#equation{font-size:14px;line-height:1.65;color:var(--cream)}
+details{border-block:1px solid var(--rule);padding:1.1rem 0;}
+summary{font-size:20px;color:var(--gold);cursor:pointer}
+details p{margin:1rem 0 .2rem}
+footer{font-size:11px;margin-top:1.4rem;color:var(--fog)}
+button:focus-visible{z-index:1}
+@media(max-width:740px){.lesson{grid-template-columns:1fr}.lamps{grid-template-columns:repeat(4,minmax(0,1fr))}.tools{gap:.5rem}.title{gap:1rem}.panorama{height:185px}.visit{gap:1px}.visit .fare{font-size:14px}.visit .glass{height:45px;line-height:45px;width:43px;font-size:19px}.lamps{row-gap:10px}.visit .effect{font-size:11px}}
+@media(max-width:430px){.scorebar,.tools,.boardFoot{padding-inline:.8rem}.group{width:100%}.group button{flex:1;padding:.5rem .36rem}.title .group button{padding:.55rem .45rem}.scorebar{gap:.55rem}.lamps{padding-inline:7px;gap:4px}.visit .stamp{font-size:11px}h1 em{display:block}.panorama{height:145px}.boardFoot{gap:.6rem}}
+</style>
+</head>
+<body>
+<main>
+<header><b>Ferry office 04</b><span>A puzzle by Lattice</span></header>
+<div class="title">
+<h1>Last lights <em>on the quay</em></h1>
+<p>Two ferries share a night crossing. Every pair of visits by one ferry earns the earlier price. Pick an A and a B to swap them. Prices stay with their slots.</p>
+</div>
+<div class="spread" style="margin-bottom:14px">
+<div class="group" role="group" aria-label="Timetable length">
+<button type="button" id="short" aria-pressed="false">4 visits</button>
+<button type="button" id="long" aria-pressed="true">8 visits</button>
+</div>
+<label><input type="checkbox" id="adjacent">Only neighboring swaps</label>
+</div>
+<section class="frame" aria-label="Ferry timetable">
+<canvas id="harbor" class="panorama" aria-hidden="true"></canvas>
+<div class="scorebar">
+<div>
+<div class="tag">Tonight’s score</div>
+<div class="balance"><output id="score">115</output><span id="goal" class="numbers">of 187</span></div>
+</div>
+<p id="status" role="status" aria-live="polite" aria-atomic="true">Start with any light. Can you reach 187 in two exchanges?</p>
+</div>
+<div class="lamps" id="lamps" role="group" aria-label="Visits in time order"></div>
+<div class="tools">
+<div class="group"><button id="hint" class="hint" type="button">Hint</button><button id="undo" type="button">Undo</button><button id="reset" type="button">Restart</button></div>
+<span class="numbers" id="moves">0 exchanges</span>
+</div>
+<div class="boardFoot numbers"><span id="word"></span><span id="distribution"></span></div>
+</section>
+<section class="lesson" aria-label="The counting proof">
+<div>
+<div class="tag">See where the points come from</div>
+<h2>Close the gate.</h2>
+<p>Move the slider to dim earlier visits. You can still swap them. How many pairs have both lights on? Gate 0 pays 1 per pair. Each later gate pays the price increase for every pair still lit.</p>
+<p>Each box shows one gate’s payment. Add all the boxes and you get the full score.</p>
+</div>
+<div>
+<div class="gateLine"><label for="gate">First visible visit</label><output id="position" for="gate">0</output></div>
+<input id="gate" type="range" min="0" max="7" value="0" step="1">
+<ol class="gates" id="gates" aria-label="Payments at each gate" start="0"></ol>
+<div id="equation" class="numbers" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
+</section>
+<details>
+<summary>Why can a longer swap help?</summary>
+<p>Try the eight visits with neighboring swaps only. On AABBBBAA the two swaps that change the timetable both lose points. Turning off that restriction lets you reach 187 in two moves. Hint points to one such move at a time.</p>
+<p>At every gate, keeping one ferry together makes as many pairs as possible. A block of four A visits followed by four B visits, or the reverse, does this at every gate. To minimize the score, use each ferry once in each consecutive pair of visits.</p>
+<p>With doubling prices, build a single block from the right. Exchange its first interruption with the nearest missing letter to the left. The gain from the later same-ferry visits is greater than the cost of every intervening call together.</p>
+</details>
+<footer><span>Last lights on the quay</span><span>Marginalia &nbsp; / &nbsp; 27 December 2026</span></footer>
+</main>
+<noscript>This puzzle needs JavaScript. The eight starting calls AABBBBAA score 115 and the two winning orders score 187.</noscript>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const nodes={};
+for(const name of ["score","goal","status","word","distribution","lamps","moves","hint","reset","undo","gate","gates","position","equation","short","long","adjacent","harbor"])nodes[name]=$(name);
+const start=n=>n===8?"AABBBBAA":"ABAB";
+const choose=n=>n*(n-1)/2;
+function pairs(s){
+  let a=0,b=0;
+  for(const k of s){if(k==="A")a++;else b++;}
+  return [choose(a),choose(b)];
+}
+function breakdown(s){
+  let a=0,b=0;
+  for(let i=0;i<s.length;i++)for(let k=i+1;k<s.length;k++){
+    if(s[i]!==s[k])continue;
+    if(s[i]==="A")a+=2**i;else b+=2**i;
+  }
+  return [a,b];
+}
+function score(s){const [a,b]=breakdown(s);return a+b;}
+function atGate(s,j){
+  const [a,b]=pairs(s.slice(j)),step=j===0?1:2**(j-1);
+  return {a,b,step,paid:(a+b)*step};
+}
+function exchange(s,i,j){const t=Array.from(s);[t[i],t[j]]=[t[j],t[i]];return t.join("");}
+function solution(s){
+  const r=s.length/2;
+  for(let hi=s.length-1;hi>=0;hi-=r){
+    let i=hi;
+    while(i>hi-r && s[i]===s[hi])i--;
+    if(i===hi-r)continue;
+    let j=i-1;
+    while(j>=0 && s[j]!==s[hi])j--;
+    if(j>=0)return [j,i];
+  }
+  return null;
+}
+function bestNeighbor(s){
+  let option=null,best=score(s);
+  for(let i=1;i<s.length;i++){
+    const v=score(exchange(s,i-1,i));
+    if(v>best){best=v;option=[i-1,i];}
+  }
+  return option;
+}
+const signed=n=>n>0?"+"+n:n<0?"−"+Math.abs(n):"0";
+let word=start(8), history=[],first=-1,tip=-1;
+const maxScore=()=>word.length===8?187:5;
+function legal(i){return first<0||i===first||(word[i]!==word[first]&&(!nodes.adjacent.checked||Math.abs(i-first)===1));}
+function select(i){
+  if(first===i){first=tip=-1;show("Selection cleared. Pick any visit.");return;}
+  if(first<0){
+    first=i;tip=-1;
+    const options=Array.from(word,(_,k)=>k).filter(k=>k!==i&&legal(k));
+    show(options.length?"Pick the other letter to trade, or pick this visit again to clear. The numbers show the change in score.":"No different neighbor here. Pick this visit again to clear.");
+    return;
+  }
+  if(!legal(i)){
+    show(word[i]===word[first]?"Both visits belong to the same ferry. Pick the other letter.":"Only consecutive visit numbers can trade. Turn off the restriction to reach farther.");
+    return;
+  }
+  const a=first,b=i,previous=score(word);
+  history.push(word);word=exchange(word,a,b);first=tip=-1;
+  const diff=score(word)-previous;
+  const msg="Visits "+a+" and "+b+" exchanged. "+signed(diff)+" points.";
+  show(score(word)===maxScore()?"All lights home. "+maxScore()+" is the maximum. "+msg:msg);
+}
+function build(){
+  nodes.lamps.replaceChildren();
+  nodes.gates.replaceChildren();
+  nodes.lamps.classList.toggle("four",word.length===4);
+  nodes.gates.classList.toggle("four",word.length===4);
+  for(let i=0;i<word.length;i++){
+    const button=document.createElement("button");
+    button.type="button";
+    button.addEventListener("click",()=>select(i));
+    for(const [k,text]of [["stamp","Visit "+i],["glass",""],["fare",String(2**i)],["effect",""]]){
+      const span=document.createElement("span");span.className=k;span.textContent=text;button.append(span);
+    }
+    nodes.lamps.append(button);
+    const cell=document.createElement("li");
+    const desc=document.createElement("span"),value=document.createElement("span");
+    desc.className="sr";desc.textContent="Gate "+i+" pays ";
+    cell.append(desc);cell.append(value);nodes.gates.append(cell);
+  }
+}
+function writeValue(el,text){if(el.textContent!==text)el.textContent=text;}
+function showGate(){
+  const j=Number(nodes.gate.value), row=atGate(word,j);
+  writeValue(nodes.position,"Visit "+j);
+  let total=0;
+  for(let k=0;k<word.length;k++){
+    const cell=nodes.gates.children[k], light=nodes.lamps.children[k];
+    const pay=atGate(word,k).paid;total+=pay;
+    light.classList.toggle("past",k<j);
+    light.classList.toggle("cut",k===j&&j>0);
+    cell.className=k===j?"now":"";
+    writeValue(cell.children[1],String(pay));
+    if(k===j)cell.setAttribute("aria-current","step");else cell.removeAttribute("aria-current");
+  }
+  nodes.gate.setAttribute("aria-valuetext","Visit "+j);
+  const pairLabel=(n,k)=>n+" "+k+(n===1?" pair":" pairs");
+  writeValue(nodes.equation,"("+pairLabel(row.a,"A")+" + "+pairLabel(row.b,"B")+") × "+row.step+" = "+row.paid+(row.paid===1?" point.":" points.")+" All gates pay "+total+".");
+}
+function show(note){
+  const [a,b]=breakdown(word),s=a+b;
+  writeValue(nodes.score,String(s));
+  nodes.goal.textContent="of "+maxScore();
+  writeValue(nodes.status,note);
+  nodes.moves.textContent=history.length+(history.length===1?" exchange":" exchanges");
+  nodes.undo.disabled=history.length===0;
+  nodes.hint.disabled=s===maxScore();
+  nodes.short.setAttribute("aria-pressed",String(word.length===4));
+  nodes.long.setAttribute("aria-pressed",String(word.length===8));
+  nodes.word.replaceChildren();
+  nodes.distribution.textContent="A earns "+a+"  ·  B earns "+b;
+  for(let i=0;i<word.length;i++){
+    const k=word[i],btn=nodes.lamps.children[i],selected=i===first;
+    const available=legal(i);
+    btn.className="visit "+k.toLowerCase()+(i===tip?" tip":"");
+    btn.setAttribute("aria-pressed",String(selected));
+    btn.setAttribute("aria-disabled",String(!available));
+    btn.children[1].textContent=k;
+    const delta=first>=0&&!selected&&available?score(exchange(word,first,i))-s:null;
+    const label=selected?"Picked":!available?"—":delta===null?"points":signed(delta);
+    btn.children[3].textContent=label;
+    btn.children[3].className="effect"+(delta>0?" gain":delta<0?" loss":"");
+    btn.setAttribute("aria-label","Visit "+i+", ferry "+k+", price "+2**i+
+      (i===tip?", hint target":"")+(selected?", selected":!available?", unavailable":delta===null?"":", change "+signed(delta)));
+    const glyph=document.createElement("b");glyph.className=k.toLowerCase();glyph.textContent=k;nodes.word.append(glyph);
+  }
+  showGate();
+  paint();
+}
+function reset(n){
+  word=start(n);first=tip=-1;history=[];nodes.gate.max=String(n-1);nodes.gate.value="0";
+  build();
+  show(n===4?"Try swapping the middle two lights. Which ferry earns 4?":
+    nodes.adjacent.checked?"Only consecutive visit numbers can trade. Can either exchange improve 115?":
+    "Start with any light. Can you reach 187 in two exchanges?");
+}
+nodes.short.addEventListener("click",()=>reset(4));
+nodes.long.addEventListener("click",()=>reset(8));
+nodes.reset.addEventListener("click",()=>reset(word.length));
+nodes.undo.addEventListener("click",()=>{
+  if(history.length){word=history.pop();first=tip=-1;show("Last exchange undone.");}
+});
+nodes.hint.addEventListener("click",()=>{
+  const step=nodes.adjacent.checked?bestNeighbor(word):solution(word);
+  if(step){
+    [first,tip]=step;
+    const gain=score(exchange(word,first,tip))-score(word);
+    show("Visit "+first+" selected. Choose visit "+tip+" to gain "+gain+(gain===1?" point.":" points."));
+    nodes.lamps.children[tip].focus();
+  }else{
+    first=tip=-1;
+    show(score(word)===maxScore()?"The maximum is already here.":"No neighbor improves this score. You can lose points first, or allow longer swaps and try Hint again.");
+  }
+});
+nodes.adjacent.addEventListener("change",()=>{
+  first=tip=-1;
+  show(nodes.adjacent.checked?"Only consecutive visit numbers can trade, even across rows.":"Any two different letters can trade.");
+});
+nodes.gate.addEventListener("input",showGate);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&first>=0){first=tip=-1;show("Selection cleared.");}});
+// The lights on the two boats follow the letters in the timetable.
+function paint(){
+  const c=nodes.harbor,g=c.getContext("2d");
+  if(!g)return;
+  const rect=c.getBoundingClientRect(),w=rect.width,h=rect.height;
+  if(!w||!h)return;
+  const px=Math.min(2,window.devicePixelRatio||1);
+  c.width=Math.round(w*px);c.height=Math.round(h*px);
+  const H=280,W=w/h*H,sea=159;
+  g.setTransform(c.width/W,0,0,c.height/H,0,0);
+  let seed=21357;
+  const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
+  function color(y1,y2,stops){
+    const d=g.createLinearGradient(0,y1,0,y2);
+    for(const [at,col]of stops)d.addColorStop(at,col);
+    return d;
+  }
+  function box(x,y,a,b,col){g.fillStyle=col;g.fillRect(x,y,a,b);}
+  function disk(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill();}
+  function glow(x,y,r,col){
+    const d=g.createRadialGradient(x,y,0,x,y,r);
+    d.addColorStop(0,col);d.addColorStop(1,"transparent");
+    disk(x,y,r,d);
+  }
+  function line(x,y,u,v,col,width=1){
+    g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
+  }
+  function poly(list,col){
+    g.fillStyle=col;g.beginPath();
+    for(const [x,y]of list)g.lineTo(x,y);
+    g.closePath();g.fill();
+  }
+  const mx=W*.69;
+  box(0,0,W,sea,color(0,sea,[[0,"#071830"],[.42,"#25425f"],[.72,"#865974"],[.92,"#e18367"],[1,"#ffc179"]]));
+  for(let i=0;i<Math.floor(W*.14);i++){
+    let x=rnd()*W,y=rnd()*116;
+    disk(x,y,.32+rnd()*.9,"#fff5ceaa");
+    if(i%17===3){line(x-3,y,x+3,y,"#fff1bc88",.7);line(x,y-3,x,y+3,"#fff1bc88",.7);}
+  }
+  glow(mx,74,98,"#ffc47160");
+  disk(mx,74,34,"#ffdc92");
+  g.save();g.beginPath();g.arc(mx,74,34,0,2*Math.PI);g.clip();
+  for(let i=0;i<24;i++)box(mx-35,40+rnd()*67,70,.3+rnd()*1.6,"#ffae653b");
+  g.restore();
+  for(let i=0;i<37;i++){
+    let x=rnd()*W-40,y=70+rnd()*70;
+    box(x,y,24+rnd()*157,.5+rnd()*1.2,"#eb947747");
+    if(i%4===0)box(x+14,y+3,36+rnd()*109,.8,"#ebb38166");
+  }
+  for(let layer=0;layer<3;layer++){
+    let path=[[0,sea]];
+    for(let x=0;x<W+8;x+=8)path.push([x,122+layer*15+6*Math.sin(.032*x+layer*2)+4*Math.cos(x*.062)+rnd()*3]);
+    path.push([W+8,sea]);
+    poly(path,["#6e506b","#463f5b","#2a3752"][layer]);
+  }
+  for(let x=-5;x<W;){
+    const z=6+rnd()*21,y=sea-(4+rnd()**2*21);
+    const wall=x>mx-80&&x<mx+74?"#37405b":"#213450";
+    box(x,y,z,sea-y,wall);
+    poly([[x-1,y],[x+z*.62,y-3-rnd()*5],[x+z+1,y]],wall);
+    for(let a=2;a<z-2;a+=5)if(rnd()<.62)box(x+a,y+3,2,3,rnd()<.5?"#edab70":"#ffd89b");
+    x+=z+1;
+  }
+  box(0,sea,W,H-sea,color(sea,H,[[0,"#243d5b"],[.45,"#114158"],[.82,"#0c2b3f"],[1,"#0b2534"]]));
+  for(let i=0;i<W*1.5;i++){
+    let x=rnd()*W,y=sea+rnd()*119;
+    box(x,y,1+rnd()**3*23,.38+rnd()*.9,rnd()<.6?"#64b5bc31":"#00193454");
+  }
+  function shimmer(x,y,tint,width,height,n){
+    g.save();
+    for(let i=0;i<n;i++){
+      const t=rnd(),len=1+rnd()*width*(.34+t);
+      g.globalAlpha=(1-t)*(.2+rnd()*.68);
+      box(x+(rnd()-.5)*width*(1+t)-len/2,y+height*t,len,.5+rnd()*1.75,tint);
+    }
+    g.restore();
+  }
+  shimmer(mx,sea,"#ffbe7c",46,115,104);
+  const tx=W*.145;
+  poly([[tx-1,51],[W*.60,109],[W*.48,66]],"#ffe8a41c");
+  line(tx,51,W*.60,109,"#fff1ae57",.85);
+  const navy="#081d32";
+  poly([[0,141],[tx-25,151],[tx+24,151],[tx+81,175],[0,178]],navy);
+  poly([[tx-11,151],[tx-6,59],[tx+6,59],[tx+13,151]],"#fff0c2");
+  poly([[tx,151],[tx+1,59],[tx+7,59],[tx+13,151]],"#ae7869");
+  for(const y of [74,107])poly([[tx-8,y],[tx+8,y-4],[tx+10,y+11],[tx-10,y+15]],"#b75344");
+  box(tx-12,57,24,5,navy);box(tx-7,45,14,12,navy);
+  box(tx-5,46,10,10,"#fff2a8");
+  poly([[tx-12,45],[tx,35],[tx+12,45]],navy);
+  line(tx,39,tx,24,navy,1.6);disk(tx,24,2,"#ffe8b1");glow(tx,50,35,"#ffdd6c94");
+  for(let i=0;i<7;i++){
+    const x=W*.31+(i%4)*16,y=47+Math.sin(i*4)*7+Math.floor(i/4)*16;
+    line(x,y,x+4,y+2,navy,1.4);line(x+4,y+2,x+8,y-1,navy,1.4);
+  }
+  function ferry(x,y,k,dir,tint,scale){
+    const visits=[];
+    for(let i=0;i<word.length;i++)if(word[i]===k)visits.push(i);
+    const half=visits.length*9+10;
+    shimmer(x,y+4,tint,half*.82,64*scale,54);
+    g.save();g.translate(x,y);g.scale(dir*scale,scale);
+    const bw=half+21;
+    line(-half+4,-19,-half+4,-58,navy,2);
+    poly([[-half+3,-57],[-half-13,-54],[-half+3,-50]],tint);
+    line(-half+4,-47,bw-4,-9,navy,1);
+    box(-half+3,-28,half*2-4,20,navy);
+    box(-half-1,-29,half*2+4,3,tint);
+    box(half-20,-42,17,13,navy);box(half-17,-39,11,7,tint);
+    for(const [j,i]of visits.entries()){
+      const lx=(j-(visits.length-1)/2)*18;
+      box(lx-5,-23,10,11,tint);
+      if(i===first||i===tip){glow(lx,-19,24,tint);disk(lx,-19,5,"#fff8c1");}
+    }
+    poly([[-bw,-13],[bw-8,-13],[bw+10,-18],[bw-3,1],[bw-11,5],[-bw+9,5]],navy);
+    line(-bw+4,-7,bw-2,-7,tint,1.5);
+    line(-bw-11,5,bw+6,5,"#a9cdcf84",1);
+    g.restore();
+  }
+  ferry(W*.37,204,"A",1,"#ffca75",1.08);
+  ferry(W*.83,183,"B",-1,"#8ce7df",.86);
+  for(let i=0;i<12;i++){
+    const x=W*i/11,y=247+Math.sin(i*2)*5;
+    box(x-3,y,7,280-y,navy);box(x-4,y-1,9,3,"#8b775b");
+    if(i<11)line(x,y+8,W*(i+1)/11,255+Math.sin((i+1)*2)*5,"#0a2333",2);
+  }
+  box(0,267,W,13,navy);box(0,266,W,1,"#aa8c62");
+}
+reset(8);
+window.addEventListener("resize",paint);
+})();
+</script>
+</body>
+</html>

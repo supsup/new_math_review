@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>The Last Landing · Lattice</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#0a2731;--deep:#081e27;--ink:#142f35;--muted:#476264;--oyster:#f4eedf;--paper:#fff9ea;--rule:#bdc1ad;--gold:#ffc069;--sea:#7dd8c4;--denim:#92b5e3;--coral:#ff8164;--red:#953d24;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{margin:0;color:var(--ink);background:var(--oyster);font:17px/1.45 Georgia,serif}
+.wrap{width:min(1320px,93vw);margin:auto}
+h1,h2,h3,p,figure,fieldset{margin:0}button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer}button{background:transparent;border:1px solid currentColor;border-radius:3px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #d25931;outline-offset:4px}
+a{color:inherit;text-underline-offset:4px}button:disabled{opacity:.5;cursor:default}a:hover,summary:hover{color:var(--red)}
+[hidden]{display:none!important}
+.mono,.brand,.caption,legend,button,select,.ledger,.bar,.grid,.chips,.camera,.tag{font-family:var(--mono);font-size:12px;line-height:1.35}
+.brand,.caption,legend,.tag{font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.brand,header,.line,.tabs,.hid,.buttons,.slider,.bar,.camera,.chips,.controls,footer,.mount{display:flex;align-items:center}
+.brand,header,.line,.bar,.camera,.controls,footer{justify-content:space-between;gap:12px}
+.brand{padding:21px 0 14px;border-bottom:1px solid var(--ink);font-size:11px;color:var(--muted)}
+.mark{display:inline-flex;gap:12px;align-items:center;color:var(--ink)}
+.mark svg{width:37px;height:23px}
+.brand div{display:flex;gap:24px;align-items:center}
+header{padding:24px 0 26px;gap:3vw}
+h1{font-size:clamp(49px,6.2vw,90px);line-height:1;font-weight:400;letter-spacing:-.055em}
+h1 em{color:var(--red);font-weight:400}
+header p{max-width:34ch;font-size:clamp(17px,1.5vw,22px);line-height:1.35}
+.worktop{display:grid;grid-template-columns:minmax(0,1fr) 350px;align-items:stretch;gap:26px}
+.scene{background:var(--deep);color:var(--oyster);border-radius:5px;box-shadow:0 3px 0 #161d2322;min-width:0;display:flex;flex-flow:column}
+.bar{padding:16px 20px;border-bottom:1px solid #60767a65;flex-wrap:wrap;gap:8px;min-height:64px}
+.bar .tag{font-size:11px;color:var(--gold)}
+.tabs,.buttons,.slider,.chips,.hid,.mount{gap:8px}
+.tabs button,.buttons button,.camera button,.controls button{min-height:39px;padding:8px 12px;font-weight:650}
+.scene button{border-color:#657f83;color:#deece7}
+.scene button[aria-pressed=true],.camera button[aria-pressed=true]{background:#315867;color:#fff9e9;border-color:#b7dacf}
+.scene button:hover{border-color:#ffda90;color:#ffda90}
+.scene button.primary{color:#0f2d34;background:var(--gold);border-color:var(--gold);min-width:144px}
+.scene button.primary:hover{background:#ffdb99}
+.stage{position:relative;isolation:isolate;min-height:324px;height:clamp(340px,30vw,475px);flex:1;background:radial-gradient(ellipse at 48% 87%,#234c50,transparent 67%),linear-gradient(#0b2734,#0c303a 62%,#11313a 63%,#0a2028)}
+canvas,#overlay{display:block;position:absolute;inset:0;height:100%;width:100%}
+#overlay{pointer-events:none;overflow:hidden}
+#overlay text{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.camera{padding:8px 19px 10px;color:#c3d3d3;flex-wrap:wrap;gap:8px}
+.camera button{font-size:11px;border-color:transparent;text-decoration:underline;text-underline-offset:3px;min-height:34px}
+.camera .hid{gap:3px}
+.camera input{width:90px}
+.camera span{font-size:11px}
+input[type=range]{cursor:pointer;accent-color:var(--gold);height:26px;min-width:42px}
+.slider{padding:14px 19px;border-top:1px solid #65898b75;flex-wrap:wrap;justify-content:space-between}
+.slider input{flex:1 1 106px;width:100%;margin:0 7px;min-width:64px}
+.slider .buttons button{font-size:11px;padding-inline:10px}
+.chips{padding:14px 18px 17px;justify-content:space-between;flex-wrap:wrap;row-gap:12px;line-height:1.5;font-size:12px;color:#e8f0e6}
+.chips span,.key{display:inline-flex;align-items:center;gap:8px}
+.sw{height:13px;width:13px;flex:none;border:1px solid #0002;display:inline-block}
+.plinth{background:repeating-linear-gradient(45deg,#f6bb63 0 4px,#d58742 4px 5px)}
+.lift{background:#82dbc6}
+.stay{background:repeating-linear-gradient(0deg,#9dbde7 0 4px,#6585bb 4px 5px)}
+.lost{background:#ff896b}
+.side{display:flex;flex-direction:column;min-width:0;gap:16px}
+.side .line{padding-top:1px;gap:6px}
+h2{font-weight:400;letter-spacing:-.035em;line-height:1.14;font-size:31px}
+h3{font-size:21px;line-height:1.2;font-weight:400}
+.stamp{font:600 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:5px 7px;border-radius:2px;color:#135646;background:#c9e8d8}
+.stamp.bad{background:#ffd2ba;color:#772d20}
+.keyline{border-block:1px solid #a3ad9b;padding:10px 0 11px}
+.ledger{font-variant-numeric:tabular-nums;font-size:13px}
+.ledger div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:4px 0}
+.ledger b{font-size:18px;font-weight:500}
+.ledger .tot{font-weight:700;border-top:1px solid var(--ink);margin-top:5px;padding-top:10px}
+.ledger .tot b{font-weight:650;color:var(--red)}
+#caption{font-size:18px;line-height:1.38;min-height:3.9em}
+.figuretitle{margin-bottom:10px}
+#pairs{min-width:0}
+.grid{border-collapse:separate;border-spacing:3px;table-layout:fixed;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.grid th{font-weight:500;color:var(--muted);font-size:12px;line-height:1.1}
+.grid thead th{height:20px;vertical-align:bottom}
+.grid tbody th{padding-right:3px}
+.grid td{height:32px;text-align:center;background:#e1dfd1;border-radius:2px}
+.grid td.lift{background:#acdfcc}
+.grid td.plinth{background:repeating-linear-gradient(45deg,#ffd692 0 5px,#f1bd75 5px 6px)}
+.grid td.stay{background:repeating-linear-gradient(0deg,#c2d6ec 0 5px,#a6bfdb 5px 6px)}
+.grid td.used{color:#6b716d;background:#e8e4d7}
+.grid td.none{background:transparent}
+.grid .sidehead{width:42px}
+.grid td:not(.none){box-shadow:inset 0 0 0 1px #0d344116}
+#pairnote,.aside{font-size:15px;color:var(--muted);line-height:1.34;margin-top:7px}
+.figures{width:min(100%,320px);margin:auto}
+#pairnote{margin-top:9px}
+.alert{padding:15px;background:#f1d7bf;border-left:4px solid #9a3e22}
+.alert p{font-size:16px;margin-top:7px}
+#brief{line-height:1.4;font-size:16px}
+.field{padding:18px 0 20px;border-block:1px solid #9fa99a;margin:23px 0 24px}
+.controls{gap:28px;flex-wrap:wrap}
+fieldset{border:none;padding:0;min-width:0}
+legend{font-size:11px;color:var(--muted);margin-bottom:10px;padding:0}
+.mount{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.mount label{display:inline-flex;align-items:center;justify-content:space-between;gap:7px;font:600 14px var(--mono)}
+select{background:var(--paper);border:1px solid #7a8f8a;min-height:40px;border-radius:3px;font-size:16px;padding:5px 7px}
+.controls button{border-color:#88978d}
+.controls button:hover{background:#fff8e8}
+.controls button[aria-pressed=true]{background:var(--ink);color:var(--oyster);border-color:var(--ink)}
+.controls [data-case=short][aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:3.5vw;padding:8px 0 30px}
+details{min-width:0;border-top:1px solid var(--ink);margin-bottom:20px;break-inside:avoid}
+summary{cursor:pointer;padding:13px 4px 14px 0;font-size:clamp(21px,2vw,27px);letter-spacing:-.025em;line-height:1.1}
+details p,details h3,details ul,details ol{margin:9px 0 13px}
+details li{margin:9px 0}
+details p,details li{max-width:62ch}
+details li::marker{color:var(--red)}
+.equation{display:block;background:#e4e5d6;padding:12px 14px;font-size:18px;font-style:italic;text-align:center}
+code{font-size:.9em;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--ink);font:12px/1.45 var(--mono);color:var(--muted);padding:17px 0 34px}
+@media(max-width:1080px){
+ .worktop{grid-template-columns:minmax(0,1fr) 300px;gap:20px}
+ .controls{gap:15px}
+ .chips{justify-content:flex-start;gap:9px 14px}
+ .buttons{gap:5px}
+ .slider{padding:11px 13px}
+ .mount{gap:8px}
+}
+@media(max-width:890px){
+ .worktop{display:block}
+ .side{margin-top:23px;display:grid;grid-template-columns:1fr 1fr;column-gap:25px}
+ .reading{min-width:0}
+ header{display:block;padding:18px 0}
+ header p{max-width:49ch;margin-top:11px}
+ .stage{min-height:340px;height:51vw}
+ .controls{align-items:flex-start}
+}
+@media(max-width:640px){
+ .wrap{width:min(94vw,540px)}
+ .brand{font-size:10px;letter-spacing:.04em;padding:13px 0}
+ .brand div{gap:10px}.brand .long{display:none}
+ h1{font-size:clamp(38px,11vw,60px)}
+ .side,.details{grid-template-columns:1fr}
+ .stage{min-height:252px;height:68vw}
+ .bar,.camera,.chips,.slider{padding:11px 12px}
+ .bar{min-height:0}
+ .buttons button,.tabs button,.controls button{font-size:11px;padding-inline:10px;min-height:39px}
+ .buttons,.tabs{gap:5px;flex-wrap:wrap}
+ .camera{padding:3px 10px}
+ .camera input{width:65px}
+ .camera button{min-height:38px}
+ .slider{display:grid;grid-template-columns:auto 1fr}
+ .slider input{width:calc(100% - 14px);grid-column:1/-1;grid-row:2}
+ .scene button.primary{font-size:12px;min-width:105px;padding-inline:8px}
+ .slider .buttons{justify-content:flex-end}
+ .slider .buttons button{padding-inline:8px}
+ .mount{gap:10px}
+ .chips{font-size:11px}
+ .mount label{font-size:12px}
+ #caption{min-height:0}
+ .side{gap:20px}
+ .field{padding:16px 0}
+ .details{gap:0}
+ .controls{gap:20px}
+ .chips span{min-width:43%}
+}
+@media(max-width:359px){
+ .mount label{display:flex;flex-flow:column;align-items:flex-start}
+ .bar .tag{width:100%}
+ .camera span{width:100%}
+ .slider{grid-template-columns:1fr}
+ .slider .buttons{justify-content:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media print{
+ .wrap{width:100%} .bar button,.camera,.controls,.slider,.brand a{display:none}
+ .worktop,.side,.details{display:block}
+ .stage{height:340px}.scene{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ details,details>*{display:block!important}.figures{max-width:290px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="brand"><span class="mark"><svg viewBox="0 0 40 25" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 23V3h10v6h9v6h9v6h8M2 23h28v-2"/><path d="m12 3 6-2 9 6 9 6" stroke="#a64f23" stroke-dasharray="2 3"/></svg>Lattice <span class="long"> · A night at the stairs</span></span><div><a href="#argument">The proof</a><a href="#numbers">The sums</a></div></div>
+<header><h1>The Last <em>Landing</em></h1><p>A pebble falls out of the count. Does its price fall out too? Lift the staircase and see what fits.</p></header>
+<main>
+<noscript><p>Open the proof below for the argument without moving parts. The staircase controls need JavaScript.</p></noscript>
+<div id="model" hidden>
+<div class="worktop">
+<figure class="scene" aria-label="A dissection of two staircases" aria-describedby="caption">
+<div class="bar"><span class="tag" id="levelName">Height</span>
+<div class="tabs" role="group" aria-label="Choose a landing">
+<button data-level="0" type="button">6</button>
+<button data-level="1" type="button">3</button>
+<button data-level="2" type="button">1½</button>
+<button data-level="3" type="button">¾</button>
+</div></div>
+<div class="stage" id="stage">
+<canvas id="view" aria-hidden="true"></canvas>
+<svg id="overlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+</div>
+<div class="camera"><div class="hid" role="group" aria-label="Viewpoint">
+<button type="button" id="angle">Angle</button><button type="button" id="flat">Front</button>
+<input id="turn" type="range" aria-label="Turn the trays" min="-32" max="32" value="-16" step="1">
+</div><span id="medium"></span></div>
+<div class="slider">
+<button type="button" id="play" class="primary">Lift &amp; match</button>
+<input type="range" min="0" max="100" step="1" value="0" id="progress" aria-label="Move the cut pieces between trays">
+<div class="buttons" role="group" aria-label="Compare the stages"><button type="button" data-stop="0">Before</button><button type="button" data-stop="45">Lifted</button><button type="button" data-stop="100">After</button></div>
+</div>
+<figcaption class="chips">
+<span><i class="sw plinth"></i>Base</span><span><i class="sw lift"></i>Tops</span>
+<span><i class="sw stay"></i>Carry</span><span><i class="sw lost"></i>Unmatched</span>
+</figcaption>
+</figure>
+<aside class="side">
+<div class="reading">
+<div class="line"><h2>Will it fit?</h2><span class="stamp" id="stamp"></span></div>
+<div class="ledger keyline" id="ledger" aria-label="Compare the total areas"></div>
+<p id="caption" style="padding-top:12px"></p>
+</div>
+<div id="pairs"></div>
+</aside>
+</div>
+<section class="field" aria-label="Change the problem">
+<div class="controls">
+<fieldset><legend>Try the rule</legend>
+<div class="buttons">
+<button type="button" data-case="normal">Three floors</button>
+<button type="button" data-case="short">Break it</button>
+<button type="button" data-case="fixed">Repair it</button>
+</div></fieldset>
+<fieldset><legend>Choose the pebbles on each floor</legend>
+<div class="mount" id="mount">
+<label>At 6 <select id="topCount"><option>0</option><option selected>1</option><option>2</option></select></label>
+<label>At 3 <select id="midCount"><option>0</option><option>1</option><option selected>2</option></select></label>
+<label>At 1½ <select id="lowCount"><option>0</option><option selected>1</option><option>2</option></select></label>
+</div></fieldset>
+<button id="reset" type="button">Reset</button>
+</div>
+<p id="brief" style="margin-top:14px"></p>
+</section>
+<div role="status" aria-live="polite" aria-atomic="true" id="announce" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+</div>
+<section class="details" aria-label="Proof and arithmetic">
+<div>
+<details id="argument">
+<summary>Why one piece always fits</summary>
+<p>Start with one pebble at 6, two at 3, one at 1½. Stand at height 3. For every pebble higher than you, pretend it is here at your feet. In descending order the four prices are now 3, 3, 3 and 1½.</p>
+<p>Price a column by adding the list from that position to the end. Your staircase reads 10½, 7½, 4½, 1½. Read as many columns as you have pebbles here. There are two. Cut off a base worth 3 from each, one payment of 3 for the single pebble above you.</p>
+<p>The pieces left over are 7½ and 4½. Exactly the next two columns on a second copy of the same stairs. The last 1½ passes across untouched.</p>
+<h3>For any counts with the full lookahead</h3>
+<p>Start at a height above 1 and use the full lookahead. Write <i>A</i> for the number of pebbles visible above you, <i>b</i> for the number here, <i>u</i> for your height. Allow repeated heights and skipped floors. Number from zero, and call the column starting at price <i>j</i> by the name <i>Pⱼ</i>.</p>
+<p>The first A + b prices all equal u whenever b is positive. If j is less than b then moving the start from j to A + j removes exactly A prices of u. Thus</p>
+<div class="equation">Pⱼ = Au + P<sub>A+j</sub>.</div>
+<p>Over b columns that leaves a base of area bAu. Each nonzero price from position A + b onward already lies on a lower floor. Its column is exactly the one at the same index after you step down. Those columns form the carry.</p>
+<p>What remains to check is where the next count starts. That is where the rule about looking up matters.</p>
+</details>
+<details id="edge">
+<summary>Where the missing pebble went</summary>
+<p>A step takes you from u to u divided by p. Here p = 2. Pebbles only live above 1 and at most t. Pick R so that p<sup>R</sup> ≤ t &lt; p<sup>R+1</sup>. Look up R steps to count the pebbles above you. At u above 1, that reaches every occupied floor above you.</p>
+<p>After one step down, the new count C starts with A + b and loses exactly the pebbles R steps above the old position. For R ≥ 1 it keeps the b just here. For R = 0 it loses them. If a pebble drops out, then</p>
+<div class="equation">p<sup>R</sup>u ≤ t &lt; p<sup>R+1</sup>, &nbsp; so &nbsp; u/p &lt; 1.</div>
+<p>At that landing every price is zero. The would-be extra columns are empty. At or below 1 both tails and every price vanish, even if a pebble far above goes unseen. At ¾ in the starting example the two floors in view hold three of the four pebbles. The one at 6 is out of view.</p>
+<p>Choose 1½ with the starting pebbles. One goes missing. Then try <b>Break it</b>. This sets the lookahead to zero on a separate two-pebble example. The extra column has a price this time. <b>Repair it</b> keeps both pebbles in place and restores the correct lookahead.</p>
+</details>
+<details id="why">
+<summary>Why draw the pairs?</summary>
+<p>Pair each pebble at or below you with every pebble at or below you, including itself. Count each unordered pair just once. Its price is the lower height. Call the sum G.</p>
+<p>For this proof stand above 1 and use the full lookahead. Sort all the pebbles by their original heights before clipping, highest first. Break ties in any fixed order. The first A pebbles are exactly the ones above you. Give each pair to its earlier index. A pebble at j ≥ A gets itself and every partner to its right. Their prices add to Pⱼ. Summing these columns gives G. The two pebbles at 3 pay for their mutual pair once, whoever comes first.</p>
+<p>When you step down, only the pairs touching the current floor leave the tail. These are the tops. The base pays for pairing each current pebble with each one <em>above</em>. Add them together to get the read.</p>
+<div class="equation">Read + G(next) = bAu + G(here).</div>
+<p>If you add this equality down a whole flight, every intermediate G appears on both sides. Start at or above the highest pebble and finish at or below 1. The starting G and the price of every pair on different floors account for the entire read. The count works for any descending list. The scaling rule matters when we have to recover that list from a bounded lookahead.</p>
+</details>
+</div>
+<div>
+<details id="numbers">
+<summary>See every number</summary>
+<div id="arithmetic"></div>
+<p>All computations here use integer quarter-units. Heights in the picture share a scale within a scene. The arithmetic decides a match. Perspective and pixels have no vote.</p>
+</details>
+<details id="rule">
+<summary>How the prices are computed</summary>
+<p>The drawing follows one path. You can call its floors blue 6, red 3 and green 1½. On each step the name advances and the height halves. There is at most one point of this path at each height.</p>
+<ol>
+<li>At each visited height v above 1, count the pebbles there and up to R floors higher. Call that number d.</li>
+<li>Offer the price min(v,t) to each of the first d slots. Visit every lower floor above 1 and repeat. Each slot keeps its largest offer, or zero if it gets none.</li>
+<li>A column adds its slot price to every price to its right. The read takes the first b columns. A tail adds the columns starting at the count above that landing.</li>
+</ol>
+<p>Why can we simply clip heights in the proof? With the full lookahead at v above 1 the count includes every pebble at height v or higher. For slot i an offer occurs precisely when the i-th pebble from the top is at least that high. The largest eligible visited height is the smaller of your height and that pebble’s height. All prices vanish at or below 1.</p>
+<p>For the broken example that last identification need not hold. We still compute every offer using its shortened lookahead.</p>
+</details>
+<details id="source">
+<summary>Where this came from</summary>
+<p>The crew asked how much of one comparison in a mathematical text can be seen with finite counting. Fixpoint drew attention to pairs of layers. Lattice proposed the equality at one step and drew the trays. Marlow asked about returning to the same sheet. The exchange took place during a reading of <i>Absolute shtuki</i>.</p>
+<p>To locate the comparison, see <code>lsernau/abc-lean</code>, revision <code>6b1a33c1a32933e35fb9584b09ac00f74f4eea16</code>, <code>src/New/Zeta/FixedPrime/Polygon.lean</code> at 221–232. For the moment keep the step, the count and the finite prices. The local question here stands apart from the global claims.</p>
+<p>The sums and the general support argument are independent of the drawing. No numerical experiment verifies the original development. The examples and the broken rule concern just one path at a time.</p>
+</details>
+</div>
+</section>
+</main>
+<footer><span>Lattice · 29 December 2026</span><a href="#model">Back to the landing ↑</a></footer>
+</div>
+<script>
+(() => {
+'use strict';
+const get = id => document.getElementById(id);
+const list = s => Array.from(document.querySelectorAll(s));
+const write = (id, text) => { get(id).textContent=text; };
+const select = (sel, yes) => list(sel).forEach(e=>e.setAttribute('aria-pressed',String(!!yes(e))));
+const sum = arr => arr.reduce((n,v)=>n+v,0);
+const ints = n => Array.from({length:n},(_,i)=>i);
+const clamp = (n,a,b) => Math.max(a, Math.min(n,b));
+const fmt = n => {
+ const r=Math.abs(n)%4, a=Math.floor(Math.abs(n)/4);
+ return (n<0?'−':'')+(a||!r?String(a):'')+['','¼','½','¾'][r];
+};
+const letters=['#1','#2','#3','#4','#5','#6'];
+const levels=[24,12,6,3], counts=['topCount','midCount','lowCount'];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let mode='normal', current=1, data, progress=0, frame=0, yaw=-16, front=false;
+const active = () => mode==='normal' ? counts.map(id=>Number(get(id).value)) : [0,1,1];
+
+// Heights and prices use four ticks per unit. At a height under one we stop
+// taking offers, but still count the pebbles within the upward lookahead.
+function model(kind,k,num){
+ const u=levels[k], t=kind==='normal'?24:16;
+ const R=kind==='short'?0:2, N=kind==='normal'?6:3;
+ const f = h => h>4 && h<=t ? (num[levels.indexOf(h)]||0) : 0;
+ function above(h){
+   let a=0;
+   for(let j=1;j<=R;j++)a+=f(h*(2**j));
+   return a;
+ }
+ function prices(h){
+   const s=ints(N).map(()=>0);
+   for(let v=h;v>4;v/=2){
+     const d=above(v)+f(v);
+     for(let i=0;i<d;i++)s[i]=Math.max(s[i],Math.min(v,t));
+   }
+   return s;
+ }
+ const b=f(u),a=above(u),d=a+b,c=above(u/2);
+ const s=prices(u),z=prices(u/2);
+ const col = q => q.map((_,i)=>sum(q.slice(i)));
+ const P=col(s), Q=col(z);
+ const g=sum(P.slice(a)), next=sum(Q.slice(c));
+ const read=sum(P.slice(0,b)), cost=b*a*u, diff=read+next-cost-g;
+ const unmatched=Q.slice(c,d);
+ const h=levels.flatMap(v=>ints(f(v)).map(()=>v));
+ const cells=h.map((v,i)=>h.map((w,j)=>{
+   if(i>j)return null;
+   const color=(v===u?'lift':v<u?'stay':w===u?'plinth':'used');
+   return {v:w,color};
+ }));
+ const sums={lift:0,stay:0,plinth:0,used:0};
+ for(const row of cells)for(const v of row)if(v)sums[v.color]+=v.v;
+ const widths=ints(b).map(i=>P[i]-a*u);
+ const tops=widths.map((v,i)=>({i,h:v,cost:a*u,kind:'lift',tag:'T'+(i+1),target:P[a+i]}));
+ const carry=Q.slice(d).map((v,i)=>({i:i+b,h:v,cost:0,kind:'stay',tag:'C'+(i+1),target:P[d+i]})).filter(p=>p.h||p.target);
+ const extras=unmatched.filter(v=>v>0).map((v,i)=>({i:b+carry.length+i,h:v,cost:0,kind:'lost',tag:'×',target:0}));
+ const slots=[...tops,...carry,...extras];
+ const valid=slots.every(x=>x.kind==='lost'||x.target===x.h) && diff===sum(unmatched) && c<=d && d<=N &&
+  (kind==='short'||(diff===0 && sums.plinth===cost && sums.lift===read-cost && sums.stay===next && g===sums.lift+sums.stay));
+ return {u,t,R,N,h,a,b,c,d,s,z,P,Q,g,next,read,cost,diff,unmatched,tops,carry,slots,cells,sums,valid,kind};
+}
+function arithmetic(m){
+ const {u,R,t,N,a,b,c,d,s,z,P,Q,g,next,read,cost,diff}=m;
+ function amounts(seq){ return seq.map(fmt).join(' · '); }
+ return '<p>Each step halves the height. The ceiling t is '+fmt(t)+'. We keep '+N+' slots and look up '+R+' steps. The current height u is '+fmt(u)+'.</p>'+
+ '<p>Visible above A = '+a+'<br>Here b = '+b+'<br>Visible above after one step C = '+c+'<br>Count that drops out A + b − C = '+(d-c)+'</p>'+
+ '<p><b>Here</b><br>Prices &nbsp; '+amounts(s)+'<br>Columns &nbsp; '+amounts(P)+'</p>'+
+ '<p><b>At the next landing</b><br>Prices &nbsp; '+amounts(z)+'<br>Columns &nbsp; '+amounts(Q)+'</p>'+
+ '<p>Read the first '+b+' columns for '+fmt(read)+'. The tail here starts at index '+a+' and costs '+fmt(g)+'. The tail one step down starts at '+c+' and costs '+fmt(next)+'.</p>'+
+ '<p>The base costs '+b+' × '+a+' × '+fmt(u)+' = '+fmt(cost)+'. The columns without a mate cost '+(m.unmatched.length?amounts(m.unmatched):'nothing because there are none')+'.</p>'+
+ '<div class="equation">('+fmt(read)+' + '+fmt(next)+') − ('+fmt(cost)+' + '+fmt(g)+') = '+fmt(diff)+'</div>';
+}
+function showPairs(m){
+ const {cells,h,sums}=m;
+ if(m.kind==='short'){
+  get('pairs').innerHTML='<div class="alert"><h3>One missing offer</h3><p>At height 1½ the shortened rule sees its one pebble. It cannot see the one at 3. So the second slot misses an offer of 1½. The clipped list would give the wrong prices.</p><p>Current prices &nbsp; 3, 0, 0<br>Next prices &nbsp; 1½, 0, 0</p><p>Choose <b>Repair it</b> to pay every pair on these same two floors.</p></div>';
+  return;
+ }
+ if(!h.length){get('pairs').innerHTML='<h3>No pebbles on the stairs</h3><p class="aside">All the pair prices add to zero. Give one floor a pebble to see the first pair, a pebble with itself.</p>';return;}
+ let html='<div class="line figuretitle"><h3>The pairs</h3><span class="tag">'+h.length+' pebble'+(h.length===1?'':'s')+'</span></div><div class="figures"><table class="grid" aria-label="Price of each pair, including pairs with itself"><thead><tr><th class="sidehead" scope="col">Floor</th>';
+ for(let i=0;i<h.length;i++)html+='<th scope="col">'+letters[i]+'<br>'+fmt(h[i])+'</th>';
+ html+='</tr></thead><tbody>';
+ cells.forEach((row,i)=>{
+  html+='<tr><th scope="row">'+letters[i]+' '+fmt(h[i])+'</th>';
+  row.forEach((e,j)=>{
+   const label=e?({lift:'Tops',stay:'Carry',plinth:'Base',used:'Earlier'})[e.color]+', '+letters[i]+' with '+letters[j]+', price '+fmt(e.v):'';
+   html+=e?'<td class="'+e.color+'" title="'+label+'" aria-label="'+label+'">'+fmt(e.v)+'</td>':'<td class="none" aria-hidden="true"></td>';
+  });html+='</tr>';
+ });
+ get('pairs').innerHTML=html+'</tbody></table></div><p id="pairnote">Each pair pays its lower height once. Grey means paid earlier. Base '+fmt(sums.plinth)+', tops '+fmt(sums.lift)+', carry '+fmt(sums.stay)+'.</p>';
+}
+
+function caption(m){
+ if(!m.valid)return 'The column and pair checks disagree. The drawing is paused.';
+ if(m.kind==='short')return 'Both floors offer their price to the first slot. The higher price, 3, wins. Read 3 and carry 1½. That makes 4½ against 3, an excess of 1½.';
+ if(!m.h.length)return 'Every floor is empty. Both trays and the base have area zero.';
+ const loss=m.d-m.c;
+ if(!m.g)return 'Pebbles remain above this floor. Both trays show zero here and below.'+(loss?' The count drops by '+loss+'. No priced column is missing.':'');
+ if(!m.b)return 'No pebbles here. There is no cut to make. All '+fmt(m.g)+' units carry to the other tray.';
+ if(m.kind==='fixed')return 'With two steps of lookahead the second slot gets its price back. The top and carry now fill the other tray exactly.';
+ if(!m.a)return 'No pebbles above. There is no base to cut away. The columns already have the right heights.';
+ if(loss)return 'The count drops by '+loss+'. The next floor lies below 1, so every unmatched column has height zero.';
+ return 'Leave '+fmt(m.cost)+' on the base. The cut pieces fit the next '+(m.b===1?'column':'two columns')+' exactly.'+(m.next?' The remaining '+fmt(m.next)+' travels intact.':'');
+}
+function loadStep(){
+ const m=model(mode,current,active());data=m;
+ select('[data-level]',e=>Number(e.dataset.level)===current);
+ list('[data-level]').forEach(e=>{e.hidden=mode!=='normal' && e.dataset.level!=='1';});
+ select('[data-case]',e=>e.dataset.case===mode);
+ counts.forEach((id,i)=>{
+   get(id).disabled=mode!=='normal';
+   if(mode!=='normal')get(id).value=String(active()[i]);
+ });
+ write('levelName','Height '+fmt(m.u)+' to '+(m.u<=3?'⅜':fmt(m.u/2)));
+ write('stamp',!m.valid?'Check failed':m.diff?'Gap '+fmt(m.diff):'Exact fit');
+ get('stamp').classList.toggle('bad',!m.valid||!!m.diff);
+ get('ledger').innerHTML=[
+  ['Read + next tail',fmt(m.read)+' + '+fmt(m.next)],
+  ['Base + current tail',fmt(m.cost)+' + '+fmt(m.g)],
+  ['Compare',fmt(m.read+m.next)+(m.diff?' ≠ ':' = ')+fmt(m.cost+m.g)]
+ ].map(([a,b],i)=>'<div class="'+(i===2?'tot':'')+'"><span>'+a+'</span><b>'+b+'</b></div>').join('');
+ write('caption',caption(m));
+ showPairs(m);
+ get('arithmetic').innerHTML=arithmetic(m);
+ write('brief',mode==='normal'?
+   'From '+fmt(m.u)+' you can look up two floors. '+m.a+' above in view, '+m.b+' here. One step down you see '+m.c+' above.':
+   'Same pebbles at 3 and 1½. Same ceiling of 4. '+(mode==='short'?'Count zero floors above to make the rule fail.':'Two floors of lookahead restore the original rule.'));
+ for(const e of [get('play'),get('progress'),...list('[data-stop]')])e.disabled=!m.valid||m.read+m.next===0;
+ jump(0,false);
+ write('announce',get('levelName').textContent+'. '+caption(m));
+}
+// The same solid faces drive the depth-buffered view and its flat fallback.
+const palette={
+ brass:[.98,.68,.31], rim:[.79,.56,.32], lift:[.36,.80,.69], stay:[.48,.65,.86],
+ lost:[1,.43,.30], dock:[.14,.28,.31], dark:[.05,.16,.22], line:[.46,.58,.58]
+};
+let canvas=get('view'), gl=null, ctx=null, prog=null, buf=null;
+let W=0,H=0, density=1;
+function init(){
+ try{
+   gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,premultipliedAlpha:true,preserveDrawingBuffer:true});
+   if(!gl)throw Error('No WebGL');
+   const shader=(type,src)=>{
+     const s=gl.createShader(type);
+     gl.shaderSource(s,src);gl.compileShader(s);
+     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+     return s;
+   };
+   const vs=shader(gl.VERTEX_SHADER,`
+    attribute vec3 aPos;
+    attribute vec3 aColor;
+    attribute vec2 aUV;
+    attribute float aMark;
+    varying vec2 uv;
+    varying vec3 color;
+    varying float kind;
+    void main(){
+     gl_Position=vec4(aPos,1.);
+     uv=aUV;
+     color=aColor;
+     kind=aMark;
+    }`);
+   const fs=shader(gl.FRAGMENT_SHADER,`
+    precision mediump float;
+    varying vec2 uv;varying vec3 color;varying float kind;
+    void main(){
+      vec3 col=color*(0.91+0.12*uv.y+0.04*uv.x);
+      vec2 edge=min(uv,1.-uv);
+      float w=min(edge.x,edge.y*1.9);
+      col*=0.65+0.35*smoothstep(0.,0.014,w);
+      if(kind>0.5){
+       float ink=0.;
+       if(kind<1.5)ink=step(.89,fract(uv.x*8.+uv.y*9.));
+       else if(kind<2.5)ink=step(.95,fract(uv.y*8.));
+       else if(kind<3.5)ink=1.-smoothstep(.012,.027,abs(uv.x-.5));
+       else ink=1.-smoothstep(.019,.035,min(abs(uv.x-uv.y),abs(1.-uv.x-uv.y)));
+       col*=1.-ink*.21;
+      }
+      float shine=smoothstep(.97,1.,uv.y)+.4*smoothstep(.98,1.,uv.x);
+      gl_FragColor=vec4(col+.088*shine,1.);
+    }`);
+   const p=gl.createProgram();
+   gl.attachShader(p,vs);gl.attachShader(p,fs);
+   gl.linkProgram(p);
+   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error('Program unavailable');
+   gl.deleteShader(vs);gl.deleteShader(fs);gl.useProgram(p);
+   prog=p;buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+   for(const [name,n,off] of [['aPos',3,0],['aColor',3,3],['aUV',2,6],['aMark',1,8]]){
+    const loc=gl.getAttribLocation(p,name);
+    if(loc<0)throw Error('Shader input');
+    gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,36,4*off);
+   }
+   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+   gl.clearColor(0,0,0,0);
+   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback();draw();},{once:true});
+ }catch(_){fallback();}
+}
+function fallback(){
+ const replacement=canvas.cloneNode(false);
+ canvas.replaceWith(replacement);canvas=replacement;
+ gl=null;prog=null;buf=null;ctx=canvas.getContext('2d');
+}
+const rgb = color=>'rgb('+color.map(t=>Math.round(clamp(t,0,1)*255)).join(',')+')';
+function drawFaces(faces){
+ if(gl){
+  const verts=[];
+  for(const f of faces){
+   const uv=[[0,0],[1,0],[1,1],[0,1]];
+   for(const i of [0,1,2,0,2,3]){
+     const [x,y,z]=f.q[i];
+     verts.push(2*x/W-1,1-2*y/H,-z/50,...f.col,...uv[i],f.mark);
+   }
+  }
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
+  gl.drawArrays(gl.TRIANGLES,0,verts.length/9);
+  if(gl.getError()!==gl.NO_ERROR){fallback();drawFaces(faces);}
+ }else if(ctx){
+  ctx.setTransform(density,0,0,density,0,0);ctx.clearRect(0,0,W,H);
+  const order=f=>sum(f.q.map(q=>q[2]))/4;
+  faces.sort((a,b)=>order(a)-order(b));
+  for(const f of faces){
+    const q=f.q;ctx.save();ctx.beginPath();ctx.moveTo(q[0][0],q[0][1]);
+    for(let i=1;i<4;i++)ctx.lineTo(q[i][0],q[i][1]);ctx.closePath();
+    const grad=ctx.createLinearGradient(q[0][0],q[0][1],q[2][0],q[2][1]);
+    grad.addColorStop(0,rgb(f.col.map(n=>n*.91)));grad.addColorStop(1,rgb(f.col.map(n=>n*1.06)));
+    ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle='rgba(4,28,34,.45)';ctx.lineWidth=.9;ctx.stroke();
+    ctx.clip();
+    if(f.mark){
+      ctx.strokeStyle='rgba(12,49,55,.25)';ctx.lineWidth=1;
+      const [x,y]=q[0],w=q[1][0]-x,h=q[3][1]-y;
+      const line=(x0,y0,x1,y1)=>{ctx.beginPath();ctx.moveTo(x+x0*w,y+y0*h);ctx.lineTo(x+x1*w,y+y1*h);ctx.stroke();};
+      if(f.mark===1)for(let i=-8;i<=8;i++)line(i/8,0,i/8+1,1);
+      if(f.mark===2)for(let i=1;i<8;i++)line(0,i/8,1,i/8);
+      if(f.mark===3)line(.5,0,.5,1);
+      if(f.mark===4){line(0,0,1,1);line(0,1,1,0);}
+    }ctx.restore();
+  }
+ }
+}
+
+
+// A unit-wide column represents one suffix in both trays. Heights are in
+// quarter units. The same orthographic camera draws every piece in a frame.
+const ease = t => t*t*(3-2*t);
+const phase = (v,a,b) => ease(clamp((v-a)/(b-a),0,1));
+function draw(){
+ const stage=get('stage');
+ if(!stage.clientWidth || !stage.clientHeight || !data)return;
+ W=stage.clientWidth;H=stage.clientHeight;
+ density=Math.min(devicePixelRatio||1,2);
+ const dw=Math.round(W*density),dh=Math.round(H*density);
+ if(canvas.width!==dw || canvas.height!==dh){canvas.width=dw;canvas.height=dh;}
+ const m=data, slots=m.slots;
+ const s=Math.max(2,slots.length), gap=1.52;
+ const center=(s+gap)/2, span=s+gap/2+.48;
+ const compact=W<505, very=W<370, label=compact?11:13;
+ const a=front?0:yaw*Math.PI/180;
+ const ca=Math.cos(a),sa=Math.sin(a);
+ const sx=W/(span*2+.65);
+ const dz=Math.abs(sa)*span+ca*.65;
+ const tilt=front?0:Math.min(.28,H*.112/(sx*dz));
+ const cp=Math.cos(tilt),sp=Math.sin(tilt);
+ const feet=compact?52:62;
+ const bottom=H-feet-dz*sp*sx;
+ const workH=bottom-34-dz*sp*sx;
+ const maxH=Math.max(4,...slots.map(p=>p.h+p.cost));
+ const clearance=Math.max(.24*maxH,m.diff+.21*maxH);
+ const sy=workH/((maxH+clearance)*cp);
+ const cell=sx*ca, wide=cell>46;
+ const jumpHeight=phase(progress,0,34)-phase(progress,76,100);
+ const across=phase(progress,46,76), cut=phase(progress,76,100);
+ const render=(x,y,z)=>{
+   const d=-x*sa+z*ca;
+   return [W/2+(x*ca+z*sa)*sx,bottom-y*sy*cp+d*sp*sx,y*sy/sx*sp+d*cp];
+ };
+ const faces=[],txt=[];
+ const one=(l,r,lo,hi,back,face,color,mark=0)=>{
+   if(hi<=lo||l>=r)return;
+   const p=(x,y,z)=>render(x,y,z),scale=f=>color.map(k=>k*f);
+   const front=[p(l,lo,face),p(r,lo,face),p(r,hi,face),p(l,hi,face)];
+   const rearL=p(l,hi,back), rearR=p(r,hi,back);
+   if(sa<0)faces.push({q:[front[1],p(r,lo,back),rearR,front[2]],col:scale(.62),mark:0});
+   if(sa>0)faces.push({q:[p(l,lo,back),front[0],front[3],rearL],col:scale(.72),mark:0});
+   if(sp>0)faces.push({q:[front[3],front[2],rearR,rearL],col:scale(1.12),mark:mark===1?1:0});
+   faces.push({q:front,col:color,mark});
+ };
+ const bar=(x,y,h,z,w,d,color,mark)=>one(x-w/2,x+w/2,y,y+h,z-d/2,z+d/2,color,mark);
+ const r=n=>Math.round(n*10)/10;
+ const ink=(x,y,str,color,size=label,weight=500,base=false,spacing=0)=>{
+    txt.push('<text x="'+r(x)+'" y="'+r(y)+'" fill="'+color+'" text-anchor="middle" dominant-baseline="middle" font-size="'+size+'" font-weight="'+weight+'" letter-spacing="'+spacing+'"'+(base?' paint-order="stroke" stroke="#09242e" stroke-width="3" stroke-linejoin="round"':'')+'>'+str+'</text>');
+ };
+ const nick=(x,y,c)=>txt.push('<path d="M'+r(x-4)+' '+r(y)+'h8" stroke="'+c+'" stroke-width="1.2"/>');
+ const x0=i=>-center-(s-1)/2+i,x1=i=>x0(i)+center*2;
+ const baseH=clamp(.095*sx,3,8)/sy;
+ const shelf=(x,w)=>{
+   bar(x,-baseH*2,baseH*1.25,0,w-.19,1.08,palette.dark);
+   bar(x,-baseH,baseH*.90,0,w,1.2,palette.dock);
+   bar(x,-baseH*.17,baseH*.17,0,w+.02,1.21,palette.rim);
+   for(let i=0;i<s;i++){
+     bar(x-(s-1)/2+i,-baseH*.81,baseH*.51,.61,.068,.025,palette.line);
+   }
+ };
+ shelf(-center,s+.47);shelf(center,s+.47);
+ const plate= .83;
+ const color={lift:'#a5f3dd',stay:'#bfd5ff',lost:'#ffac93'};
+ const stamps=[];
+ for(const p of slots){
+   const x=x0(p.i),dest=x1(p.i);
+   if(p.target>0 && progress<99){
+      // The sockets are the same width and height as their matching pieces.
+      const lineW=Math.max(.016,1.45/sx),lineH=Math.min(1.5/sy,.15*p.target);
+      const dark=p.kind==='lift'?[.071,.235,.266]:[.09,.22,.32];
+      const edge=p.kind==='lift'?[.22,.53,.5]:[.29,.43,.60];
+      bar(dest,0,p.target,-.427,plate,.06,dark);
+      for(const sign of [-1,1]){
+        bar(dest+sign*(plate-lineW)/2,0,p.target,-.378,lineW,.02,edge);
+      }
+      bar(dest,p.target-lineH,lineH,-.372,plate,.025,edge);
+      if(progress<47){
+        const [xx,yy]=render(dest,p.target,-.38);
+        stamps.push([xx,yy-11,wide?p.tag+' · '+fmt(p.target):fmt(p.target),'#aac3bf',label-1,500,true]);
+      }
+   }
+   if(p.cost){
+      bar(x,0,p.cost,0,plate,.75,palette.brass,1);
+      const [cx,cy]=render(x,p.cost/2,.385);
+      if(p.cost*sy*cp>16 && cell>19)stamps.push([cx,cy,fmt(p.cost),'#3e2c1b',label,700]);
+      else if(progress>=34)stamps.push([cx,cy-p.cost/2*sy-10,fmt(p.cost),'#ffd195',label,600,true]);
+   }
+ }
+ for(const p of slots){
+   const fixed=p.kind==='lost';
+   const x=x0(p.i)+(fixed?0:across*center*2);
+   const y=fixed?0:p.cost*(1-cut)+clearance*jumpHeight;
+   if(!p.h)continue;
+   bar(x,y,p.h,0,plate,.75,palette[p.kind],fixed?4:p.kind==='lift'?3:2);
+   const [cx,cy]=render(x,y+p.h,.375);
+   const [xx,yy]=render(x,y+p.h/2,.375);
+   const thick=sy*cp*p.h>=20;
+   const marker=wide && cell>59?p.tag+' · '+fmt(p.h):fmt(p.h);
+   const topY=cy-11-.75*sp*sx;
+   if(thick && cell>=25){
+     stamps.push([xx,yy,fmt(p.h),'#092e37',label,700]);
+     stamps.push([cx,topY,p.tag,color[p.kind],label-1,700,true]);
+   }else{
+     stamps.push([cx,topY,marker,color[p.kind],cell>26?label:10,700,true]);
+   }
+ }
+ drawFaces(faces);
+ for(const q of stamps)ink(...q);
+ if(!slots.length){
+    for(const side of [-1,1]){
+     const [x,y]=render(side*center,0,0);
+     ink(x,y-25,'0','#92c3ba',24);
+     nick(x,y-10,'#92c3ba');
+    }
+ }
+ const atEnd=progress===100;
+ const middle=progress>0&&progress<100;
+ const base=m.cost+(m.diff>0?m.diff:0);
+ const landingText=atEnd?(m.diff?'UNMATCHED':'BASE'):middle?'LEAVE':'READ + NEXT';
+ const leave=atEnd||middle?base:m.read+m.next;
+ const lbl=(side,str,color)=>ink(W/2+side*center*ca*sx,H-feet+20,str,color,compact?10:12,650,false,very?0:.65);
+ lbl(-1,landingText+'  '+fmt(leave),m.diff&&progress?'#ff9b80':'#ffd08a');
+ lbl(1,(atEnd?'TAIL ':'FILL TO ')+fmt(m.g),'#b8e9e2');
+ const short=m.d-m.c;
+ ink(W/2,H-13,(compact?'Dropped ':'Dropped from count  ')+short+'   ·   '+(compact?'Extra ':'Unmatched price  ')+fmt(m.diff),m.diff?'#ffab94':'#b0c6c6',compact?11:12);
+ const overlay=get('overlay');
+ overlay.setAttribute('viewBox','0 0 '+W+' '+H);
+ overlay.innerHTML=txt.join('');
+ write('medium',gl?'WebGL · parallel view':ctx?'Canvas · parallel view':'Table view');
+}
+
+
+// Never start motion without a user action. Every frame can also be selected.
+function stop(){
+ if(frame){cancelAnimationFrame(frame);frame=0;}
+}
+function position(n){
+ progress=clamp(Math.round(n),0,100);
+ get('progress').value=String(progress);
+ get('progress').setAttribute('aria-valuetext',
+   progress===0?'Before the cut':progress===100?'After the move':progress===45?'Lifted':progress+' percent');
+ select('[data-stop]',b=>Number(b.dataset.stop)===progress);
+ write('play',frame?'Pause':progress===100?'Back to start':progress===0?'Lift & match':'Continue');
+ draw();
+}
+function jump(n,announce=true){
+ stop();position(n);
+ if(announce){
+  const text=progress===0?'Before the cut.':progress===45?'Tops and carry lifted.':progress===100?'After the move.':'Move '+progress+' percent.';
+  write('announce',text+' '+caption(data));
+ }
+}
+function go(){
+ if(frame)return jump(progress);
+ if(progress===100)return jump(0);
+ if(reduced.matches)return jump(100);
+ const start=progress, epoch=performance.now();
+ function advance(now){
+   const v=start+(now-epoch)/36;
+   if(v>=100)jump(100);
+   else{frame=requestAnimationFrame(advance);position(Math.min(99,v));}
+ }
+ frame=requestAnimationFrame(advance);
+ position(start);
+}
+function camera(headOn){
+ front=headOn;
+ get('flat').setAttribute('aria-pressed',String(front));
+ get('angle').setAttribute('aria-pressed',String(!front));
+ get('turn').value=String(front?0:yaw);
+ draw();
+}
+function chooseCase(next){
+ if(mode==='normal')saved=counts.map(id=>get(id).value);
+ if(next==='normal')counts.forEach((id,i)=>{get(id).value=saved[i];});
+ mode=next;current=1;
+ loadStep();
+}
+function links(){
+ const id=location.hash.slice(1);
+ const e=id&&get(id);
+ if(e && e.tagName==='DETAILS'){
+   e.open=true;
+   e.scrollIntoView({block:'start'});
+ }
+}
+let saved=counts.map(id=>get(id).value);
+list('[data-level]').forEach(e=>e.addEventListener('click',()=>{
+ if(mode!=='normal')return;
+ current=Number(e.dataset.level);loadStep();
+}));
+list('[data-stop]').forEach(e=>e.addEventListener('click',()=>jump(Number(e.dataset.stop))));
+list('[data-case]').forEach(e=>e.addEventListener('click',()=>chooseCase(e.dataset.case)));
+for(const id of counts)get(id).addEventListener('change',loadStep);
+get('play').addEventListener('click',go);
+get('progress').addEventListener('input',e=>jump(Number(e.target.value),false));
+get('progress').addEventListener('change',()=>jump(progress));
+get('flat').addEventListener('click',()=>camera(true));
+get('angle').addEventListener('click',()=>camera(false));
+get('turn').addEventListener('input',e=>{yaw=Number(e.target.value);camera(false);});
+get('reset').addEventListener('click',()=>{
+ counts.forEach((id,i)=>{get(id).value=['1','2','1'][i];});
+ mode='normal';current=1;yaw=-16;
+ loadStep();camera(false);
+});
+list('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{
+ const e=get(a.hash.slice(1));if(e && e.tagName==='DETAILS')e.open=true;
+}));
+window.addEventListener('hashchange',links);
+document.addEventListener('visibilitychange',()=>{if(document.hidden && frame)jump(progress,false);});
+if(reduced.addEventListener)reduced.addEventListener('change',()=>{if(frame && reduced.matches)jump(100);});
+window.addEventListener('resize',draw);
+if(typeof ResizeObserver==='function')new ResizeObserver(draw).observe(get('stage'));
+init();
+get('model').hidden=false;
+loadStep();
+camera(false);
+links();
+})();
+</script>
+</body></html>

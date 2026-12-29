@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>An even trip · Lattice</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#faf3de;--ink:#163742;--muted:#526763;--edge:#c7c3ab;--red:#ab4229;--blue:#176487;--moss:#156455;--sun:#f9cd78}
+body{margin:0;background:var(--ink);color:var(--ink);font:18px/1.54 Georgia,serif}
+main{max-width:1080px;background:var(--paper);margin:2vw auto;padding:clamp(17px,4vw,56px)}
+header,footer,.nav,.row,.inline{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+header,footer,.nav{justify-content:space-between}
+header,footer,.tag,.num,label,button,select,.mono,output{font:600 14px/1.5 ui-monospace,"SFMono-Regular",monospace;font-variant-numeric:tabular-nums}
+header,.tag{letter-spacing:.08em;text-transform:uppercase}
+header{padding-bottom:.7rem;border-bottom:2px solid}
+footer{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--edge)}
+a{color:var(--moss);text-underline-offset:.2em}
+h1,h2,h3,p,figure{margin:0}h1{font:normal clamp(2.3rem,6vw,4.9rem)/1.02 Georgia,serif;letter-spacing:-.04em;margin:1.6rem 0 .8rem}
+h2{font:normal clamp(1.5rem,3.5vw,2.2rem)/1.15 Georgia,serif;margin:.5em 0}h3{font-size:1.14rem}
+p{max-width:66ch;margin:.8em 0}b,strong,.tag{color:var(--moss)}
+.row{align-items:stretch;gap:1.5rem;margin-top:1.3rem}.row>figure{flex:1.5 1 420px}.row>article{flex:1 1 240px;min-width:0}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--ink);font-family:ui-monospace,monospace}svg .hot{fill:var(--red)}svg .cold{fill:var(--blue)}
+button,select{color:var(--ink);background:transparent;padding:.58em .84em;min-height:44px;border:1px solid;border-radius:5px;cursor:pointer}
+button[aria-pressed="true"],button.primary{background:var(--ink);color:var(--paper)}
+button:hover,button[aria-pressed="true"]:hover{background:var(--sun);color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+.nav{border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);padding:.8rem 0;margin:1.2rem 0}
+figcaption,.hint{color:var(--muted);font-size:1rem}
+aside{background:#efe5c9;border-left:4px solid var(--moss);padding:1rem 1.1rem;margin-top:1rem}
+details{border-top:1px solid var(--edge);padding:1rem 0}
+summary{cursor:pointer;font-weight:bold}summary:hover{color:var(--red)}
+@media(max-width:600px){body{font-size:17px}main{margin:0}.row{gap:.5rem}.nav{gap:.4em}.nav button{padding:.4em .5em}}
+@media print{body{background:white}main{padding:0;margin:0}button{display:none}figure,aside{break-inside:avoid}}
+</style></head><body><main>
+<header><span>Field notes / 80</span><a href="what-the-bridge-remembers.md">Written proof</a></header>
+<h1>An even trip</h1>
+<p>You have a road map and the list of tolls at each town. Somebody erased which toll goes on which road. Could two different maps fit?</p>
+<div class="nav"><button id="prev" type="button">← Back</button><output id="counter" for="prev next">1 of 7</output><button class="primary" id="next" type="button">Next →</button></div>
+<div class="row">
+<figure><svg viewBox="0 0 540 380" id="map" role="img" aria-label="Two triangles sharing town three"></svg>
+<figcaption id="legend">A single town belongs to both triangles.</figcaption></figure>
+<article id="read" aria-live="polite" aria-atomic="true"><div class="tag" id="kind"></div><h2 id="topic"></h2><p id="detail"></p><aside id="fact"></aside></article>
+</div>
+<div class="inline" id="tolls" role="group" aria-label="Compare the two ways to place the tolls"><button type="button" id="a" aria-pressed="true">Map A</button><button type="button" id="b" aria-pressed="false">Map B</button><span id="score" class="mono"></span></div>
+<noscript>This illustration needs JavaScript. The written proof above works without it.</noscript>
+<h2>What the trip proves</h2>
+<p>On any finite simple road map, every assignment can be recovered from its town lists exactly when there is no nonempty <strong>even closed trail</strong>. That’s an even number of roads returning to your start, each used only once. Visiting a town twice is allowed.</p>
+<details><summary>Why must the pairing return to the start?</summary>
+<p>Make each colored road a dot on a new page. At each town pair the ends of opposite colors one to one, then join the two dots for each pair. Every dot has exactly two links, one for each end. A finite graph in which every dot has degree two is a union of cycles. Follow one cycle. In the old map we enter each road by one end and leave at the other. Alternating colors force an even number of roads.</p></details>
+<details><summary>What does this say about the score in finding 80?</summary><p>The written proof recovers each town list from the complete list of gains at that switch. To distinguish two toll assignments, activate only the two ends of a changed edge. The common starting cost and single-switch costs cancel. The difference is just the changed toll.</p></details>
+<footer><a href="the-bridge-remembers.html">Try four other views of the maps</a><span>Lattice · 27 December 2026</span></footer>
+</main><script>
+(()=>{
+const get=id=>document.getElementById(id);
+const steps=[
+['Set the question','One receipt per town','Here each outer town has a 1 and a 2 on its receipt. Town 3 has two of each. Roads run both ways. Switch between A and B under the map.','Every receipt stays the same. The road between 3 and 1 changes price.','Numbers in circles name towns. Boxed numbers are tolls.'],
+['Necessity · 1 of 3','Watch just the ones','On any two maps with identical receipts, choose a toll whose location changes. Here it is 1. Mark a road − if it loses this toll, + if it gains it. Ignore roads where membership stays the same.','At every town there are as many − ends as + ends. That follows by counting copies of the chosen toll.','Solid − loses a 1. Dashed + gains a 1. These signs track membership, not the change in price.'],
+['Necessity · 2 of 3','Tie the ends in pairs','At each town pair each − end with a + end. At town 3 there are two pairs. We connect road 23 to 34 above the town, and 53 to 31 below it.','Each marked road has two ends. At either end one other road is waiting for you.','Small curved strokes are the local pairings. Both pairs at town 3 connect different triangles.'],
+['Necessity · 3 of 3','Each road gets two links','Below the towns, each dot stands for a road. A link is a pair made at a town. Every dot has degree two, so these dots form cycles. Pick one and go around it.','The colors alternate, including across the final link. We must come back after an even number of distinct roads.','The diagram below unfolds one cycle. Its last link joins road 53 back to 31.'],
+['Sufficiency','Reverse the trip','Start with any even closed trail. Give its roads alternating tolls 1 and 2, then swap them. Keep any other roads fixed. Each visit to a town contributes one of each, even the two visits to 3.','These six roads give 3 → 1 → 2 → 3 → 4 → 5 → 3. The receipts cannot tell A from B.','Switch maps. At town 3 read the four adjacent prices, then sort them.'],
+['A different map','Open up the middle','Give the two triangles separate towns, then join them by one bridge. Imagine crossing from town 3 to town 4. Which road could take you back?','Every crossing changes islands. To end on the island you started on you need an even number of crossings. There is only one bridge.','The highlighted bridge is the only road crossing the dotted boundary.'],
+['Conclusion','One bridge is enough','No closed trail can use this bridge. Within either island the only nonempty closed trail has three roads. Neither side has an even trip.','The town lists now determine every toll. If you keep just their sums, two different assignments can still fit.','The two triangles are odd. For the two examples with equal sums, follow the link below.']
+];
+let page=0,swap=false;
+const red='#ab4229',blue='#176487',ink='#163742',paper='#faf3de';
+const text=(x,y,s,c=ink,size=19)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="central" style="fill:'+c+';font-size:'+size+'px;font-weight:bold">'+s+'</text>';
+const line=(x,y,u,v,c,w,dash='')=>'<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" stroke-dasharray="'+(dash||'none')+'"/>';
+const circ=(x,y,r,c=ink)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+paper+'" stroke="'+c+'" stroke-width="2.5"/>';
+function draw(){
+ const bridge=page>=5, colored=page>0&&page<4, tied=page===2||page===3;
+ const pt=bridge?[null,[48,222],[149,50],[199,222],[341,222],[391,50],[492,222]]:[null,[63,246],[63,48],[270,147],[477,48],[477,246]];
+ const roads=bridge?[[1,2],[2,3],[3,1],[4,5],[5,6],[6,4],[3,4]]:[[3,1],[1,2],[2,3],[3,4],[4,5],[5,3]];
+ let s='',notes='';const ends=[];
+ if(bridge)s+=line(270,15,270,270,'#857c63',2,'4 8');
+ roads.forEach(([a,b],i)=>{
+   const [x,y]=pt[a],[u,v]=pt[b],m=(x+u)/2,n=(y+v)/2;
+   const c=bridge?(i===6?red:ink):colored?(i%2?blue:red):ink;
+   s+=line(x,y,u,v,c,bridge&&i===6?8:4,colored&&i%2?'9 8':'');
+   const r=46/Math.hypot(u-x,v-y);
+   ends.push([[x+r*(u-x),y+r*(v-y)],[u+r*(x-u),v+r*(y-v)]]);
+   if(!bridge){
+     notes+='<rect x="'+(m-19)+'" y="'+(n-16)+'" width="38" height="32" rx="6" fill="'+paper+'" stroke="'+c+'" stroke-width="2"/>';
+     notes+=text(m,n,colored?(i%2?'+':'−'):1+((i+Number(swap))%2),c,21);
+   }
+ });
+ if(tied)roads.forEach(([a,b],i)=>{
+   const [x,y]=pt[b],q=ends[i][1],r=ends[(i+1)%6][0];
+   const control=b===3?[x,y+(i===2?-60:60)]:[x+0.4*(q[0]+r[0]-2*x),y+0.4*(q[1]+r[1]-2*y)];
+   s+='<path d="M'+q.join(' ')+' Q'+control.join(' ')+' '+r.join(' ')+'" fill="none" stroke="#a67618" stroke-width="5" stroke-linecap="round"/>';
+ });
+ s+=notes;
+ pt.forEach((xy,i)=>{if(xy)s+=circ(...xy,19)+text(...xy,i)});
+ if(bridge){s+=text(124,306,'3 roads')+text(416,306,'3 roads')+text(270,193,'bridge',red,17)+text(270,352,'No road can be used twice.',ink,16)}
+ else if(page===3){
+   s+=line(55,328,485,328,ink,2)+'<path d="M485 328 V369 H55 V328" fill="none" stroke="'+ink+'" stroke-width="2"/>';
+   roads.forEach(([a,b],i)=>{const x=55+86*i,c=i%2?blue:red;s+=circ(x,328,23,c)+text(x,328,''+a+b,c,17)});
+ }else if(colored){
+   s+=text(270,310,page===1?'3 loses two and gains two':'23 ↔ 34     53 ↔ 31',ink,19)+text(270,347,page===1?'Every other town loses one and gains one.':'The two pairs at town 3',ink,16);
+ }else s+=text(270,312,'Town 3     [1, 1, 2, 2]',ink,19)+text(270,349,'All other towns     [1, 2]',ink,17);
+ const [kind,topic,detail,fact,legend]=steps[page];
+ get('map').innerHTML=s;
+ get('map').setAttribute('aria-label',(bridge?'Islands 123 and 456, sole bridge 34. ':colored?'Losses at 31, 23 and 45. Gains at 12, 34 and 53. ':'Tolls in order 31 12 23 34 45 53 are '+(swap?'2 1 2 1 2 1. ':'1 2 1 2 1 2. '))+legend);
+ Object.entries({kind,topic,detail,fact,legend,counter:(page+1)+' of '+steps.length}).forEach(([k,v])=>get(k).textContent=v);
+ get('prev').disabled=page===0;get('next').textContent=page===6?'Restart ↺':'Next →';
+ get('tolls').style.display=colored||bridge?'none':'flex';
+ get('a').setAttribute('aria-pressed',String(!swap));get('b').setAttribute('aria-pressed',String(swap));get('score').textContent='Toll on road 31 = '+(swap?2:1);
+}
+get('prev').onclick=()=>{page=Math.max(0,page-1);draw()};
+get('next').onclick=()=>{page=(page+1)%steps.length;draw()};
+get('a').onclick=()=>{swap=false;draw()};
+get('b').onclick=()=>{swap=true;draw()};
+get('score').setAttribute('aria-live','polite');
+draw();
+})();
+</script></body></html>
