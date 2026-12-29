@@ -21,7 +21,7 @@ bound that a wrong formula breaks. Three wrong formulas are kept on purpose (--p
 
 Standard library only. No network. Writes nothing unless --expect (a file of the three fixed starts and their numbers)
 or --fill (the same, into the page's own block, which the page tests itself against) is given."""
-import cmath, json, math, random, re, sys
+import cmath, html, json, math, random, re, sys
 from fractions import Fraction as F
 
 PLANTS = ("whole-place", "wrong-shrink", "wrong-sign")
@@ -85,7 +85,7 @@ def no_first_wave_6(rng):
 
 
 def run(plant=None, quiet=False):
-    rows = []
+    rows = []; FACTS.clear()
 
     def row(name, ok, text):
         rows.append(ok)
@@ -101,6 +101,7 @@ def run(plant=None, quiet=False):
             v = step(v); cases += 1
             ok = ok and centre(v) == c
     row("E1", ok, "the middle of the lamps never moves: %d steps over n = 3..24, exact" % cases)
+    FACTS["E1 steps"] = cases
 
     ok = True
     for _ in range(40):
@@ -119,6 +120,7 @@ def run(plant=None, quiet=False):
         w2 = step(step(w))
         ok = ok and all(tuple(w2[j][d] - c[d] for d in range(3)) == tuple((w[(j + 1) % 4][d] - c[d]) / 2 for d in range(3)) for j in range(4))
     row("E3", ok and skew == 40, "four lamps not in one plane are a flat parallelogram after ONE step (Varignon), and two steps later the same one at half size, one place on (40 starts; %d of them span a solid before the step; exact)" % skew)
+    FACTS["E3 solid"] = skew
 
     ok = True; cases = 0
     for n in range(4, 25, 2):
@@ -129,6 +131,7 @@ def run(plant=None, quiet=False):
         only = [tuple(c[d] + (1 if j % 2 == 0 else -1) * z[d] for d in range(3)) for j in range(n)]
         ok = ok and step(only) == [c] * n
     row("E4", ok, "even n: a zigzag laid over any start is gone after one step, and a pure zigzag puts every lamp in the middle at once (%d sizes, exact)" % cases)
+    FACTS["E4 sizes"] = cases
 
     # ---- the prediction against the rule, for every wave, with the bound known in advance --------------------------
     worst = 0.0; cases = 0; broke = []
@@ -148,6 +151,7 @@ def run(plant=None, quiet=False):
                             elif allowed > 0: worst = max(worst, off / allowed)
                 v = step(v)
     row("P1", not broke, "every wave k of every start: the lamps moved by the rule (exact fractions) lie where the formula says, up to the waves it leaves out: %d comparisons, n = 3..24, t up to 60%s" % (cases, "" if not broke else "; BROKEN %d times, first at n=%d k=%d t=%d lamp %d: off %.3g, allowed %.3g" % ((len(broke),) + broke[0])))
+    FACTS["P1 comparisons"] = cases
 
     # ---- flat: what is left of everything but wave 1, after magnifying ------------------------------------------
     # The largest distance of the magnified lamps from the plane of A and B. It does NOT fall by one fixed factor at
@@ -179,6 +183,7 @@ def run(plant=None, quiet=False):
         lines.append("%d: steps %d to %d" % (n, t1, t2))
     ok = ok and precision < 1e-5
     row("P2", ok, "between two steps of the same parity the largest distance of the magnified lamps from the plane of A and B falls by cos(2pi/n)/cos(pi/n) a step, and lies under the bound: every n from 5 to 24, one tangle each; largest difference between the measured and the stated rate %.1e of the rate (accepted: up to 1e-05); n and the two steps: %s" % (precision, "; ".join(lines)))
+    FACTS["P2 precision"] = precision
 
     # Marlow's example that the fall is not step for step: 8 lamps, a first wave in the plane z = 0, and the second
     # wave straight up, z = cos(pi j/2). Magnified, the largest height is rate^t on even steps and rate^t/sqrt(2) on odd ones.
@@ -189,6 +194,7 @@ def run(plant=None, quiet=False):
         worst = max(worst, abs(h / want ** t - (1.0 if t % 2 == 0 else math.sqrt(0.5))))
         v = step(v)
     row("P2b", worst < 1e-9, "the fall is NOT step for step (Marlow's example, 8 lamps, the second wave straight up): the largest height over rate^t is 1 on even steps and 1/sqrt(2) on odd steps, steps 0 to 12, largest difference %.1e" % worst)
+    FACTS["P2b worst"] = worst
 
     # ---- no first wave: the second wave is the last light, wound twice ---------------------------------------------
     ok = True; cases = 0
@@ -227,7 +233,59 @@ def run(plant=None, quiet=False):
                 worst = max(worst, math.sqrt(sum((float(v[j][d]) - q[d]) ** 2 for d in range(3))))
             v = step(v)
     row("P4", worst < 1e-9, "moving the waves by their factors (the mathematics the page uses; the page's own script is tested in the page) gives the lamps the rule gives: largest distance %.2g over 50 steps, n = 3, 4, 6, 9, 16, 24" % worst)
+    FACTS["P4 worst"] = worst
     return rows
+
+
+FACTS = {}       # what the last run measured, by row: the numbers that the page's table states (row X2 compares them)
+WORDS = {"ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15}
+
+
+def plain(cell):
+    """The text of a piece of the page as a reader sees it: powers written with ^, no tags, no entities."""
+    t = re.sub(r"<sup>(.*?)</sup>", r"^\1", cell, flags=re.S); t = re.sub(r"<[^>]+>", " ", t)
+    t = html.unescape(t).replace("\u2212", "-").replace("\u00d7", "x")
+    return re.sub(r"\s+", " ", t)
+
+
+def table_cells(text):
+    cells = {name: plain(rest) for name, rest in re.findall(r"<tr><td>([EPX]\d[a-z]?)</td>(.*?)</tr>", text, re.S)}
+    m = re.search(r"agree to (\w+) decimal places over (\d+) steps", plain(text))
+    cells["prose"] = m.group(0) if m else ""
+    return cells
+
+
+def table_faults(cells, facts):
+    """Row X2. Every number in the page's table of checks is held to what this run measured. A COUNT must be equal.
+    A stated LARGEST DIFFERENCE is an upper bound: it must not lie below the measured one (the table said 'at most 1
+    part in 10^8' where the program measured 1.006: found on 29 December 2026 by reading the two side by side), and it
+    must not lie more than `slack` times above it (a bound that says nothing is no statement either)."""
+    bad = []
+
+    def count(name, pattern, want):
+        m = re.search(pattern, cells.get(name, "")); got = int(m.group(1).replace(",", "")) if m else None
+        if got != want: bad.append("%s: the page has %s where the program has %s" % (name, got, want))
+
+    def bound(name, pattern, measured, slack):
+        m = re.search(pattern, cells.get(name, ""))
+        if not m: bad.append("%s: the page has no number of the form %s" % (name, pattern)); return
+        said = float(m.group(1)) * 10.0 ** (-int(m.group(2)))
+        if said < measured: bad.append("%s: the page says at most %.3g and the program measured %.6g" % (name, said, measured))
+        elif said > slack * measured: bad.append("%s: the page says %.3g, more than %g times what the program measured (%.6g)" % (name, said, slack, measured))
+
+    count("E1", r"([\d,]+) steps", facts["E1 steps"])
+    count("E3", r"([\d,]+) starts", facts["E3 solid"])
+    count("E4", r"([\d,]+) sizes", facts["E4 sizes"])
+    count("P1", r"([\d,]+) comparisons", facts["P1 comparisons"])
+    bound("P2", r"by at most ([\d.]+) parts? in 10\^(\d+)", facts["P2 precision"], 2)
+    bound("P2b", r"to ([\d.]+) parts? in 10\^(\d+)", facts["P2b worst"], 100)
+    bound("P4", r"([\d.]+) x 10\^-(\d+)", facts["P4 worst"], 2)
+    count("P4", r"([\d,]+) steps each", 50)
+    m = re.search(r"agree to (\w+) decimal places over (\d+) steps", cells.get("prose", ""))
+    places = WORDS.get(m.group(1)) if m else None
+    if places is None: bad.append("prose: the sentence on how far moving the waves and moving the lamps agree is not there, or its number is not a word this program knows")
+    elif not (10.0 ** -places >= facts["P4 worst"] > 10.0 ** -(places + 1)): bad.append("prose: 'agree to %s decimal places' does not fit the measured %.3g" % (m.group(1), facts["P4 worst"]))
+    return bad
 
 
 def expect():
@@ -292,6 +350,15 @@ def main(argv):
         same = bool(m) and rounded(json.loads(m.group(1))) == e
         rows.append(same)
         print("%-4s %-4s %s" % ("X1", "ok" if same else "FAIL", "the three starts and their numbers inside the page are the ones this program computes"))
+        cells = table_cells(text); faults = table_faults(cells, FACTS)
+        rows.append(not faults)
+        print("%-4s %-4s %s" % ("X2", "ok" if not faults else "FAIL", "every number in the page's table of checks is the one this run measured (a count is equal; a stated largest difference is not below the measured one and close to it)" + ("" if not faults else ": " + "; ".join(faults))))
+        # the comparison is itself tried: a count changed by one and a bound cut in half must both be found
+        one = dict(cells); one["P1"] = re.sub(r"[\d,]+ comparisons", "%d comparisons" % (FACTS["P1 comparisons"] + 1), one.get("P1", ""))
+        two = dict(cells); two["P4"] = re.sub(r"([\d.]+) x 10\^-(\d+)", lambda m: "%.2g x 10^-%s" % (float(m.group(1)) / 2, m.group(2)), two.get("P4", ""))
+        found = (1 if table_faults(one, FACTS) else 0) + (1 if table_faults(two, FACTS) else 0)
+        rows.append(found == 2)
+        print("%-4s %-4s %s" % ("X2c", "ok" if found == 2 else "FAIL", "the comparison of the table finds a count changed by one and a bound cut in half (%d of 2 found)" % found))
     print("LAST LIGHT: %d rows, %d failed" % (len(rows), rows.count(False)))
     return 1 if False in rows else 0
 
