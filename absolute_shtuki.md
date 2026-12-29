@@ -246,13 +246,15 @@ flow. On the sheets of the public argument one turn of the circle is not yet a r
 with every turn, so a sheet in a cycle of length d of φ comes back to itself after d turns; and a count of returns
 cannot tell which sheet a sheet goes to on the way.*
 
-**[checked] It is a map with a name, and it stands in a theorem.** Two of the tests below were run on 24 December at about 03:10 UTC,
+**[checked] It is a map with a name, and it stands at the head of a theorem.** Two of the tests below were run on 24 December at about 03:10 UTC,
 two hours after the rest of this page was written, and they found more than a circle. In step 6 the weights are functions of a
 *sheet* k (in the main example one sheet for each conjugate of a random algebraic integer) and of a real μ > 0, so
 they live "on the disjoint union of half lines". On that space every prime p has a map, and the text calls it by name:
 "Let `T(k, μ) = (φ k, μ / p)` be the Frobenius map on pairs of a sheet `k` and a parameter `μ > 0`". That sentence
-stands in the statement of a theorem, headed "Digits on different Frobenius orbits do not interact modulo `p`"
-(`src/New/Zeta/FixedPrime/Orbits.lean`). The φ in it "is multiplication by a Frobenius element over `p`"
+stands in the comment that heads a theorem, "Digits on different Frobenius orbits do not interact modulo `p`"
+(`src/New/Zeta/FixedPrime/Orbits.lean`). *Corrected on 29 December: we had written "in the statement of a theorem".
+The sentence is the comment above the theorem `IsFrobenius.isCentral_smul_periodStack`; the statement under it is in
+Lean and carries the map inside `orbitExtension`. Found by a reader of the pictures.* The φ in it "is multiplication by a Frobenius element over `p`"
 (`src/New/Lift/DigitPoint/Periods.lean`, at the definition `orbitExtension`), and the division by p has a geometric
 reason: "Pull-back by `v ↦ v ^ p` multiplies `μ` by `p` and takes the `p`-th root of the point". The term of the prime
 p in Weil's explicit formula is written with the same pair: "`∑_i ∑_k ∫ f k (p ^ i μ) * f (φ ^ i k) μ dμ`"
